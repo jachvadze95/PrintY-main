@@ -1,4 +1,4 @@
-﻿namespace PrintY.PrinterManager.Infrastructure.Common.Models
+﻿namespace PrintY.PrinterManager.Models.Entities
 {
     public abstract class EntityBase
     {

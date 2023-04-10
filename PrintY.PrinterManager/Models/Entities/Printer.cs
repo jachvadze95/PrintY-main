@@ -1,6 +1,4 @@
-﻿using PrintY.PrinterManager.Infrastructure.Common.Models;
-
-namespace PrintY.PrinterManager.Models.Entities
+﻿namespace PrintY.PrinterManager.Models.Entities
 {
     public class Printer : EntityBase
     {

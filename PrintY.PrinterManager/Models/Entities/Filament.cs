@@ -1,5 +1,4 @@
-﻿using PrintY.PrinterManager.Infrastructure.Common.Models;
-using PrintY.PrinterManager.Models.Enums;
+﻿using PrintY.PrinterManager.Models.Enums;
 
 namespace PrintY.PrinterManager.Models.Entities
 {

@@ -9,6 +9,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="AutoMapper.Extensions.Microsoft.DependencyInjection" Version="12.0.1" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="11.5.2" />
+    <PackageReference Include="MediatR" Version="12.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="7.0.4" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="7.0.4" />
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.17.2" />
@@ -17,7 +20,8 @@
 
   <ItemGroup>
     <Folder Include="ClientApp\" />
-    <Folder Include="Infrastructure\Interfaces\" />
+    <Folder Include="CQRS\Filaments\" />
+    <Folder Include="CQRS\PrintJobs\" />
     <Folder Include="Infrastructure\Helpers\" />
   </ItemGroup>
 

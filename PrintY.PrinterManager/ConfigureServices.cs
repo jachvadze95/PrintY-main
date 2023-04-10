@@ -1,6 +1,7 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 using PrintY.PrinterManager.Infrastructure.Persistence;
-using PrintY.PrinterManager.Infrastructure.Services;
+using System.Reflection;
 
 namespace PrintY.PrinterManager
 {
@@ -11,6 +12,9 @@ namespace PrintY.PrinterManager
             services.AddDbContext<PrinterDbContext>(options =>
                 options.UseSqlServer(configuration.GetConnectionString("DefaultConnection"),
                 builder => builder.MigrationsAssembly(typeof(PrinterDbContext).Assembly.FullName)));
+
+            services.AddAutoMapper(Assembly.GetExecutingAssembly());
+            services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
             services.AddScoped<PrinterDbContextInitializer>();
 
