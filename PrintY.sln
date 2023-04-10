@@ -5,6 +5,16 @@ VisualStudioVersion = 17.5.33516.290
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Identity.API", "Identity.API\Identity.API.csproj", "{5E6D0CBE-DDEA-42E1-AFAA-76B4E2145589}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{FBA17B2D-6191-4F86-99B7-7BC4AE59E44E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PrintY.PrinterManager", "PrintY.PrinterManager\PrintY.PrinterManager.csproj", "{713E1E56-EE96-4115-915F-3DA4982BF4FC}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Management", "Management", "{88399525-B400-43B3-A003-732655FE44AC}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Features", "Features", "{F3E39C68-F5D4-4744-9C16-F2B25F5BDBE9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PrintY.ModelBuilder", "PrintY.ModelBuilder\PrintY.ModelBuilder.csproj", "{DD8FFC25-02BE-47D7-8D00-8FFD6F5412BC}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,9 +25,23 @@ Global
 		{5E6D0CBE-DDEA-42E1-AFAA-76B4E2145589}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5E6D0CBE-DDEA-42E1-AFAA-76B4E2145589}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{5E6D0CBE-DDEA-42E1-AFAA-76B4E2145589}.Release|Any CPU.Build.0 = Release|Any CPU
+		{713E1E56-EE96-4115-915F-3DA4982BF4FC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{713E1E56-EE96-4115-915F-3DA4982BF4FC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{713E1E56-EE96-4115-915F-3DA4982BF4FC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{713E1E56-EE96-4115-915F-3DA4982BF4FC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DD8FFC25-02BE-47D7-8D00-8FFD6F5412BC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DD8FFC25-02BE-47D7-8D00-8FFD6F5412BC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DD8FFC25-02BE-47D7-8D00-8FFD6F5412BC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DD8FFC25-02BE-47D7-8D00-8FFD6F5412BC}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{713E1E56-EE96-4115-915F-3DA4982BF4FC} = {88399525-B400-43B3-A003-732655FE44AC}
+		{88399525-B400-43B3-A003-732655FE44AC} = {FBA17B2D-6191-4F86-99B7-7BC4AE59E44E}
+		{F3E39C68-F5D4-4744-9C16-F2B25F5BDBE9} = {FBA17B2D-6191-4F86-99B7-7BC4AE59E44E}
+		{DD8FFC25-02BE-47D7-8D00-8FFD6F5412BC} = {F3E39C68-F5D4-4744-9C16-F2B25F5BDBE9}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {D7A14F91-4AF0-47F7-B493-6CD1EC2BAA82}
