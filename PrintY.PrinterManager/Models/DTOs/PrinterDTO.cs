@@ -1,4 +1,4 @@
-﻿using PrintY.PrinterManager.Infrastructure.Interfaces;
+﻿using PrintY.PrinterManager.Infrastructure.MappingProfile;
 using PrintY.PrinterManager.Models.Entities;
 
 namespace PrintY.PrinterManager.Models.DTOs

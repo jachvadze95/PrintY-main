@@ -3,8 +3,7 @@ using PrintY.PrinterManager.Infrastructure.Interfaces;
 
 namespace PrintY.PrinterManager.Controllers
 {
-    [Route("Printers")]
-    public class PrintersController : Controller
+    public class PrintersController : ApiControllerBase
     {   
         public PrintersController()
         {
@@ -14,11 +13,6 @@ namespace PrintY.PrinterManager.Controllers
         public IActionResult AddPrinter()
         {
             return Ok();
-        }
-
-        public IActionResult Index()
-        {
-            return View();
         }
     }
 }

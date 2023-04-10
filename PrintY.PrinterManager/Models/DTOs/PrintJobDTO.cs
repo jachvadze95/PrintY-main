@@ -1,6 +1,6 @@
 ﻿using PrintY.PrinterManager.Models.Entities;
 using PrintY.PrinterManager.Models.Enums;
-using PrintY.PrinterManager.Infrastructure.Interfaces;
+using PrintY.PrinterManager.Infrastructure.MappingProfile;
 
 namespace PrintY.PrinterManager.Models.DTOs
 {

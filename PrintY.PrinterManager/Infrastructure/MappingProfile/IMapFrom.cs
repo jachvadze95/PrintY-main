@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
 
-namespace PrintY.PrinterManager.Infrastructure.Interfaces
+namespace PrintY.PrinterManager.Infrastructure.MappingProfile
 {
     public interface IMapFrom<T>
     {

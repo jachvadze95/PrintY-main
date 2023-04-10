@@ -2,11 +2,7 @@
 
 namespace PrintY.PrinterManager.Controllers
 {
-    public class FilamentsController : Controller
+    public class FilamentsController : ApiControllerBase
     {
-        public IActionResult Index()
-        {
-            return View();
-        }
     }
 }

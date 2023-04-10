@@ -2,11 +2,7 @@
 
 namespace PrintY.PrinterManager.Controllers
 {
-    public class PrinterServicesController : Controller
+    public class PrinterServicesController : ApiControllerBase
     {
-        public IActionResult Index()
-        {
-            return View();
-        }
     }
 }
