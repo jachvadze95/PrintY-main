@@ -1,6 +1,6 @@
 ﻿namespace PrintY.PrinterManager.Models.Enums
 {
-    public enum FilamentMaterial
+    public enum FilamentMaterialType
     {
         PLA,
         ABS,

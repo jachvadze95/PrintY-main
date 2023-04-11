@@ -1,12 +1,10 @@
-﻿using FluentValidation;
-using MediatR;
+﻿using MediatR;
 using PrintY.PrinterManager.Infrastructure.Persistence;
-using PrintY.PrinterManager.Models.DTOs;
 using PrintY.PrinterManager.Models.Entities;
 
 namespace PrintY.PrinterManager.CQRS.Printers.Commands
 {
-    public record AddPrinterCommand : IRequest<PrinterDTO>
+    public record AddPrinterCommand : IRequest<int>
     {
         public string Name { get; set; } = null!;
         public string Manufacturer { get; set; } = null!;
@@ -16,7 +14,7 @@ namespace PrintY.PrinterManager.CQRS.Printers.Commands
     }
 
 
-    public class AddPrinterCommandHandler : IRequestHandler<AddPrinterCommand, PrinterDTO>
+    public class AddPrinterCommandHandler : IRequestHandler<AddPrinterCommand, int>
     {
         private readonly PrinterDbContext _context;
 
@@ -25,17 +23,21 @@ namespace PrintY.PrinterManager.CQRS.Printers.Commands
             _context = context;
         }
 
-        public async Task<PrinterDTO> Handle(AddPrinterCommand request, CancellationToken cancellationToken)
+        public async Task<int> Handle(AddPrinterCommand request, CancellationToken cancellationToken)
         {
             var printer = new Printer()
             {
-
+                Manufacturer = request.Manufacturer,
+                Model = request.Model,
+                Name = request.Name,
+                SerialNumber = request.SerialNumber,
+                NozzleSize = request.NozzleSize
             };
 
             _context.Printers.Add(printer);
             await _context.SaveChangesAsync(cancellationToken);
 
-            return new PrinterDTO();
+            return printer.Id;
         }
     }
 }

@@ -12,7 +12,7 @@ namespace PrintY.PrinterManager.Infrastructure.Persistence.EntityConfiguations
             builder.Property(x => x.Name)
                 .IsRequired()
                 .HasMaxLength(100);
-            builder.Property(x => x.Manufacturer)
+            builder.Property(x => x.Brand)
                 .IsRequired()
                 .HasMaxLength(100);
             builder.Property(x => x.Weight)

@@ -7,7 +7,7 @@
         public string Model { get; set; } = null!;
         public string SerialNumber { get; set; } = null!;
         public decimal NozzleSize { get; set; }
-
+        
         public ICollection<Filament> Filaments { get; set; } = new List<Filament>();
     }
 }

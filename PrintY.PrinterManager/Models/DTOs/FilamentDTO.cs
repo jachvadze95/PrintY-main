@@ -12,6 +12,6 @@ namespace PrintY.PrinterManager.Models.DTOs
         public string Color { get; set; } = null!;
         public int StockWeight { get; set; }
         public int Weight { get; set; }
-        public FilamentMaterial Material { get; set; }
+        public FilamentMaterialType Material { get; set; }
     }
 }

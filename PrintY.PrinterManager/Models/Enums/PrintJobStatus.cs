@@ -1,9 +1,8 @@
 ﻿namespace PrintY.PrinterManager.Models.Enums
 {
-    public enum RuntimePrintStatus
+    public enum PrintJobStatus
     {
-        Idle = 0,
-        Pending,
+        Created,
         Printing,
         Paused,
         Finished,

@@ -12,7 +12,7 @@ namespace PrintY.PrinterManager.Models.DTOs
         public DateTime EstimatedEnd { get; set; }
 
         public string ModelPath { get; set; } = null!;
-        public RuntimePrintStatus Status { get; set; }
+        public PrintJobStatus Status { get; set; }
 
         public string? Comment { get; set; }
     }
