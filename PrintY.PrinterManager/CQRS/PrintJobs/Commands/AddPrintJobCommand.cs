@@ -1,22 +1,24 @@
 ﻿using MediatR;
+using PrintY.PrinterManager.Infrastructure.Interfaces;
 using PrintY.PrinterManager.Infrastructure.Persistence;
+using PrintY.PrinterManager.Infrastructure.Services;
 using PrintY.PrinterManager.Models.Entities;
 using PrintY.PrinterManager.Models.Enums;
 
 namespace PrintY.PrinterManager.CQRS.PrintJobs.Commands
 {
-    public record AddPrintJobCommand : IRequest<int>
-    {
-        public string ModelUrl { get; set; } = null!;
-    }
+    public record AddPrintJobCommand(string ModelUrl) : IRequest<int>;
 
     public class AddPrintJobCommandHandler : IRequestHandler<AddPrintJobCommand, int>
     {
         private readonly PrinterDbContext _context;
-        public AddPrintJobCommandHandler(PrinterDbContext context)
+        private readonly ISlicerService _slicerService;
+        public AddPrintJobCommandHandler(PrinterDbContext context, ISlicerService slicerService)
         {
             _context = context;
+            _slicerService = slicerService;
         }
+
         public async Task<int> Handle(AddPrintJobCommand request, CancellationToken cancellationToken)
         {
             //get available printer for job
@@ -26,6 +28,12 @@ namespace PrintY.PrinterManager.CQRS.PrintJobs.Commands
             };
 
             //slice object
+            var uniqueFileName = Guid.NewGuid() + ".gcode";
+            await _slicerService.Execute(new PrusaSlicerCommand
+            {
+                InputFilePath = request.ModelUrl,
+                OutputFilePath = uniqueFileName,
+            }, cancellationToken);
 
             //Initiate Print
 

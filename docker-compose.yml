@@ -1,8 +1,26 @@
 version: '3.4'
 
 services:
-  identity.api:
-    image: ${DOCKER_REGISTRY-}identityapi
+  identity:
+    image: identity
     build:
       context: .
-      dockerfile: Identity.API/Dockerfile
+      dockerfile: Identity/Dockerfile
+    environment: 
+      - ASPNETCORE_ENVIRONMENT=Production
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+
+  printy.web:
+    image: printyweb
+    build:
+      context: .
+      dockerfile: PrintY.Web/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - identity
