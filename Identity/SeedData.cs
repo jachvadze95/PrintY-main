@@ -34,11 +34,13 @@ namespace Identity
                 {
                     var context = scope.ServiceProvider.GetService<ApplicationDbContext>();
                     context.Database.Migrate();
-
+                    
                     var userMgr = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
                     var alice = userMgr.FindByNameAsync("alice").Result;
                     if (alice == null)
                     {
+                        var tran = context.Database.BeginTransaction();
+
                         alice = new ApplicationUser
                         {
                             UserName = "alice",
@@ -59,8 +61,11 @@ namespace Identity
                         }).Result;
                         if (!result.Succeeded)
                         {
+                            tran.Rollback();
                             throw new Exception(result.Errors.First().Description);
                         }
+
+                        tran.Commit();
                         Log.Debug("alice created");
                     }
                     else
@@ -71,6 +76,8 @@ namespace Identity
                     var bob = userMgr.FindByNameAsync("bob").Result;
                     if (bob == null)
                     {
+                        var tran = context.Database.BeginTransaction();
+
                         bob = new ApplicationUser
                         {
                             UserName = "bob",
@@ -87,13 +94,15 @@ namespace Identity
                             new Claim(JwtClaimTypes.Name, "Bob Smith"),
                             new Claim(JwtClaimTypes.GivenName, "Bob"),
                             new Claim(JwtClaimTypes.FamilyName, "Smith"),
-                            new Claim(JwtClaimTypes.WebSite, "http://bob.com"),
-                            new Claim("location", "somewhere")
+                            new Claim(JwtClaimTypes.WebSite, "http://bob.com")
                         }).Result;
                         if (!result.Succeeded)
                         {
+                            tran.Rollback();
                             throw new Exception(result.Errors.First().Description);
                         }
+                        
+                        tran.Commit();
                         Log.Debug("bob created");
                     }
                     else
