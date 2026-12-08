@@ -1,0 +1,22 @@
+# Architecture Decision Records
+
+Every significant technical decision is recorded here. Agents must follow accepted ADRs and may not change them; a change needs a new ADR that supersedes the old one, approved by the product owner.
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0001](0001-monorepo.md) | One monorepo for PrintX and PrintY | Accepted |
+| [0002](0002-dotnet-and-vue.md) | .NET 10 backend, Vue 3 / Nuxt frontend | Accepted |
+| [0003](0003-postgresql.md) | PostgreSQL, one schema per module | Accepted |
+| [0004](0004-keycloak.md) | Keycloak for identity | Accepted |
+| [0005](0005-common-library.md) | Archive the Common repo | Accepted |
+| [0006](0006-ai-generation-providers.md) | AI generation through provider adapters | Accepted |
+| [0007](0007-printer-ownership.md) | Multi-owner printer network | Accepted |
+| [0008](0008-payments.md) | Stripe for payments | Accepted (market to confirm) |
+| [0009](0009-hosting.md) | Single VPS with Docker Compose for beta | Accepted |
+| [0010](0010-agent-autonomy.md) | Product owner approves every merge | Accepted |
+| [0011](0011-modular-monolith.md) | Modular monolith per product, vertical slices | Accepted |
+| [0012](0012-messaging-and-libraries.md) | Wolverine for messaging and handlers, Mapperly for mapping | Proposed |
+
+ADRs 0001-0010 record the defaults of the approved plan (2026-12-08). The product owner can still override any of them in issue #1.
+
+Use [template.md](template.md) for new records. Number sequentially, never reuse a number.

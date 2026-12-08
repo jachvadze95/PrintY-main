@@ -1,0 +1,14 @@
+# Frontend conventions
+
+- Vue 3 `<script setup lang="ts">`, Composition API only. TypeScript `strict`.
+- PrintX: Nuxt. PrintY admin: Vue 3 + Vite. Both use the UI kit from `src/Frontend.Shared`.
+- State: Pinia stores per feature; server state through composables wrapping the generated API client.
+- Folder per feature mirroring backend modules: `features/catalog/`, `features/generation/`...
+- Components: `PascalCase.vue`, one component per file, props and emits typed with `defineProps<>()` / `defineEmits<>()`.
+- No direct `fetch`/`axios` in components. All calls through the generated client.
+- Auth via OIDC (Keycloak) with PKCE; tokens never in `localStorage` (use in-memory + refresh via the OIDC library).
+- 3D: TresJS / three.js components isolated in `features/viewer/`.
+- Styling: the UI kit's tokens; no inline colours.
+- Accessibility: every interactive element keyboard reachable, labelled; Playwright checks with axe on key pages.
+- Lint and format: ESLint flat config + Prettier; `vue-tsc --noEmit` in CI.
+- i18n-ready: all user-facing strings through the i18n layer from the start (English first).

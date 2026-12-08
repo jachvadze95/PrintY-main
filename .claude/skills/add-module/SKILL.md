@@ -1,0 +1,16 @@
+---
+name: add-module
+description: Create a new bounded-context module inside PrintX or PrintY with the standard five projects, registration in the host, schema, and test projects.
+---
+# Add a module
+
+Only when an accepted ADR or the architecture overview lists the module.
+
+1. Create projects under `src/<Product>/Modules/<Module>/`:
+   `<Module>.Domain`, `<Module>.Application`, `<Module>.Infrastructure`, `<Module>.Endpoints`, `<Module>.Contracts`.
+2. References: Application → Domain, Contracts; Infrastructure → Application; Endpoints → Application. Domain → `BuildingBlocks.Domain` only.
+3. Infrastructure: `<Module>DbContext` with `HasDefaultSchema("<module_snake>")`, outbox tables, `Add<Module>Infrastructure(IServiceCollection, IConfiguration)`.
+4. Endpoints: `Map<Module>Endpoints(IEndpointRouteBuilder)` creating `/api/v1/<resource>` groups.
+5. A single `<Module>Module : IModule` class registers everything; add it to the host's module list in `<Product>.Api/Program.cs`.
+6. Tests: `<Module>.UnitTests`, `<Module>.IntegrationTests`; add the module to the product's architecture test suite.
+7. Add the module to the product `CLAUDE.md` module table.

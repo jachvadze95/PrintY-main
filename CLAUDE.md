@@ -1,0 +1,50 @@
+# PrintX + PrintY
+
+Two products in one repo, built by AI agents under a human product owner (GitHub `jachvadze95`).
+
+- **PrintX**: website to create (AI or manual), upload, organise, view, sell and buy 3D models, and order prints. AI generation uses the user's own provider key or platform credits.
+- **PrintY**: services to administer 3D printing on physical printers: fleet, materials, jobs, scheduling, slicing, edge agent, reports. Receives print orders from PrintX.
+
+Current priority: **Phase 0 Foundations** (milestone 1), then **PrintX beta**, then **PrintY live**.
+
+## Read before working
+
+| Need | File |
+| --- | --- |
+| Architecture, layout, tech | `docs/architecture/overview.md` |
+| PrintX <-> PrintY contract | `docs/architecture/print-order-flow.md` |
+| Decisions you must follow | `docs/adr/README.md` |
+| Coding, API, frontend, testing, git, security rules | `docs/standards/` |
+| Terms | `docs/glossary.md` |
+| Your role and the daily cycle | `docs/agents/team.md`, `docs/agents/workflow.md` |
+| Product details | `src/PrintX/CLAUDE.md`, `src/PrintY/CLAUDE.md` |
+
+## Ten rules that matter most
+
+1. Work only on an issue labelled `status:ready`; one issue per branch and PR; `Closes #N`.
+2. Never push to `main`; never merge. The owner merges (ADR 0010).
+3. Modules talk only through `*.Contracts` or messages. PrintX and PrintY share only `src/Contracts` and `src/BuildingBlocks`.
+4. One use case = one vertical slice folder with its tests.
+5. Expected failures return `Result<T>`; APIs return ProblemDetails.
+6. External systems sit behind ports with a fake for tests.
+7. Every endpoint declares its authorization; check resource ownership.
+8. No secrets in the repo, ever. No new package without a reason in the PR.
+9. Tests: unit for rules, integration per endpoint on real PostgreSQL (Testcontainers). Never skip or weaken a test.
+10. Unclear requirement or conflict with an ADR: comment on the issue, label `status:needs-decision`, stop.
+
+## Commands (once the skeleton exists, F-05/F-07)
+
+```bash
+dotnet run --project src/AppHost          # whole system locally (Aspire)
+dotnet build -warnaserror
+dotnet format --verify-no-changes
+dotnet test
+```
+
+## Tracking
+
+GitHub Issues in `jachvadze95/PrintY-main`, milestones per phase, labels `type:/product:/area:/priority:/status:`, project board on the owner's account. Use `gh api` (REST).
+
+## Legacy code
+
+Root folders `Identity/`, `PrintY.Web/`, `PrintY.PrinterManager/`, `PrintY.Draw/`, `PrintY.Store/`, `PrintY.QRCodes/`, `PrintY.ModelBuilder/`, `PrintY.WebManager/` are the pre-2026 code. Read them for reference only; useful parts are ported in F-06, F-09, F-10, and the folders are deleted in F-14. Do not add code there.

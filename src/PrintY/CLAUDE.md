@@ -1,0 +1,30 @@
+# PrintY
+
+3D printing administration. Receives print orders from PrintX and runs them on physical printers. Phase 2 (epics Y1-Y8); in Phase 0 only the skeleton and ported domain (F-09, F-10).
+
+## Modules
+
+| Module | Owns | Key aggregates |
+| --- | --- | --- |
+| Fleet | Organizations, sites, printers, capabilities, pools and access (ADR 0007) | Organization, Site, Printer, PrinterPool |
+| Materials | Filament types, spools, stock, usage | Filament, Spool |
+| Jobs | Print job lifecycle: start, pause, resume, cancel, restart, finish, continue with updated model or filament | PrintJob |
+| Scheduling | Assign accepted orders' parts to printers | Schedule, Assignment |
+| Slicing | Slice profiles, slice requests, G-code | SliceProfile, SliceResult |
+| Reporting | Dashboard, failure/full reports, costs | read models |
+| Labels | QR codes for spools, jobs, parcels | Label |
+
+## Processes
+
+- `PrintY.Api`: hosts all modules.
+- `PrintY.SlicerWorker`: PrusaSlicer/OrcaSlicer CLI in a container, started with `ArgumentList` only.
+- `PrintY.Agent`: runs on each site, connects outbound to PrintY, drives printers via OctoPrint, Moonraker/Klipper, PrusaLink, Bambu LAN.
+- `PrintY.Admin`: Vue 3 SPA for operators.
+
+## Legacy to port
+
+`PrintY.PrinterManager` (repo root) has Printer, Filament, PrintJob entities, add commands + validators, pipeline behaviours and `SlicerService`. Its `Todo.txt` lists the planned features, now epics Y1-Y7.
+
+## Roles
+
+`operator` (run jobs, manage spools on their sites), `admin` (all). Edge agents authenticate with `printy-agent` client credentials.
