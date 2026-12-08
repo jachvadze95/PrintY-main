@@ -22,7 +22,10 @@ public sealed class LocalFileStorageOptions
 {
     public const string SectionName = "FileStorage:Local";
 
-    /// <summary>Absolute directory under which every file is stored. Created on first write.</summary>
+    /// <summary>
+    /// Absolute directory under which every file is stored, not a filesystem root. Created on first write.
+    /// Only the service should be able to write to it (see <see cref="LocalDiskFileStorage"/> on links).
+    /// </summary>
     [Required]
     public string RootPath { get; set; } = string.Empty;
 }

@@ -53,6 +53,14 @@ public sealed class FileStorageServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void A_filesystem_root_as_root_path_fails_options_validation()
+    {
+        using var provider = Build(new() { ["FileStorage:Local:RootPath"] = Path.GetPathRoot(Path.GetTempPath()) });
+
+        Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IFileStorage>());
+    }
+
+    [Fact]
     public void Root_path_is_validated_on_start()
     {
         using var provider = Build([]);

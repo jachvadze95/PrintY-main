@@ -148,6 +148,17 @@ public abstract class FileStorageContractTests
         Assert.Equal(ErrorType.Conflict, result.Error.Type);
     }
 
+    [Fact]
+    public async Task Deleting_the_last_key_under_a_folder_frees_that_name_as_a_key()
+    {
+        await SaveTextAsync("a/b.bin", "x");
+        await Storage.DeleteAsync("a/b.bin", Ct);
+
+        var result = await Storage.SaveAsync("a", Text("y"), Ct);
+
+        Assert.True(result.IsSuccess);
+    }
+
     [Theory]
     [MemberData(nameof(TraversalKeys))]
     public async Task Save_rejects_traversal_keys(string key)

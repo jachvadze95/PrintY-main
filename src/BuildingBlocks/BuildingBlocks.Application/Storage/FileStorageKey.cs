@@ -31,8 +31,8 @@ public static class FileStorageKey
     private static readonly FrozenSet<string> _windowsDeviceNames = FrozenSet.Create(
         StringComparer.Ordinal,
         "con", "prn", "aux", "nul",
-        "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
-        "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9");
+        "com0", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
+        "lpt0", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9");
 
     /// <summary>Checks a full key, e.g. <c>catalog/models/0193a1b2/v1.stl</c>.</summary>
     public static Result Validate(string? key)

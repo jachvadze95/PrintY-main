@@ -9,7 +9,11 @@ namespace BuildingBlocks.Application.Storage;
 /// </summary>
 public interface IFileStorage
 {
-    /// <summary>Stores <paramref name="content"/> under <paramref name="key"/>, replacing any existing file. Readers never see a partial file.</summary>
+    /// <summary>
+    /// Stores <paramref name="content"/> under <paramref name="key"/>, replacing any existing file. Readers never see a partial file.
+    /// Fails with <see cref="FileStorageErrors.KeyConflict"/> when a key such as <c>a</c> and a key under it such as
+    /// <c>a/b</c> would both exist; deleting the last key under <c>a/</c> frees <c>a</c> again.
+    /// </summary>
     Task<Result> SaveAsync(string key, Stream content, CancellationToken cancellationToken);
 
     /// <summary>Opens the file for reading. The caller disposes the stream. Fails with <see cref="FileStorageErrors.NotFound"/> when missing.</summary>

@@ -8,6 +8,12 @@ namespace BuildingBlocks.Infrastructure.Storage;
 /// <c>{root}/{key}</c>. Keys are checked twice: by <see cref="FileStorageKey"/> (no <c>..</c>, no rooted
 /// or absolute keys, no <c>\</c> or <c>:</c>), then the resolved full path must still lie under the root.
 /// Writes go to a temp file in the target folder and are moved into place, so readers never see a partial file.
+/// Deleting a key also removes the folders it leaves empty, up to but not including the root.
+/// <para>
+/// Symbolic links and junctions: the API never creates them, and listing does not follow them. Links that
+/// already exist inside the root are followed by save, open, exists and delete, so the root must be writable
+/// only by the service; anything placed inside it by an operator is an operator concern.
+/// </para>
 /// </summary>
 public sealed class LocalDiskFileStorage : IFileStorage
 {
@@ -22,13 +28,25 @@ public sealed class LocalDiskFileStorage : IFileStorage
     public LocalDiskFileStorage(string rootPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootPath);
-        if (!Path.IsPathFullyQualified(rootPath))
+        if (!IsValidRoot(rootPath))
         {
-            throw new ArgumentException("The storage root must be an absolute path.", nameof(rootPath));
+            throw new ArgumentException("The storage root must be an absolute path and not a filesystem root.", nameof(rootPath));
         }
 
         _root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(rootPath));
         _rootWithSeparator = _root + Path.DirectorySeparatorChar;
+    }
+
+    /// <summary>A root must be absolute and must not be a filesystem root such as <c>/</c> or <c>C:\</c>.</summary>
+    internal static bool IsValidRoot(string? rootPath)
+    {
+        if (string.IsNullOrWhiteSpace(rootPath) || !Path.IsPathFullyQualified(rootPath))
+        {
+            return false;
+        }
+
+        var fullPath = Path.GetFullPath(rootPath);
+        return !string.Equals(Path.GetPathRoot(fullPath), fullPath, _pathComparison);
     }
 
     public async Task<Result> SaveAsync(string key, Stream content, CancellationToken cancellationToken)
@@ -42,18 +60,31 @@ public sealed class LocalDiskFileStorage : IFileStorage
         }
 
         var path = resolved.Value;
-        if (Directory.Exists(path) || AncestorIsFile(path))
+        if (HasConflict(path))
         {
             return FileStorageErrors.KeyConflict(key);
         }
 
-        var directory = Path.GetDirectoryName(path)!;
-        Directory.CreateDirectory(directory);
+        try
+        {
+            await WriteAtomicallyAsync(path, content, cancellationToken);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && HasConflict(path))
+        {
+            // A concurrent save created "a" while this one wrote "a/b", or the other way round.
+            return FileStorageErrors.KeyConflict(key);
+        }
 
+        return Result.Success();
+    }
+
+    private static async Task WriteAtomicallyAsync(string path, Stream content, CancellationToken cancellationToken)
+    {
+        var directory = Path.GetDirectoryName(path)!;
         var tempPath = Path.Combine(directory, $"{TempFilePrefix}{Guid.NewGuid():N}.tmp");
         try
         {
-            var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 81920, useAsync: true);
+            var stream = CreateTempFile(directory, tempPath);
             await using (stream)
             {
                 await content.CopyToAsync(stream, cancellationToken);
@@ -65,10 +96,39 @@ public sealed class LocalDiskFileStorage : IFileStorage
         }
         finally
         {
-            File.Delete(tempPath);
+            TryDeleteFile(tempPath);
         }
+    }
 
-        return Result.Success();
+    private static FileStream CreateTempFile(string directory, string tempPath)
+    {
+        Directory.CreateDirectory(directory);
+        try
+        {
+            return OpenTempFile(tempPath);
+        }
+        catch (DirectoryNotFoundException)
+        {
+            // A concurrent delete pruned the (then empty) folder between create and open; nothing was read yet, so retry once.
+            Directory.CreateDirectory(directory);
+            return OpenTempFile(tempPath);
+        }
+    }
+
+    private static FileStream OpenTempFile(string tempPath) =>
+        new(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 81920, useAsync: true);
+
+    // Cleanup must never replace the exception (or cancellation) that is already propagating.
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A leftover temp file is harmless: its name is never a valid key, so listing skips it.
+        }
     }
 
     public Task<Result<Stream>> OpenReadAsync(string key, CancellationToken cancellationToken)
@@ -88,7 +148,9 @@ public sealed class LocalDiskFileStorage : IFileStorage
 
         try
         {
-            Stream stream = new FileStream(resolved.Value, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 81920, useAsync: true);
+            // FileShare.Delete lets a delete remove the file while it is being read, as on Linux. On Windows,
+            // replacing an open file through a save still fails with an exception (MoveFileEx limitation).
+            Stream stream = new FileStream(resolved.Value, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, bufferSize: 81920, useAsync: true);
             return Task.FromResult(Result.Success(stream));
         }
         catch (FileNotFoundException)
@@ -123,7 +185,34 @@ public sealed class LocalDiskFileStorage : IFileStorage
             File.Delete(resolved.Value);
         }
 
+        // Also on a retried delete, so a crash between the two steps cannot leave empty folders behind.
+        PruneEmptyFolders(resolved.Value);
         return Task.FromResult(Result.Success());
+    }
+
+    /// <summary>
+    /// Removes the folders above <paramref name="path"/> that are now empty, up to but not including the root,
+    /// so a freed folder name can be used as a key again (as in <see cref="InMemoryFileStorage"/>).
+    /// Stops quietly at the first folder that is not empty, is a link, or is in use by a concurrent save.
+    /// </summary>
+    private void PruneEmptyFolders(string path)
+    {
+        for (var folder = Path.GetDirectoryName(path); folder is not null && IsUnderRoot(folder); folder = Path.GetDirectoryName(folder))
+        {
+            try
+            {
+                if (File.GetAttributes(folder).HasFlag(FileAttributes.ReparsePoint))
+                {
+                    return;
+                }
+
+                Directory.Delete(folder, recursive: false);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return;
+            }
+        }
     }
 
     public Task<Result<IReadOnlyList<string>>> ListAsync(string prefix, CancellationToken cancellationToken)
@@ -184,6 +273,9 @@ public sealed class LocalDiskFileStorage : IFileStorage
 
     private bool IsUnderRoot(string fullPath) =>
         fullPath.StartsWith(_rootWithSeparator, _pathComparison) && fullPath.Length > _rootWithSeparator.Length;
+
+    // On disk, "a/b" cannot exist next to a file "a", nor a file "a" next to a folder "a".
+    private bool HasConflict(string path) => Directory.Exists(path) || AncestorIsFile(path);
 
     private bool AncestorIsFile(string path)
     {

@@ -23,7 +23,9 @@ public static class FileStorageServiceCollectionExtensions
             services.AddOptions<LocalFileStorageOptions>()
                 .Bind(configuration.GetSection(LocalFileStorageOptions.SectionName))
                 .ValidateDataAnnotations()
-                .Validate(o => Path.IsPathFullyQualified(o.RootPath), $"{LocalFileStorageOptions.SectionName}:RootPath must be an absolute path.")
+                .Validate(
+                    o => LocalDiskFileStorage.IsValidRoot(o.RootPath),
+                    $"{LocalFileStorageOptions.SectionName}:RootPath must be an absolute path and not a filesystem root.")
                 .ValidateOnStart();
             services.AddSingleton<IFileStorage>(sp =>
                 new LocalDiskFileStorage(sp.GetRequiredService<IOptions<LocalFileStorageOptions>>().Value.RootPath));

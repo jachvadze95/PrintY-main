@@ -94,8 +94,47 @@ public sealed class LocalDiskFileStorageTests : FileStorageContractTests, IDispo
     }
 
     [Fact]
+    public async Task Deleting_the_last_key_leaves_no_empty_folders_but_keeps_the_root()
+    {
+        await SaveTextAsync("catalog/models/01/v1.stl", "x");
+
+        await Storage.DeleteAsync("catalog/models/01/v1.stl", Ct);
+
+        Assert.True(Directory.Exists(_root));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(_root));
+    }
+
+    [Fact]
+    public async Task Deleting_a_key_keeps_folders_that_still_hold_other_keys()
+    {
+        await SaveTextAsync("catalog/models/01/v1.stl", "x");
+        await SaveTextAsync("catalog/thumbs/01.png", "x");
+
+        await Storage.DeleteAsync("catalog/models/01/v1.stl", Ct);
+
+        Assert.Equal([Path.Combine(_root, "catalog", "thumbs")], Directory.GetDirectories(Path.Combine(_root, "catalog")));
+    }
+
+    [Fact]
+    public async Task A_key_can_be_deleted_while_a_reader_has_it_open()
+    {
+        await SaveTextAsync("a/v1.stl", "original");
+        var open = await Storage.OpenReadAsync("a/v1.stl", Ct);
+        await using var reader = open.Value;
+
+        var deleted = await Storage.DeleteAsync("a/v1.stl", Ct);
+
+        Assert.True(deleted.IsSuccess);
+        Assert.False((await Storage.ExistsAsync("a/v1.stl", Ct)).Value);
+    }
+
+    [Fact]
     public void A_relative_root_is_rejected() =>
         Assert.Throws<ArgumentException>(() => new LocalDiskFileStorage(Path.Combine("relative", "root")));
+
+    [Fact]
+    public void A_filesystem_root_is_rejected() =>
+        Assert.Throws<ArgumentException>(() => new LocalDiskFileStorage(Path.GetPathRoot(Path.GetTempPath())!));
 
     private sealed class FailingStream : MemoryStream
     {

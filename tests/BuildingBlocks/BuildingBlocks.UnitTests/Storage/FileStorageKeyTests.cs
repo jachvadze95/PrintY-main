@@ -39,6 +39,8 @@ public sealed class FileStorageKeyTests
         "catalog/nul.txt",
         "catalog/com1",
         "catalog/lpt9.stl",
+        "catalog/com0",
+        "catalog/lpt0.txt",
         "catalog/models/\u0430bc.stl",
         new string('a', FileStorageKey.MaxLength + 1),
         "catalog/" + new string('a', FileStorageKey.MaxSegmentLength + 1),
