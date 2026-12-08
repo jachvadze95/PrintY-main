@@ -19,7 +19,7 @@ How Dachi works with the agent team. You only talk to the lead.
    - Want a change? Comment on the PR or tell the lead; it sends the work back.
    - New idea or bug? Tell the lead; it creates the issue, sizes it and schedules it.
    - You can leave: the lead keeps checking on its own and picks up the next task when things stall.
-4. **End:** type `/end-day` (or just stop; the lead closes the day at 20:00 or after 4 idle hours). You get a short report; the full one is on the daily issue.
+4. **End:** type `/end-day`. The day runs until you do; while nothing moves, the lead only checks in at growing intervals. You get a short report; the full one is on the daily issue.
 
 ## What the lead will never do without you
 
