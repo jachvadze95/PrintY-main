@@ -29,6 +29,17 @@ public sealed partial class EventConventionTests
     }
 
     [Fact]
+    public void Every_type_that_declares_a_message_type_is_an_integration_event()
+    {
+        var notEvents = AssemblyReference.Assembly.GetTypes()
+            .Where(type => IntegrationEvents.MessageTypeOf(type) is not null)
+            .Where(type => !typeof(IIntegrationEvent).IsAssignableFrom(type))
+            .Select(type => type.FullName);
+
+        Assert.Empty(notEvents);
+    }
+
+    [Fact]
     public void Message_types_are_unique()
     {
         var names = IntegrationEvents.All.Select(IntegrationEvents.MessageTypeOf).ToList();

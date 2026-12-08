@@ -1,6 +1,6 @@
 # Print-order flow (Contracts v1)
 
-The only coupling between PrintX and PrintY. Changing it requires an ADR. Decided in [ADR 0016](../adr/0016-print-order-contract-v1.md); the records in `src/Contracts/PrintOrders/V1` are the source of truth for fields.
+The only coupling between PrintX and PrintY. Changing it requires an ADR. Recorded in [ADR 0016](../adr/0016-print-order-contract-v1.md); the records in `src/Contracts/Contracts/PrintOrders/V1` are the source of truth for fields.
 
 ## Sequence
 
@@ -37,7 +37,7 @@ Coded values (strings; readers map unknown values to "unknown"):
 
 ## Rules
 
-- Events are sealed records in `src/Contracts/PrintOrders/V1`, BCL types only. Fields are only added, never renamed, removed or retyped, within a version. A breaking change creates `V2` (`.v2` message type) and the producer publishes both during migration.
+- Events are sealed records in `src/Contracts/Contracts/PrintOrders/V1`, BCL types only. Fields are only added, never renamed, removed or retyped, within a version, and an added field is never `required`. A breaking change creates `V2` (`.v2` message type) and the producer publishes both during migration.
 - Identifiers that cross are references owned by one side (PrintX: `orderRef`, `itemRef`; PrintY: `quoteRef`, `poolRef`, `jobRef`), never database keys. The customer is the Keycloak `sub`. Printer identity does not cross.
 - Money is not in the events. The price is in the PrintY quote; payment stays in PrintX Billing.
 - Wire format: `IntegrationJson.Options` (BuildingBlocks), camelCase, ISO-8601 UTC, unknown fields ignored. `MessageType` is the message alias and the RabbitMQ routing key.

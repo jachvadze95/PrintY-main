@@ -4,6 +4,7 @@ namespace Contracts.PrintOrders.V1;
 public static class PrintOrderRejectionReasons
 {
     public const string QuoteNotFound = nameof(QuoteNotFound);
+    /// <summary>The quote had already expired at <see cref="PrintOrderSubmitted.SubmittedAt"/>. A quote valid then is honoured.</summary>
     public const string QuoteExpired = nameof(QuoteExpired);
     public const string PoolAccessDenied = nameof(PoolAccessDenied);
     public const string FileUnavailable = nameof(FileUnavailable);
