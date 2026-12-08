@@ -130,6 +130,23 @@ public sealed class OutboxInboxTests(WidgetsHostFixture fixture) : IClassFixture
         Assert.Equal(1L, await fixture.GadgetsDeduplicationCountAsync(eventId, _ct));
     }
 
+    [Fact]
+    public async Task Event_consumed_by_two_modules_and_published_twice_is_handled_once_by_each_module()
+    {
+        var widgetId = Guid.CreateVersion7();
+        var eventId = Guid.CreateVersion7();
+
+        var first = await Track().PublishMessageAndWaitAsync(new WidgetPinged(eventId, widgetId));
+        var second = await Track().PublishMessageAndWaitAsync(new WidgetPinged(eventId, widgetId));
+
+        Assert.Equal(2, first.Received.MessagesOf<WidgetPinged>().Count());
+        Assert.Equal(2, second.Received.MessagesOf<WidgetPinged>().Count());
+        Assert.Equal(1, await fixture.WidgetsPingReceiptCountAsync(widgetId, _ct));
+        Assert.Equal(1, await fixture.GadgetsPingReceiptCountAsync(widgetId, _ct));
+        Assert.Equal(1L, await fixture.WidgetsClaimsContainingAsync(eventId, _ct));
+        Assert.Equal(1L, await fixture.GadgetsClaimsContainingAsync(eventId, _ct));
+    }
+
     private TrackedSessionConfiguration Track() => fixture.Host.TrackActivity().Timeout(WidgetsHostFixture.TrackingTimeout);
 
     /// <summary>Hands the envelope to its durable local queue again, as a broker redelivery would.</summary>

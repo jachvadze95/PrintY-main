@@ -34,9 +34,18 @@ public static partial class ModulePersistenceExtensions
     /// <see cref="EventIdProperty"/> of every outgoing message as its deduplication id.
     /// </summary>
     /// <remarks>
+    /// <para>
+    /// Handlers run with <see cref="MultipleHandlerBehavior.Separated"/>: an event consumed by several modules (fan-out)
+    /// gets one handler chain and local queue per consuming handler, so each module handles it in its own transaction
+    /// on its own DbContext and claims the event id in its own schema. With Wolverine's default (one combined chain)
+    /// the host would not start, or one module's transaction and store would run every module's handler without
+    /// deduplication.
+    /// </para>
+    /// <para>
     /// Handled envelope ids are kept for <see cref="InboxRetention"/> and handled event ids for
     /// <see cref="EventDeduplicationWindow"/>. A duplicate arriving later than that is handled again, so handlers must
     /// still be idempotent (docs/standards/coding.md, rule 7).
+    /// </para>
     /// </remarks>
     public static WolverineOptions AddMessagingHost(this WolverineOptions options, string connectionString)
     {
@@ -49,6 +58,7 @@ public static partial class ModulePersistenceExtensions
         }
 
         options.Services.AddSingleton(new ModulePersistenceRegistry());
+        options.MultipleHandlerBehavior = MultipleHandlerBehavior.Separated;
         options.PersistMessagesWithPostgresql(connectionString, HostSchema);
         options.UseEntityFrameworkCoreTransactions();
         options.Policies.AutoApplyTransactions();
@@ -94,7 +104,9 @@ public static partial class ModulePersistenceExtensions
     /// transaction, so the claim commits or rolls back with the handler's changes. A second delivery of the same event
     /// id within <see cref="EventDeduplicationWindow"/> is discarded, whatever its envelope id. Cross-module messages
     /// must therefore carry an <see cref="EventIdProperty"/>. Beyond the window, handlers must still be idempotent
-    /// (docs/standards/coding.md, rule 7).
+    /// (docs/standards/coding.md, rule 7). Publish or send such a message; do not run it inline with
+    /// <c>InvokeAsync</c>, which sets no deduplication id and throws. A delivered message without a deduplication id
+    /// is moved to the error queue (dead-lettered) and its handler does not run.
     /// </para>
     /// <para>
     /// The DbContext must set <c>HasDefaultSchema(schema)</c> itself. Wolverine creates its own tables at startup;

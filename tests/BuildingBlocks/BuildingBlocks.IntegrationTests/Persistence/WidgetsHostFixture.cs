@@ -78,6 +78,20 @@ public sealed class WidgetsHostFixture : IAsyncLifetime
     public Task<int> ShippedReceiptCountAsync(Guid widgetId, CancellationToken ct) =>
         QueryAsync<GadgetsDbContext, int>(db => db.Receipts.CountAsync(r => r.WidgetId == widgetId, ct));
 
+    public Task<int> WidgetsPingReceiptCountAsync(Guid widgetId, CancellationToken ct) =>
+        QueryAsync<WidgetsDbContext, int>(db => db.PingReceipts.CountAsync(r => r.WidgetId == widgetId, ct));
+
+    public Task<int> GadgetsPingReceiptCountAsync(Guid widgetId, CancellationToken ct) =>
+        QueryAsync<GadgetsDbContext, int>(db => db.PingReceipts.CountAsync(r => r.WidgetId == widgetId, ct));
+
+    /// <summary>Claims in the widgets module's deduplication table whose stored id contains this event id.</summary>
+    public Task<object?> WidgetsClaimsContainingAsync(Guid eventId, CancellationToken ct) =>
+        ScalarAsync("select count(*) from widgets.wolverine_deduplication_hashed where strpos(deduplication_id, @id::text) > 0", eventId, ct);
+
+    /// <summary>Claims in the gadgets module's deduplication table whose stored id contains this event id.</summary>
+    public Task<object?> GadgetsClaimsContainingAsync(Guid eventId, CancellationToken ct) =>
+        ScalarAsync("select count(*) from gadgets.wolverine_deduplication_hashed where strpos(deduplication_id, @id::text) > 0", eventId, ct);
+
     public Task<bool> WidgetExistsAsync(Guid widgetId, CancellationToken ct) =>
         QueryAsync<WidgetsDbContext, bool>(db => db.Widgets.AnyAsync(w => w.Id == widgetId, ct));
 

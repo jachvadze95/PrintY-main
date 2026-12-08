@@ -13,6 +13,8 @@ public sealed class WidgetsDbContext(DbContextOptions<WidgetsDbContext> options)
 
     public DbSet<WidgetCreatedReceipt> Receipts => Set<WidgetCreatedReceipt>();
 
+    public DbSet<WidgetPingReceipt> PingReceipts => Set<WidgetPingReceipt>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -26,6 +28,11 @@ public sealed class WidgetsDbContext(DbContextOptions<WidgetsDbContext> options)
             e.ToTable("widget_created_receipts");
             e.HasKey(r => r.Id);
         });
+        modelBuilder.Entity<WidgetPingReceipt>(e =>
+        {
+            e.ToTable("widget_ping_receipts");
+            e.HasKey(r => r.Id);
+        });
     }
 }
 
@@ -33,6 +40,9 @@ public sealed record Widget(Guid Id, string Name);
 
 /// <summary>One row per execution of the <see cref="WidgetCreated"/> handler, so duplicates would show up.</summary>
 public sealed record WidgetCreatedReceipt(Guid Id, Guid WidgetId);
+
+/// <summary>One row per execution of the widgets <see cref="WidgetPinged"/> handler.</summary>
+public sealed record WidgetPingReceipt(Guid Id, Guid WidgetId);
 
 public sealed record CreateWidget(Guid Id, string Name, bool FailAfterSave = false);
 
@@ -76,4 +86,11 @@ public static class WidgetCreatedHandler
     /// <summary>Deliberately not idempotent itself: the inbox must stop a redelivery of the same envelope.</summary>
     public static void Handle(WidgetCreated message, WidgetsDbContext db) =>
         db.Receipts.Add(new WidgetCreatedReceipt(Guid.CreateVersion7(), message.WidgetId));
+}
+
+public static class WidgetsWidgetPingedHandler
+{
+    /// <summary>The widgets module's consumer of the fan-out event; the gadgets module has the other one.</summary>
+    public static void Handle(WidgetPinged message, WidgetsDbContext db) =>
+        db.PingReceipts.Add(new WidgetPingReceipt(Guid.CreateVersion7(), message.WidgetId));
 }
