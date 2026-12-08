@@ -13,9 +13,10 @@ Every significant technical decision is recorded here. Agents must follow accept
 | [0007](0007-printer-ownership.md) | Multi-owner printer network | Accepted |
 | [0008](0008-payments.md) | Stripe for payments | Accepted (market to confirm) |
 | [0009](0009-hosting.md) | Single VPS with Docker Compose for beta | Accepted |
-| [0010](0010-agent-autonomy.md) | Product owner approves every merge | Accepted |
+| [0010](0010-agent-autonomy.md) | Product owner approves every merge | Superseded by 0013 |
 | [0011](0011-modular-monolith.md) | Modular monolith per product, vertical slices | Accepted |
 | [0012](0012-messaging-and-libraries.md) | Wolverine for messaging and handlers, Mapperly for mapping | Accepted |
+| [0013](0013-lead-merges-low-risk-prs.md) | The lead may merge low-risk PRs | Proposed |
 
 ADRs 0001-0010 record the defaults of the approved plan (2026-12-08). The product owner can still override any of them in issue #1.
 

@@ -1,6 +1,6 @@
 # 0010. Product owner approves every merge
 
-- Status: Accepted
+- Status: Superseded by [0013](0013-lead-merges-low-risk-prs.md)
 - Date: 2026-12-08
 - Issue: #1
 
