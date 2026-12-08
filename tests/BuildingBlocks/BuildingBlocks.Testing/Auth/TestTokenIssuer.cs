@@ -85,18 +85,30 @@ public sealed class TestTokenIssuer : IDisposable
             claims[name] = value;
         }
 
-        var key = new RsaSecurityKey(request.SignWithForeignKey ? _foreignKey : _signingKey) { KeyId = KeyId };
         return _handler.CreateToken(new SecurityTokenDescriptor
         {
             Issuer = request.Issuer ?? Authority,
             Audience = request.Audience,
             IssuedAt = issuedAt,
-            NotBefore = issuedAt,
+            NotBefore = issuedAt + request.NotBeforeOffset,
             Expires = issuedAt + request.Lifetime,
             Claims = claims,
-            SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256),
+            SigningCredentials = SigningCredentialsFor(request.Signing),
         });
     }
+
+    private SigningCredentials? SigningCredentialsFor(TestTokenSigning signing) => signing switch
+    {
+        TestTokenSigning.RealmKey => new(new RsaSecurityKey(_signingKey) { KeyId = KeyId }, SecurityAlgorithms.RsaSha256),
+        TestTokenSigning.ForeignKey => new(new RsaSecurityKey(_foreignKey) { KeyId = KeyId }, SecurityAlgorithms.RsaSha256),
+
+        // Algorithm confusion: HMAC keyed with the realm's public modulus, which anyone can read from the JWKS.
+        TestTokenSigning.Hs256WithPublicKey => new(
+            new SymmetricSecurityKey(_signingKey.ExportParameters(includePrivateParameters: false).Modulus) { KeyId = KeyId },
+            SecurityAlgorithms.HmacSha256),
+        TestTokenSigning.AlgNone => null,
+        _ => throw new ArgumentOutOfRangeException(nameof(signing), signing, null),
+    };
 
     public void Dispose()
     {

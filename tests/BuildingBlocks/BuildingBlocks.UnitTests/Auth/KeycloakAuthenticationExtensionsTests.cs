@@ -79,11 +79,47 @@ public sealed class KeycloakAuthenticationExtensionsTests
     [InlineData(null)]
     [InlineData("id.example.test/realms/printverse")]
     [InlineData("ftp://id.example.test/realms/printverse")]
+    [InlineData("http://keycloak:8080/realms/printverse")]
     public async Task MissingOrInvalidAuthority_FailsAtStartup(string? authority)
     {
         using var host = Build(Environments.Production, ("Keycloak:Authority", authority));
 
         await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task HttpAuthority_InDevelopment_Starts()
+    {
+        using var host = Build(Environments.Development, ("Keycloak:Authority", "http://localhost:18080/realms/printverse"));
+
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        await host.StopAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public void SchemeConfigurationSection_CannotRedirectTrust()
+    {
+        using var host = Build(
+            Environments.Production,
+            ("Keycloak:Authority", Authority),
+            ("Authentication:Schemes:Bearer:Authority", "https://evil.test/realms/printverse"),
+            ("Authentication:Schemes:Bearer:MetadataAddress", "https://evil.test/.well-known/openid-configuration"),
+            ("Authentication:Schemes:Bearer:ValidIssuer", "https://evil.test/realms/printverse"),
+            ("Authentication:Schemes:Bearer:ValidIssuers:0", "https://evil.test/realms/printverse"),
+            ("Authentication:Schemes:Bearer:ValidAudiences:0", "evil-api"),
+            ("Authentication:Schemes:Bearer:SigningKeys:0:Issuer", "https://evil.test/realms/printverse"),
+            ("Authentication:Schemes:Bearer:SigningKeys:0:Value", Convert.ToBase64String(new byte[32])));
+
+        var options = JwtOptions(host);
+
+        Assert.Equal(Authority, options.Authority);
+        Assert.Equal($"{Authority}/.well-known/openid-configuration", options.MetadataAddress);
+        Assert.Null(options.TokenValidationParameters.ValidIssuer);
+        Assert.Null(options.TokenValidationParameters.ValidIssuers);
+        Assert.Null(options.TokenValidationParameters.IssuerSigningKey);
+        Assert.Null(options.TokenValidationParameters.IssuerSigningKeys);
+        Assert.Equal([KeycloakAudiences.PrintYApi], options.TokenValidationParameters.ValidAudiences);
     }
 
     [Fact]

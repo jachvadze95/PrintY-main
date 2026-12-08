@@ -27,7 +27,12 @@ internal sealed class ConfigureKeycloakJwtBearerOptions(
     {
         var keycloak = keycloakOptions.Value;
 
+        // Keycloak:Authority is the single source of trust: whatever the scheme's own configuration section
+        // (Authentication:Schemes:Bearer) bound for metadata, issuers or keys is overwritten here.
         options.Authority = keycloak.Authority;
+        options.MetadataAddress = KeycloakAuthenticationOptions.MetadataAddressOf(keycloak.Authority);
+        options.Configuration = null;
+        options.ConfigurationManager = null;
         options.Audience = keycloak.Audience;
         options.RequireHttpsMetadata = !environment.IsDevelopment();
         options.IncludeErrorDetails = environment.IsDevelopment();
@@ -37,7 +42,12 @@ internal sealed class ConfigureKeycloakJwtBearerOptions(
 
         var parameters = options.TokenValidationParameters;
         parameters.ValidateIssuer = true;
+        parameters.ValidIssuer = null;
+        parameters.ValidIssuers = null;
+        parameters.IssuerSigningKey = null;
+        parameters.IssuerSigningKeys = null;
         parameters.ValidateAudience = true;
+        parameters.ValidAudience = null;
         parameters.ValidAudiences = [keycloak.Audience];
         parameters.ValidateLifetime = true;
         parameters.RequireExpirationTime = true;
@@ -69,6 +79,8 @@ internal sealed class ConfigureKeycloakJwtBearerOptions(
     /// </summary>
     internal static bool IsWithinLifetime(DateTimeOffset now, DateTime? notBefore, DateTime? expires, TimeSpan clockSkew)
     {
+        // The only guard against tokens without exp: with a LifetimeValidator set, IdentityModel no longer
+        // enforces RequireExpirationTime itself.
         if (expires is null)
         {
             return false;

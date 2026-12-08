@@ -64,7 +64,30 @@ public sealed class KeycloakAuthenticationTests : IAsyncLifetime
     [Fact]
     public async Task Token_signed_with_a_key_the_realm_does_not_publish_is_unauthorized()
     {
-        var token = _host.Issuer.CreateToken(new TestTokenRequest(AuthTestHost.Audience) { SignWithForeignKey = true });
+        var token = _host.Issuer.CreateToken(new TestTokenRequest(AuthTestHost.Audience) { Signing = TestTokenSigning.ForeignKey });
+
+        using var response = await _host.GetAsync("/me", token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Unsigned_token_with_alg_none_is_unauthorized()
+    {
+        var token = _host.Issuer.CreateToken(new TestTokenRequest(AuthTestHost.Audience) { Signing = TestTokenSigning.AlgNone });
+
+        using var response = await _host.GetAsync("/me", token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Hs256_token_keyed_with_the_realm_public_key_is_unauthorized()
+    {
+        var token = _host.Issuer.CreateToken(new TestTokenRequest(AuthTestHost.Audience)
+        {
+            Signing = TestTokenSigning.Hs256WithPublicKey,
+        });
 
         using var response = await _host.GetAsync("/me", token);
 
@@ -111,6 +134,32 @@ public sealed class KeycloakAuthenticationTests : IAsyncLifetime
         var token = _host.Issuer.CreateToken(new TestTokenRequest(AuthTestHost.Audience)
         {
             IssuedAtOffset = KeycloakAuthenticationOptions.ClockSkew + TimeSpan.FromSeconds(1),
+        });
+
+        using var response = await _host.GetAsync("/me", token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Token_without_an_expiry_is_unauthorized()
+    {
+        var token = _host.Issuer.CreateToken(new TestTokenRequest(AuthTestHost.Audience) { Lifetime = null });
+
+        using var response = await _host.GetAsync("/me", token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Token_valid_from_after_its_expiry_is_unauthorized()
+    {
+        // iat = now - 10 min, exp = now - 20 s (inside the skew), nbf = now - 10 s: only nbf > exp is wrong.
+        var token = _host.Issuer.CreateToken(new TestTokenRequest(AuthTestHost.Audience)
+        {
+            IssuedAtOffset = TimeSpan.FromMinutes(-10),
+            Lifetime = TimeSpan.FromSeconds(580),
+            NotBeforeOffset = TimeSpan.FromSeconds(590),
         });
 
         using var response = await _host.GetAsync("/me", token);

@@ -1,12 +1,13 @@
 using System.Security.Claims;
 using System.Text.Json;
+using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace BuildingBlocks.Infrastructure.Auth;
 
 /// <summary>
 /// Turns the Keycloak <c>realm_access.roles</c> claim into role claims, so <c>RequireRole</c> and
 /// <c>ClaimsPrincipal.IsInRole</c> work. Role claims that came in the token any other way are dropped:
-/// realm roles are the only source of roles.
+/// realm roles are the only source of roles. Only a JSON-object <c>realm_access</c> claim counts, not a string that looks like one.
 /// </summary>
 public static class RealmRoleClaims
 {
@@ -19,7 +20,10 @@ public static class RealmRoleClaims
             identity.TryRemoveClaim(claim);
         }
 
-        foreach (var realmAccess in identity.FindAll(KeycloakClaimTypes.RealmAccess).ToList())
+        var realmAccessClaims = identity.FindAll(KeycloakClaimTypes.RealmAccess)
+            .Where(claim => claim.ValueType == JsonClaimValueTypes.Json)
+            .ToList();
+        foreach (var realmAccess in realmAccessClaims)
         {
             foreach (var role in ReadRoles(realmAccess.Value))
             {

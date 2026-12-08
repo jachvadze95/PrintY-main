@@ -18,7 +18,7 @@ public static class KeycloakAuthenticationExtensions
     /// role claims, <see cref="ICurrentUser"/> over the HTTP user, and a fallback policy that requires an authenticated
     /// user, so an endpoint that forgets to declare its authorization stays closed. Every endpoint still declares
     /// <c>RequireAuthorization</c> or <c>AllowAnonymous</c> (docs/standards/api.md).
-    /// A missing or invalid realm URL fails the host at startup.
+    /// A missing or invalid realm URL, or an <c>http</c> one outside Development, fails the host at startup.
     /// </summary>
     /// <param name="audience">The API's own audience, <see cref="KeycloakAudiences.PrintXApi"/> or <see cref="KeycloakAudiences.PrintYApi"/>.</param>
     public static TBuilder AddKeycloakAuthentication<TBuilder>(this TBuilder builder, string audience)
@@ -39,9 +39,10 @@ public static class KeycloakAuthenticationExtensions
                     options.Authority = KeycloakAuthenticationOptions.AuthorityFromServiceReference(configuration, options.Realm);
                 }
             })
-            .Validate(
-                options => KeycloakAuthenticationOptions.IsValidAuthority(options.Authority),
-                $"{KeycloakAuthenticationOptions.SectionName}:Authority (or the AppHost 'keycloak' reference) must be an absolute http(s) realm URL.")
+            .Validate<IHostEnvironment>(
+                (options, environment) => KeycloakAuthenticationOptions.IsValidAuthority(
+                    options.Authority, allowHttp: environment.IsDevelopment()),
+                $"{KeycloakAuthenticationOptions.SectionName}:Authority (or the AppHost 'keycloak' reference) must be an absolute realm URL, https outside Development.")
             .ValidateOnStart();
 
         services.TryAddSingleton(TimeProvider.System);

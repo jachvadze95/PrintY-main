@@ -30,9 +30,14 @@ public sealed class KeycloakAuthenticationOptions
             : $"{baseUrl.TrimEnd('/')}/realms/{Uri.EscapeDataString(realm)}";
     }
 
-    internal static bool IsValidAuthority(string? authority) =>
+    /// <summary>An absolute realm URL without query or fragment; <c>https</c> unless <paramref name="allowHttp"/> (Development only).</summary>
+    internal static bool IsValidAuthority(string? authority, bool allowHttp) =>
         Uri.TryCreate(authority, UriKind.Absolute, out var uri)
-        && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+        && (uri.Scheme == Uri.UriSchemeHttps || (allowHttp && uri.Scheme == Uri.UriSchemeHttp))
         && string.IsNullOrEmpty(uri.Query)
         && string.IsNullOrEmpty(uri.Fragment);
+
+    /// <summary>The realm metadata URL; empty when there is no authority (the host then fails its startup validation).</summary>
+    internal static string MetadataAddressOf(string? authority) =>
+        authority is null ? string.Empty : $"{authority.TrimEnd('/')}/.well-known/openid-configuration";
 }

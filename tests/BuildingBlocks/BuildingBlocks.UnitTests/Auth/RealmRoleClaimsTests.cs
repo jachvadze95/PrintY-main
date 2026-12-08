@@ -44,6 +44,16 @@ public sealed class RealmRoleClaimsTests
     }
 
     [Fact]
+    public void Map_RealmAccessAsPlainString_GivesNoRoles()
+    {
+        var identity = Identity(new Claim(KeycloakClaimTypes.RealmAccess, """{"roles":["admin"]}""", ClaimValueTypes.String));
+
+        RealmRoleClaims.Map(identity);
+
+        Assert.Empty(identity.FindAll(identity.RoleClaimType));
+    }
+
+    [Fact]
     public void Map_NoRealmAccess_GivesNoRoles()
     {
         var identity = Identity(new Claim(KeycloakClaimTypes.Subject, "abc"));
