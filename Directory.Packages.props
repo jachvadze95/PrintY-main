@@ -2,6 +2,13 @@
 
   <!-- Central package versions. ManagePackageVersionsCentrally is enabled in Directory.Build.props for src/ and tests/ only. -->
   <ItemGroup>
+    <!-- Messaging: in-process handlers and middleware pipeline (ADR 0012) -->
+    <PackageVersion Include="FluentValidation" Version="12.2.0" />
+    <PackageVersion Include="WolverineFx" Version="6.67.1" />
+    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.67.1" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Aspire (local orchestration, src/AppHost). Keycloak hosting is only published as preview. -->
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Keycloak" Version="17.0.1-preview.1.26602.2" />
