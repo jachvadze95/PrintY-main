@@ -1,6 +1,6 @@
 # 0009. Single VPS with Docker Compose for beta
 
-- Status: Accepted
+- Status: Accepted; storage clause amended by [0014](0014-file-storage-port.md)
 - Date: 2026-12-08
 - Issue: #1
 

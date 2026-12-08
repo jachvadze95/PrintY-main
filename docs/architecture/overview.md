@@ -54,7 +54,7 @@ PrintX and PrintY share one identity provider (Keycloak) and one versioned contr
 | Handlers + messaging | Wolverine, RabbitMQ, transactional outbox (ADR 0012) |
 | Validation / mapping | FluentValidation / Mapperly |
 | Identity | Keycloak, OIDC + PKCE |
-| Files | S3-compatible storage (MinIO locally) |
+| Files | `IFileStorage` port; local disk adapter now, other providers later (ADR 0014) |
 | Real-time | SignalR |
 | Frontend | Nuxt (PrintX), Vue 3 + Vite (PrintY admin), TypeScript strict, Pinia, TresJS |
 | Tests | xUnit v3, Testcontainers, Verify, NetArchTest, Vitest, Playwright |

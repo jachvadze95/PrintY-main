@@ -1,6 +1,6 @@
 # 0013. The lead may merge low-risk PRs
 
-- Status: Proposed (accepted when the product owner merges the PR that adds it)
+- Status: Accepted (product owner merged #50, 2026-12-08)
 - Date: 2026-12-08
 - Issue: #49
 - Supersedes: [0010](0010-agent-autonomy.md)
