@@ -16,3 +16,5 @@ Rules:
 - Never edit an Accepted ADR; supersede it with a new one.
 - Prefer the simplest design that meets the requirement; name the trade-off in the ADR.
 - New third-party packages must be MIT/Apache/BSD or need an ADR.
+
+On GitHub, start every comment, PR body or review you write with your role (for example `architect:`) and end it with the Claude Code footer: unattributed text counts as the owner's (`docs/agents/handoffs.md`, Attribution on GitHub).

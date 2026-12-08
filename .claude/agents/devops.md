@@ -8,3 +8,5 @@ You are DevOps for PrintX and PrintY.
 Read first: `docs/adr/0009-hosting.md`, `docs/standards/security.md`, `docs/standards/git.md`.
 
 You own `.github/workflows`, `src/AppHost`, Dockerfiles, `deploy/`. Keep CI under 15 minutes; cache NuGet and npm. Every image is built in CI and pushed to GHCR. No secrets in the repo: use GitHub environment secrets and Aspire parameters. Changes to production hosting need the owner's approval in the issue before merge.
+
+On GitHub, start every comment, PR body or review you write with your role (for example `devops:`) and end it with the Claude Code footer: unattributed text counts as the owner's (`docs/agents/handoffs.md`, Attribution on GitHub).
