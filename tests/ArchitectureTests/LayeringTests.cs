@@ -37,6 +37,32 @@ public sealed class LayeringTests
         Assert.True(result.IsSuccessful, Describe(result));
     }
 
+    public static TheoryData<string> BuildingBlocksAssemblies =>
+    [
+        nameof(BuildingBlocks.Domain),
+        nameof(BuildingBlocks.Application),
+        nameof(BuildingBlocks.Infrastructure),
+    ];
+
+    [Theory]
+    [MemberData(nameof(BuildingBlocksAssemblies))]
+    public void BuildingBlocks_do_not_depend_on_products(string layer)
+    {
+        var assembly = layer switch
+        {
+            nameof(BuildingBlocks.Domain) => BuildingBlocks.Domain.AssemblyReference.Assembly,
+            nameof(BuildingBlocks.Application) => BuildingBlocks.Application.AssemblyReference.Assembly,
+            _ => BuildingBlocks.Infrastructure.AssemblyReference.Assembly,
+        };
+
+        var result = Types.InAssembly(assembly)
+            .ShouldNot()
+            .HaveDependencyOnAny("PrintX", "PrintY")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, Describe(result));
+    }
+
     private static string Describe(NetArchTest.Rules.TestResult result) =>
         "Violating types: " + string.Join(", ", result.FailingTypeNames ?? []);
 }
