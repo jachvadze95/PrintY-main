@@ -1,9 +1,10 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrintY.SlicerWorker.Processes;
 using ServiceDefaults;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.AddServiceDefaults();
-builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<IProcessRunner, ProcessRunner>();
+builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.TryAddSingleton<IProcessRunner, ProcessRunner>();
 
 await builder.Build().RunAsync();

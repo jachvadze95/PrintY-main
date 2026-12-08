@@ -51,6 +51,27 @@ public static class TestProcess
         return await run;
     }
 
+    /// <summary>
+    /// Deletes a test's working folder. On Windows a killed process releases its working directory a moment after it
+    /// is reported gone, so the delete is retried briefly.
+    /// </summary>
+    public static async Task DeleteFolderAsync(string path)
+    {
+        var deadline = DateTime.UtcNow + _waitLimit;
+        while (true)
+        {
+            try
+            {
+                Directory.Delete(path, recursive: true);
+                return;
+            }
+            catch (IOException) when (DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(50);
+            }
+        }
+    }
+
     /// <summary>Kills a process the test left running on purpose; a process that is already gone is fine.</summary>
     public static void Kill(int pid)
     {

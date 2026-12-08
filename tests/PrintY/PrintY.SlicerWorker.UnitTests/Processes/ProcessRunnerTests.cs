@@ -15,20 +15,23 @@ public sealed class ProcessRunnerTests : IAsyncDisposable
     private readonly FakeTimeProvider _time = new();
     private readonly ProcessRunner _runner;
 
-    private int? _leftRunning;
+    private int[] _started = [];
 
     public ProcessRunnerTests() => _runner = new ProcessRunner(_time);
 
     public async ValueTask DisposeAsync()
     {
-        // A test may leave a child running on purpose; it must be gone before its working folder can be deleted.
-        if (_leftRunning is { } pid)
+        Environment.SetEnvironmentVariable(SecretVariable, null);
+
+        // Processes a test started: some are left running on purpose, others only if the runner regressed. Either way
+        // they must not leak onto the machine, and they must be gone before the working folder can be deleted.
+        foreach (var pid in _started)
         {
             TestProcess.Kill(pid);
-            Assert.True(await TestProcess.IsGoneAsync(pid));
+            Assert.True(await TestProcess.IsGoneAsync(pid), $"process {pid} is still running");
         }
 
-        Directory.Delete(_workingDirectory, recursive: true);
+        await TestProcess.DeleteFolderAsync(_workingDirectory);
     }
 
     [Fact(Timeout = TestTimeoutMs)]
@@ -36,7 +39,7 @@ public sealed class ProcessRunnerTests : IAsyncDisposable
     {
         var spec = TestProcess.Spec(_workingDirectory, ["spawn-and-exit"]) with { Timeout = TimeSpan.FromDays(1) };
         var run = _runner.RunAsync(spec, TestContext.Current.CancellationToken);
-        _leftRunning = (await TestProcess.WaitForPidsAsync(_workingDirectory))[1];
+        _started = await TestProcess.WaitForPidsAsync(_workingDirectory);
 
         var outcome = await TestProcess.AdvanceUntilCompletedAsync(_time, run, ProcessRunner.OutputGracePeriod);
 
@@ -113,10 +116,11 @@ public sealed class ProcessRunnerTests : IAsyncDisposable
     {
         var spec = TestProcess.Spec(_workingDirectory, ["spawn-and-sleep"]);
         var run = _runner.RunAsync(spec, TestContext.Current.CancellationToken);
-        var pids = await TestProcess.WaitForPidsAsync(_workingDirectory);
+        var pids = _started = await TestProcess.WaitForPidsAsync(_workingDirectory);
 
-        _time.Advance(spec.Timeout);
-        var outcome = await run;
+        // The first step fires the timeout; later steps fire the bounded waits after the kill, so a tree that is not
+        // killed fails the assertions below instead of hanging the test.
+        var outcome = await TestProcess.AdvanceUntilCompletedAsync(_time, run, spec.Timeout);
 
         Assert.True(outcome.TimedOut);
         Assert.True(await TestProcess.IsGoneAsync(pids[0]), "the process is still running");
@@ -128,7 +132,7 @@ public sealed class ProcessRunnerTests : IAsyncDisposable
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var run = _runner.RunAsync(TestProcess.Spec(_workingDirectory, ["spawn-and-sleep"]), cancellation.Token);
-        var pids = await TestProcess.WaitForPidsAsync(_workingDirectory);
+        var pids = _started = await TestProcess.WaitForPidsAsync(_workingDirectory);
 
         await cancellation.CancelAsync();
 

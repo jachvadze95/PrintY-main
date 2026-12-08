@@ -4,7 +4,9 @@
     <PackageReference Include="NetArchTest.Rules" />
   </ItemGroup>
 
+  <!-- Every project under src/ must be referenced here: ProcessBoundaryTests finds them from the folder and fails on a missing one. -->
   <ItemGroup>
+    <ProjectReference Include="..\..\src\AppHost\AppHost.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\BuildingBlocks.Domain\BuildingBlocks.Domain.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\BuildingBlocks.Application\BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />

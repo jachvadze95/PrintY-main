@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 
@@ -13,7 +14,10 @@ namespace PrintY.SlicerWorker.Processes;
 /// <para>
 /// A run never waits forever: the process is bounded by the spec's timeout, and once it has exited (or was killed)
 /// the wait for the end of its output is bounded by <see cref="OutputGracePeriod"/>, because a child it started can
-/// keep the pipes open. Output that is not complete by then is reported as truncated.
+/// keep the pipes open. Output that is not complete by then is reported as truncated. The wait for the exit after a
+/// kill is bounded the same way. On every path, including an unexpected exception, a process that has not exited is
+/// killed with its tree. A child that outlives a normal exit of its parent cannot be found by the tree kill; containing
+/// it (an init in the container, or a process group or Job Object) is a follow-up in #96.
 /// </para>
 /// </summary>
 public sealed class ProcessRunner(TimeProvider timeProvider) : IProcessRunner
@@ -36,31 +40,61 @@ public sealed class ProcessRunner(TimeProvider timeProvider) : IProcessRunner
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
 
         process.Start();
-        process.StandardInput.Close();
-        var stdout = new OutputCapture(process.StandardOutput, spec.MaxCapturedChars);
-        var stderr = new OutputCapture(process.StandardError, spec.MaxCapturedChars);
-
-        var killed = false;
+        OutputCapture? stdout = null;
+        OutputCapture? stderr = null;
         try
         {
-            await process.WaitForExitAsync(stopping.Token);
-        }
-        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
-        {
-            KillTree(process);
-            await process.WaitForExitAsync(CancellationToken.None);
-            killed = true;
-        }
+            process.StandardInput.Close();
+            stdout = new OutputCapture(process.StandardOutput, spec.MaxCapturedChars);
+            stderr = new OutputCapture(process.StandardError, spec.MaxCapturedChars);
 
-        var drained = await WaitForOutputAsync(stdout, stderr);
-        if (killed)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-        }
+            var killed = false;
+            try
+            {
+                await process.WaitForExitAsync(stopping.Token);
+            }
+            catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+            {
+                var stopFailure = await StopAsync(process);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (stopFailure is not null)
+                {
+                    throw new InvalidOperationException("The process timed out and its process tree could not be stopped.", stopFailure);
+                }
 
-        var (outText, outTruncated) = stdout.Snapshot();
-        var (errText, errTruncated) = stderr.Snapshot();
-        return new ProcessOutcome(process.ExitCode, killed, outText, errText, outTruncated || errTruncated || !drained);
+                killed = true;
+            }
+
+            var drained = await WaitForOutputAsync(stdout, stderr);
+            var (outText, outTruncated) = stdout.Snapshot();
+            var (errText, errTruncated) = stderr.Snapshot();
+            return new ProcessOutcome(process.ExitCode, killed, outText, errText, outTruncated || errTruncated || !drained);
+        }
+        finally
+        {
+            // Whatever ended the run (including an unexpected exception), nothing it started is left running or unobserved.
+            stdout?.Abandon();
+            stderr?.Abandon();
+            if (!HasExited(process))
+            {
+                TryKillTree(process);
+            }
+        }
+    }
+
+    /// <summary>Kills the tree and waits a bounded time for the exit. Returns why the process may still be running, or null.</summary>
+    private async Task<Exception?> StopAsync(Process process)
+    {
+        var killFailure = TryKillTree(process);
+        try
+        {
+            await process.WaitForExitAsync(CancellationToken.None).WaitAsync(OutputGracePeriod, timeProvider);
+            return killFailure;
+        }
+        catch (TimeoutException ex)
+        {
+            return killFailure ?? ex;
+        }
     }
 
     private async Task<bool> WaitForOutputAsync(OutputCapture stdout, OutputCapture stderr)
@@ -126,15 +160,35 @@ public sealed class ProcessRunner(TimeProvider timeProvider) : IProcessRunner
         return startInfo;
     }
 
-    private static void KillTree(Process process)
+    /// <summary>Kills the whole tree. Never throws: a failure is returned so the caller decides what it means.</summary>
+    private static Exception? TryKillTree(Process process)
     {
         try
         {
             process.Kill(entireProcessTree: true);
+            return null;
         }
         catch (InvalidOperationException)
         {
-            // Exited on its own between the cancellation and the kill.
+            // Exited on its own between the check and the kill.
+            return null;
+        }
+        catch (Exception ex) when (ex is Win32Exception or AggregateException or NotSupportedException)
+        {
+            // Access denied, or part of the tree could not be killed.
+            return ex;
+        }
+    }
+
+    private static bool HasExited(Process process)
+    {
+        try
+        {
+            return process.HasExited;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+        {
+            return true;
         }
     }
 
@@ -145,6 +199,7 @@ public sealed class ProcessRunner(TimeProvider timeProvider) : IProcessRunner
         private readonly StringBuilder _text = new();
         private readonly int _maxChars;
         private bool _truncated;
+        private volatile bool _abandoned;
 
         public OutputCapture(StreamReader reader, int maxChars)
         {
@@ -153,6 +208,27 @@ public sealed class ProcessRunner(TimeProvider timeProvider) : IProcessRunner
         }
 
         public Task Completion { get; }
+
+        /// <summary>
+        /// The runner no longer waits for this stream. A read that then fails (the process is disposed under it, which
+        /// surfaces as <see cref="ObjectDisposedException"/> or <see cref="IOException"/> depending on the platform) ends
+        /// the drain quietly, and an earlier fault is observed, so nothing fails unobserved.
+        /// </summary>
+        public void Abandon()
+        {
+            if (Completion.IsCompleted)
+            {
+                _ = Completion.Exception;
+                return;
+            }
+
+            _abandoned = true;
+            _ = Completion.ContinueWith(
+                task => _ = task.Exception,
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+        }
 
         public (string Text, bool Truncated) Snapshot()
         {
@@ -178,9 +254,9 @@ public sealed class ProcessRunner(TimeProvider timeProvider) : IProcessRunner
                     }
                 }
             }
-            catch (ObjectDisposedException)
+            catch (Exception) when (_abandoned)
             {
-                // Abandoned after the grace period: the runner returned and disposed the process.
+                // Abandoned: the runner returned and disposed the process.
             }
         }
     }

@@ -1,4 +1,5 @@
 P:System.Diagnostics.ProcessStartInfo.Arguments;Use ProcessStartInfo.ArgumentList, never one argument string (docs/standards/security.md)
 M:System.Diagnostics.ProcessStartInfo.#ctor(System.String,System.String);Use ProcessStartInfo(string) and ArgumentList (docs/standards/security.md)
 M:System.Diagnostics.Process.Start(System.String,System.String);Use a ProcessStartInfo with ArgumentList (docs/standards/security.md)
-M:System.Diagnostics.Process.Start(System.String,System.String,System.Security.SecureString,System.String);Use a ProcessStartInfo with ArgumentList (docs/standards/security.md)
+M:System.Diagnostics.Process.Start(System.String,System.String,System.String,System.Security.SecureString,System.String);Use a ProcessStartInfo with ArgumentList (docs/standards/security.md)
+M:Microsoft.VisualBasic.Interaction.Shell(System.String,Microsoft.VisualBasic.AppWinStyle,System.Boolean,System.Int32);Runs one command-line string; use a ProcessStartInfo with ArgumentList (docs/standards/security.md)
