@@ -9,7 +9,8 @@ namespace BuildingBlocks.Application.Messaging;
 
 /// <summary>
 /// Runs the FluentValidation validators of <typeparamref name="TMessage"/>. Invalid input stops the handler
-/// and returns a validation <see cref="Error"/> as the failed <typeparamref name="TResponse"/>; no exception.
+/// and returns a validation <see cref="Error"/> as the failed <typeparamref name="TResponse"/>; no exception. When no
+/// caller awaits the Result, the message is dead-lettered instead (<see cref="MessageRejectedException"/>).
 /// </summary>
 [SuppressMessage(
     "Design",
@@ -22,6 +23,7 @@ public static class ValidationMiddleware<TMessage, TResponse>
 
     public static async Task<(HandlerContinuation, OutgoingMessages)> BeforeAsync(
         TMessage message,
+        Envelope envelope,
         IEnumerable<IValidator<TMessage>> validators,
         ILogger logger,
         CancellationToken cancellationToken)
@@ -48,6 +50,6 @@ public static class ValidationMiddleware<TMessage, TResponse>
         PipelineLog.ValidationFailed(logger, typeof(TMessage).Name, fieldErrors.Keys);
 
         var error = Error.Validation(ErrorCode, "One or more validation errors occurred.", fieldErrors);
-        return (HandlerContinuation.Stop, FailureResponse<TResponse>.For(error));
+        return (HandlerContinuation.Stop, FailureResponse<TResponse>.ForCallerOf(envelope, error));
     }
 }

@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain.Results;
 using BuildingBlocks.IntegrationTests.Gadgets;
 using Microsoft.EntityFrameworkCore;
 using Wolverine;
@@ -50,6 +51,12 @@ public sealed record WidgetCreated(Guid WidgetId);
 
 public sealed record ShipWidget(Guid WidgetId);
 
+/// <summary>Rejected by its handler with a failed Result after changing state and publishing.</summary>
+public sealed record RejectWidget(Guid Id, bool SaveBeforeRejecting = false);
+
+/// <summary>Rejected by its handler with a failed Result that cascades an event next to it.</summary>
+public sealed record RejectWidgetCascading(Guid Id);
+
 public sealed class SimulatedFailureException(string message) : Exception(message);
 
 public static class CreateWidgetHandler
@@ -93,4 +100,31 @@ public static class WidgetsWidgetPingedHandler
     /// <summary>The widgets module's consumer of the fan-out event; the gadgets module has the other one.</summary>
     public static void Handle(WidgetPinged message, WidgetsDbContext db) =>
         db.PingReceipts.Add(new WidgetPingReceipt(Guid.CreateVersion7(), message.WidgetId));
+}
+
+public static class RejectWidgetHandler
+{
+    public static readonly Error Rejected = Error.Conflict("Widget.Rejected", "The widget was rejected.");
+
+    /// <summary>Changes state and publishes, optionally saves, then rejects: none of it may survive.</summary>
+    public static async Task<Result> Handle(RejectWidget command, WidgetsDbContext db, IMessageContext bus, CancellationToken ct)
+    {
+        db.Widgets.Add(new Widget(command.Id, "rejected"));
+        await bus.PublishAsync(new WidgetCreated(command.Id));
+        if (command.SaveBeforeRejecting)
+        {
+            await db.SaveChangesAsync(ct);
+        }
+
+        return Result.Failure(Rejected);
+    }
+}
+
+public static class RejectWidgetCascadingHandler
+{
+    public static (Result, WidgetCreated) Handle(RejectWidgetCascading command, WidgetsDbContext db)
+    {
+        db.Widgets.Add(new Widget(command.Id, "rejected"));
+        return (Result.Failure(RejectWidgetHandler.Rejected), new WidgetCreated(command.Id));
+    }
 }

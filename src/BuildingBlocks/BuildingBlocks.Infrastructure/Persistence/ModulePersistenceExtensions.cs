@@ -1,8 +1,12 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using BuildingBlocks.Application.Messaging;
+using JasperFx;
+using JasperFx.CodeGeneration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Wolverine;
+using Wolverine.Configuration;
 using Wolverine.EntityFrameworkCore;
 using Wolverine.Persistence.Durability;
 using Wolverine.Postgresql;
@@ -31,7 +35,9 @@ public static partial class ModulePersistenceExtensions
     /// Configures the host's durable messaging once, before any <see cref="AddModuleDbContext{TDbContext}"/> call:
     /// the main message store in <see cref="HostSchema"/>, EF Core transactional middleware on every handler that
     /// uses a DbContext, durable local queues, listeners and senders, the deduplication windows, and the
-    /// <see cref="EventIdProperty"/> of every outgoing message as its deduplication id.
+    /// <see cref="EventIdProperty"/> of every outgoing message as its deduplication id. Host startup fails if no module
+    /// calls <see cref="MessagingPipelineExtensions.AddModulePipeline"/>, which would silently ignore
+    /// <see cref="RequiresAuthorizationAttribute"/> and validators.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -69,6 +75,7 @@ public static partial class ModulePersistenceExtensions
         options.Durability.MessageDeduplicationMode = MessageDeduplicationMode.CompareByHash;
         options.Durability.DeduplicationWindow = EventDeduplicationWindow;
         options.MessageDeduplication.ByMemberNamed(EventIdProperty);
+        options.Policies.Add(new ModulePipelineRequiredPolicy(options));
 
         return options;
     }
@@ -86,9 +93,10 @@ public static partial class ModulePersistenceExtensions
     /// and nothing is sent.
     /// </para>
     /// <para>
-    /// A handler that returns a failed <c>Result</c> does not throw, so it still commits its DbContext changes and
-    /// sends the messages it published or cascaded (until #64). Do not rely on a failed <c>Result</c> to undo
-    /// anything: return the failure before changing state or publishing.
+    /// A handler that returns a failed <c>Result</c> is undone the same way (the module pipeline's
+    /// <see cref="ResultCompletion"/>): its transaction rolls back, including changes it already saved and its event-id
+    /// claim, and no message it published, sent or cascaded is sent. The <c>Result</c> itself only goes back to a
+    /// caller awaiting it and is never published.
     /// </para>
     /// <para>
     /// Inbox: a message published to a durable local queue from a module handler's transaction is stored as an
@@ -163,6 +171,19 @@ public static partial class ModulePersistenceExtensions
 
     [GeneratedRegex("^[a-z][a-z0-9_]{0,62}$", RegexOptions.CultureInvariant)]
     private static partial Regex SchemaName();
+
+    /// <summary>Fails the host at startup, when handler policies apply, if the module pipeline was never added.</summary>
+    private sealed class ModulePipelineRequiredPolicy(WolverineOptions options) : IHandlerPolicy
+    {
+        public void Apply(IReadOnlyList<HandlerChain> chains, GenerationRules rules, IServiceContainer container)
+        {
+            if (!options.HasModulePipeline())
+            {
+                throw new InvalidOperationException(
+                    $"No module called {nameof(MessagingPipelineExtensions.AddModulePipeline)}: authorization and validation would be ignored.");
+            }
+        }
+    }
 
     /// <summary>Marks that <see cref="AddMessagingHost"/> ran, and the modules registered since.</summary>
     private sealed class ModulePersistenceRegistry

@@ -78,6 +78,9 @@ public sealed class WidgetsHostFixture : IAsyncLifetime
     public Task<int> ShippedReceiptCountAsync(Guid widgetId, CancellationToken ct) =>
         QueryAsync<GadgetsDbContext, int>(db => db.Receipts.CountAsync(r => r.WidgetId == widgetId, ct));
 
+    public Task<int> InspectedReceiptCountAsync(Guid widgetId, CancellationToken ct) =>
+        QueryAsync<GadgetsDbContext, int>(db => db.InspectedReceipts.CountAsync(r => r.WidgetId == widgetId, ct));
+
     public Task<int> WidgetsPingReceiptCountAsync(Guid widgetId, CancellationToken ct) =>
         QueryAsync<WidgetsDbContext, int>(db => db.PingReceipts.CountAsync(r => r.WidgetId == widgetId, ct));
 

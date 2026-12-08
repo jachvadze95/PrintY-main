@@ -13,9 +13,10 @@ using Wolverine.Runtime.Handlers;
 namespace BuildingBlocks.Application.Messaging;
 
 /// <summary>
-/// Adds the pipeline to every handler chain of the host, outermost first: unhandled exception logging, logging,
-/// performance, authorization (messages with <see cref="RequiresAuthorizationAttribute"/>) and validation
-/// (messages with a registered <see cref="IValidator{T}"/>).
+/// Adds the pipeline to every handler chain of the host, outermost first: logging, performance, the pipeline scope
+/// (unhandled exception logging, and the end-of-handler logs in a finally block), authorization (messages with
+/// <see cref="RequiresAuthorizationAttribute"/>) and validation (messages with a registered <see cref="IValidator{T}"/>).
+/// Every <see cref="Result"/> a handler returns is completed by <see cref="ResultCompletion"/> instead of being cascaded.
 /// </summary>
 internal sealed class MessagingPipelinePolicy(IServiceCollection services) : IHandlerPolicy
 {
@@ -36,9 +37,9 @@ internal sealed class MessagingPipelinePolicy(IServiceCollection services) : IHa
 
         var frames = new List<Frame>
         {
-            new UnhandledExceptionFrame(),
             new MethodCall(typeof(LoggingMiddleware), nameof(LoggingMiddleware.Before)),
             new MethodCall(typeof(PerformanceMiddleware), nameof(PerformanceMiddleware.Before)),
+            new PipelineScopeFrame(),
         };
 
         if (requiresAuthorization || hasValidator)
@@ -59,8 +60,11 @@ internal sealed class MessagingPipelinePolicy(IServiceCollection services) : IHa
         }
 
         chain.Middleware.InsertRange(0, frames);
-        chain.Postprocessors.Insert(0, new MethodCall(typeof(LoggingMiddleware), nameof(LoggingMiddleware.After)));
-        chain.Postprocessors.Insert(0, new MethodCall(typeof(PerformanceMiddleware), nameof(PerformanceMiddleware.After)));
+
+        foreach (var result in chain.Handlers.SelectMany(h => h.Creates).Where(v => typeof(Result).IsAssignableFrom(v.VariableType)))
+        {
+            result.UseReturnAction(v => new ResultCompletionFrame(v), "Result is a response, never a cascaded message");
+        }
     }
 
     private static void AddShortCircuit(
@@ -82,7 +86,8 @@ internal sealed class MessagingPipelinePolicy(IServiceCollection services) : IHa
     /// <summary>
     /// The <see cref="Result"/> type every handler of the chain returns (Task/ValueTask unwrapped; for a cascading
     /// tuple, its Result element). Throws at startup otherwise: a denied or invalid message must reach the caller as
-    /// a failed Result, never as an apparent success (docs/standards/coding.md, rule 6).
+    /// a failed Result, never as an apparent success (docs/standards/coding.md, rule 6). With several handlers for one
+    /// message, the failure is built as the first handler's Result type, so only that type reaches the caller.
     /// </summary>
     private static Type ResultResponseType(HandlerChain chain)
     {

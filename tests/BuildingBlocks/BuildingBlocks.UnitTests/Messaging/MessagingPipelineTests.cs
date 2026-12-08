@@ -24,6 +24,7 @@ public static class PipelineHost
 
         builder.UseWolverine(opts =>
         {
+            // Solo rather than MediatorOnly: cascaded and published messages need local queues; no message store is used.
             opts.Durability.Mode = DurabilityMode.Solo;
             opts.AddModulePipeline(typeof(CreateWidget).Assembly);
             opts.AddModulePipeline(typeof(CreateWidget).Assembly);
@@ -129,6 +130,24 @@ public sealed class MessagingPipelineTests(MessagingPipelineFixture fixture) : I
     }
 
     [Fact]
+    public async Task Denied_message_from_a_queue_is_dead_lettered_and_the_handler_does_not_run()
+    {
+        var session = await fixture.Host.TrackActivity().DoNotAssertOnExceptionsDetected().PublishMessageAndWaitAsync(new DeleteWidget(8));
+
+        Assert.Single(session.MovedToErrorQueue.MessagesOf<DeleteWidget>());
+        Assert.DoesNotContain(new DeleteWidget(8), fixture.Probe.Handled);
+    }
+
+    [Fact]
+    public async Task Invalid_message_from_a_queue_is_dead_lettered_and_the_handler_does_not_run()
+    {
+        var session = await fixture.Host.TrackActivity().DoNotAssertOnExceptionsDetected().PublishMessageAndWaitAsync(new ShipWidget(""));
+
+        Assert.Single(session.MovedToErrorQueue.MessagesOf<ShipWidget>());
+        Assert.DoesNotContain(new ShipWidget(""), fixture.Probe.Handled);
+    }
+
+    [Fact]
     public async Task Pipeline_runs_once_although_two_modules_registered_it()
     {
         await fixture.Bus.InvokeAsync(new PingWidget(), _ct);
@@ -187,17 +206,34 @@ public sealed class MessagingPipelineHostTests
         Assert.Empty(host.Services.GetRequiredService<HandlerProbe>().Handled);
     }
 
-    [Fact]
-    public async Task Protected_message_with_a_handler_not_returning_result_fails_at_startup()
+    [Theory]
+    [InlineData(typeof(LaunchWidgetEndpoint))]
+    [InlineData(typeof(DockWidgetEndpoint))]
+    [InlineData(typeof(PaintWidgetEndpoint))]
+    public async Task Protected_or_validated_message_with_a_handler_not_returning_result_fails_at_startup(Type handlerType)
     {
         using var host = PipelineHost.Build(
             new FakeCurrentUser(isAuthenticated: true),
             _logger,
-            opts => opts.Discovery.IncludeType(typeof(LaunchWidgetEndpoint)));
+            opts => opts.Discovery.IncludeType(handlerType));
 
         var exception = await Assert.ThrowsAnyAsync<Exception>(() => host.StartAsync(_ct));
 
         Assert.Contains("does not return Result or Result<T>", exception.ToString(), StringComparison.Ordinal);
-        Assert.Contains(nameof(LaunchWidgetEndpoint), exception.ToString(), StringComparison.Ordinal);
+        Assert.Contains(handlerType.Name, exception.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Handler_stopped_by_the_pipeline_still_logs_handled()
+    {
+        using var host = PipelineHost.Build(new FakeCurrentUser(isAuthenticated: true, "user"), _logger);
+        await host.StartAsync(_ct);
+
+        await host.Services.GetRequiredService<IMessageBus>().InvokeAsync<Result>(new DeleteWidget(7), _ct);
+
+        Assert.Single(
+            _logger.Entries,
+            e => e.Message.StartsWith("Handled ", StringComparison.Ordinal) && e.Message.Contains(nameof(DeleteWidget), StringComparison.Ordinal));
+        await host.StopAsync(_ct);
     }
 }
