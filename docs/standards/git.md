@@ -8,5 +8,8 @@
 - PR description: follows `.github/pull_request_template.md` (what, why, how tested, screenshots for UI).
 - Squash merge. PR title becomes the commit message.
 - CI must be green and the reviewer agent must approve before anyone merges.
+- Keep a PR branch up to date by rebasing onto the latest `origin/master` (`git fetch origin && git rebase origin/master`), not by merging `master` into it (product owner decision, 2026-12-08). Rebase before asking for review and again right before merging; the PR must not be behind `master` at either point.
+- After a rebase, push with `git push --force-with-lease`. That is the only force-push allowed, and only to the PR's head branch, by the developer agent assigned to the PR or by the lead.
+- A rebase creates a new head, so the merge conditions apply to it again: CI must be green on the new head, and the reviewer posts its verdict on the new head. When `git range-diff origin/master <old head> <new head>` shows the PR's own commits unchanged (every line marked `=`), the reviewer only re-confirms; otherwise it re-reviews the changed parts.
 - Never force-push to `master`. Never rewrite history on someone else's branch.
 - Never commit secrets, `.env`, `appsettings.*.Local.json`, keys, or generated binaries.
