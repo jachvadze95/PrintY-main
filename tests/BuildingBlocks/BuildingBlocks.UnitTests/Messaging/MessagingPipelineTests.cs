@@ -4,10 +4,36 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Wolverine;
+using Wolverine.Tracking;
 
 namespace BuildingBlocks.UnitTests.Messaging;
 
 /// <summary>In-process Wolverine host (no transports, no database) running the generated pipeline end to end.</summary>
+public static class PipelineHost
+{
+    public static IHost Build(ICurrentUser? currentUser, RecordingLogger logger, Action<WolverineOptions>? configure = null)
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Logging.ClearProviders();
+        builder.Services.AddSingleton<ILoggerProvider>(new RecordingLoggerProvider(logger));
+        builder.Services.AddSingleton<HandlerProbe>();
+        if (currentUser is not null)
+        {
+            builder.Services.AddSingleton(currentUser);
+        }
+
+        builder.UseWolverine(opts =>
+        {
+            opts.Durability.Mode = DurabilityMode.Solo;
+            opts.AddModulePipeline(typeof(CreateWidget).Assembly);
+            opts.AddModulePipeline(typeof(CreateWidget).Assembly);
+            configure?.Invoke(opts);
+        });
+
+        return builder.Build();
+    }
+}
+
 public sealed class MessagingPipelineFixture : IAsyncLifetime
 {
     public RecordingLogger Logger { get; } = new();
@@ -16,20 +42,11 @@ public sealed class MessagingPipelineFixture : IAsyncLifetime
 
     public IMessageBus Bus => Host.Services.GetRequiredService<IMessageBus>();
 
+    public HandlerProbe Probe => Host.Services.GetRequiredService<HandlerProbe>();
+
     public async ValueTask InitializeAsync()
     {
-        var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
-        builder.Logging.ClearProviders();
-        builder.Services.AddSingleton<ILoggerProvider>(new RecordingLoggerProvider(Logger));
-        builder.Services.AddSingleton<ICurrentUser>(new FakeCurrentUser(isAuthenticated: true, "user"));
-        builder.UseWolverine(opts =>
-        {
-            opts.Durability.Mode = DurabilityMode.MediatorOnly;
-            opts.AddModulePipeline(typeof(CreateWidget).Assembly);
-            opts.AddModulePipeline(typeof(CreateWidget).Assembly);
-        });
-
-        Host = builder.Build();
+        Host = PipelineHost.Build(new FakeCurrentUser(isAuthenticated: true, "user"), Logger);
         await Host.StartAsync();
     }
 
@@ -40,6 +57,7 @@ public sealed class MessagingPipelineFixture : IAsyncLifetime
     }
 }
 
+/// <summary>Caller: authenticated, role "user" only. Each test uses message values no other test sends.</summary>
 public sealed class MessagingPipelineTests(MessagingPipelineFixture fixture) : IClassFixture<MessagingPipelineFixture>
 {
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
@@ -50,22 +68,25 @@ public sealed class MessagingPipelineTests(MessagingPipelineFixture fixture) : I
         var result = await fixture.Bus.InvokeAsync<Result<int>>(new CreateWidget("gear"), _ct);
 
         Assert.Equal(4, result.Value);
+        Assert.Contains(new CreateWidget("gear"), fixture.Probe.Handled);
     }
 
     [Fact]
-    public async Task Invalid_command_returns_a_validation_failure_instead_of_throwing()
+    public async Task Invalid_command_returns_a_validation_failure_and_the_handler_does_not_run()
     {
         var result = await fixture.Bus.InvokeAsync<Result<int>>(new CreateWidget(""), _ct);
 
         Assert.Equal(ErrorType.Validation, result.Error.Type);
+        Assert.DoesNotContain(new CreateWidget(""), fixture.Probe.Handled);
     }
 
     [Fact]
-    public async Task Command_requiring_a_missing_role_returns_a_forbidden_failure()
+    public async Task Command_requiring_a_missing_role_returns_forbidden_and_the_handler_does_not_run()
     {
         var result = await fixture.Bus.InvokeAsync<Result>(new DeleteWidget(7), _ct);
 
         Assert.Equal(ErrorType.Forbidden, result.Error.Type);
+        Assert.DoesNotContain(fixture.Probe.Handled, m => m is DeleteWidget);
     }
 
     [Fact]
@@ -74,6 +95,27 @@ public sealed class MessagingPipelineTests(MessagingPipelineFixture fixture) : I
         var result = await fixture.Bus.InvokeAsync<Result<string>>(new RenameWidget("cog"), _ct);
 
         Assert.Equal("cog", result.Value);
+        Assert.Contains(new RenameWidget("cog"), fixture.Probe.Handled);
+    }
+
+    [Fact]
+    public async Task Valid_cascading_command_runs_the_handler_and_the_cascaded_handler()
+    {
+        var (_, result) = await fixture.Host.InvokeMessageAndWaitAsync<Result>(new ShipWidget("crate"));
+
+        Assert.True(result!.IsSuccess);
+        Assert.Contains(new WidgetShipped("crate"), fixture.Probe.Handled);
+    }
+
+    [Fact]
+    public async Task Invalid_cascading_command_runs_neither_the_handler_nor_the_cascaded_handler()
+    {
+        var (session, result) = await fixture.Host.InvokeMessageAndWaitAsync<Result>(new ShipWidget(""));
+
+        Assert.Equal(ErrorType.Validation, result!.Error.Type);
+        Assert.DoesNotContain(new ShipWidget(""), fixture.Probe.Handled);
+        Assert.DoesNotContain(new WidgetShipped(""), fixture.Probe.Handled);
+        Assert.Empty(session.Executed.MessagesOf<WidgetShipped>());
     }
 
     [Fact]
@@ -94,5 +136,68 @@ public sealed class MessagingPipelineTests(MessagingPipelineFixture fixture) : I
         Assert.Single(
             fixture.Logger.Entries,
             e => e.Message.StartsWith("Handling ", StringComparison.Ordinal) && e.Message.Contains(nameof(PingWidget), StringComparison.Ordinal));
+    }
+}
+
+/// <summary>Hosts built per test: other callers and misconfigurations.</summary>
+public sealed class MessagingPipelineHostTests
+{
+    private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
+    private readonly RecordingLogger _logger = new();
+
+    [Fact]
+    public async Task Anonymous_caller_gets_unauthorized_and_the_handler_does_not_run()
+    {
+        using var host = PipelineHost.Build(new FakeCurrentUser(isAuthenticated: false), _logger);
+        await host.StartAsync(_ct);
+
+        var result = await host.Services.GetRequiredService<IMessageBus>().InvokeAsync<Result<string>>(new RenameWidget("cog"), _ct);
+
+        Assert.Equal(ErrorType.Unauthorized, result.Error.Type);
+        Assert.Empty(host.Services.GetRequiredService<HandlerProbe>().Handled);
+        await host.StopAsync(_ct);
+    }
+
+    [Fact]
+    public async Task Anonymous_caller_runs_neither_a_cascading_handler_nor_its_cascaded_handler()
+    {
+        using var host = PipelineHost.Build(new FakeCurrentUser(isAuthenticated: false), _logger);
+        await host.StartAsync(_ct);
+
+        var (session, result) = await host.InvokeMessageAndWaitAsync<Result>(new ShipWidget("crate"));
+
+        Assert.Equal(ErrorType.Unauthorized, result!.Error.Type);
+        Assert.Empty(host.Services.GetRequiredService<HandlerProbe>().Handled);
+        Assert.Empty(session.Executed.MessagesOf<WidgetShipped>());
+        await host.StopAsync(_ct);
+    }
+
+    [Fact]
+    public async Task Host_without_a_current_user_fails_instead_of_running_a_protected_handler()
+    {
+        using var host = PipelineHost.Build(currentUser: null, _logger);
+
+        var exception = await Record.ExceptionAsync(async () =>
+        {
+            await host.StartAsync(_ct);
+            await host.Services.GetRequiredService<IMessageBus>().InvokeAsync<Result<string>>(new RenameWidget("cog"), _ct);
+        });
+
+        Assert.Contains(nameof(ICurrentUser), exception?.ToString(), StringComparison.Ordinal);
+        Assert.Empty(host.Services.GetRequiredService<HandlerProbe>().Handled);
+    }
+
+    [Fact]
+    public async Task Protected_message_with_a_handler_not_returning_result_fails_at_startup()
+    {
+        using var host = PipelineHost.Build(
+            new FakeCurrentUser(isAuthenticated: true),
+            _logger,
+            opts => opts.Discovery.IncludeType(typeof(LaunchWidgetEndpoint)));
+
+        var exception = await Assert.ThrowsAnyAsync<Exception>(() => host.StartAsync(_ct));
+
+        Assert.Contains("does not return Result or Result<T>", exception.ToString(), StringComparison.Ordinal);
+        Assert.Contains(nameof(LaunchWidgetEndpoint), exception.ToString(), StringComparison.Ordinal);
     }
 }

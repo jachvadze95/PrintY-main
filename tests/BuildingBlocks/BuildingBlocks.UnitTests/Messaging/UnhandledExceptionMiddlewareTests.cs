@@ -21,6 +21,14 @@ public sealed class UnhandledExceptionMiddlewareTests
     }
 
     [Fact]
+    public void Cancellation_is_not_logged_as_an_error()
+    {
+        UnhandledExceptionMiddleware.LogAndRethrow(new OperationCanceledException(), _envelope, _logger);
+
+        Assert.Empty(_logger.Entries);
+    }
+
+    [Fact]
     public void Filter_returns_false_so_the_exception_keeps_propagating() =>
         Assert.False(UnhandledExceptionMiddleware.LogAndRethrow(_exception, _envelope, _logger));
 }

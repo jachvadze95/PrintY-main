@@ -1,7 +1,9 @@
+using BuildingBlocks.Domain.Results;
 using FluentValidation;
 using JasperFx;
 using JasperFx.CodeGeneration;
 using JasperFx.CodeGeneration.Frames;
+using JasperFx.Core.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Wolverine;
 using Wolverine.Configuration;
@@ -11,7 +13,7 @@ using Wolverine.Runtime.Handlers;
 namespace BuildingBlocks.Application.Messaging;
 
 /// <summary>
-/// Adds the pipeline to every handler chain, outermost first: unhandled exception logging, logging,
+/// Adds the pipeline to every handler chain of the host, outermost first: unhandled exception logging, logging,
 /// performance, authorization (messages with <see cref="RequiresAuthorizationAttribute"/>) and validation
 /// (messages with a registered <see cref="IValidator{T}"/>).
 /// </summary>
@@ -28,7 +30,9 @@ internal sealed class MessagingPipelinePolicy(IServiceCollection services) : IHa
     private void Apply(HandlerChain chain, GenerationRules rules)
     {
         var messageType = chain.MessageType;
-        var responseType = ResponseType(chain);
+        var requiresAuthorization = messageType.IsDefined(typeof(RequiresAuthorizationAttribute), inherit: true);
+        var validatorType = typeof(IValidator<>).MakeGenericType(messageType);
+        var hasValidator = services.Any(d => d.ServiceType == validatorType);
 
         var frames = new List<Frame>
         {
@@ -37,17 +41,21 @@ internal sealed class MessagingPipelinePolicy(IServiceCollection services) : IHa
             new MethodCall(typeof(PerformanceMiddleware), nameof(PerformanceMiddleware.Before)),
         };
 
-        if (messageType.IsDefined(typeof(RequiresAuthorizationAttribute), inherit: true))
+        if (requiresAuthorization || hasValidator)
         {
-            var middleware = typeof(AuthorizationMiddleware<,>).MakeGenericType(messageType, responseType);
-            AddShortCircuit(frames, chain, rules, new MethodCall(middleware, "Before"), "authorizationOutgoing");
-        }
+            var responseType = ResultResponseType(chain);
 
-        var validatorType = typeof(IValidator<>).MakeGenericType(messageType);
-        if (services.Any(d => d.ServiceType == validatorType))
-        {
-            var middleware = typeof(ValidationMiddleware<,>).MakeGenericType(messageType, responseType);
-            AddShortCircuit(frames, chain, rules, new MethodCall(middleware, "BeforeAsync"), "validationOutgoing");
+            if (requiresAuthorization)
+            {
+                var middleware = typeof(AuthorizationMiddleware<,>).MakeGenericType(messageType, responseType);
+                AddShortCircuit(frames, chain, rules, new MethodCall(middleware, "Before"), "authorizationOutgoing");
+            }
+
+            if (hasValidator)
+            {
+                var middleware = typeof(ValidationMiddleware<,>).MakeGenericType(messageType, responseType);
+                AddShortCircuit(frames, chain, rules, new MethodCall(middleware, "BeforeAsync"), "validationOutgoing");
+            }
         }
 
         chain.Middleware.InsertRange(0, frames);
@@ -71,10 +79,30 @@ internal sealed class MessagingPipelinePolicy(IServiceCollection services) : IHa
         }
     }
 
-    /// <summary>The handler's return type with Task/ValueTask unwrapped; <see cref="object"/> when there is none.</summary>
-    private static Type ResponseType(HandlerChain chain)
+    /// <summary>
+    /// The <see cref="Result"/> type every handler of the chain returns (Task/ValueTask unwrapped; for a cascading
+    /// tuple, its Result element). Throws at startup otherwise: a denied or invalid message must reach the caller as
+    /// a failed Result, never as an apparent success (docs/standards/coding.md, rule 6).
+    /// </summary>
+    private static Type ResultResponseType(HandlerChain chain)
     {
-        var returnType = chain.Handlers.FirstOrDefault()?.Method.ReturnType ?? typeof(void);
+        var responseTypes = chain.Handlers.Select(h => (Handler: h, Response: ResultTypeOf(h.Method.ReturnType))).ToArray();
+        var invalid = responseTypes.FirstOrDefault(r => r.Response is null);
+        if (responseTypes.Length == 0 || invalid.Handler is not null)
+        {
+            var handler = invalid.Handler is null
+                ? "no handler"
+                : $"{invalid.Handler.HandlerType.FullNameInCode()}.{invalid.Handler.Method.Name}";
+            throw new InvalidOperationException(
+                $"Message {chain.MessageType.FullNameInCode()} requires authorization or has a validator, but {handler} " +
+                "does not return Result or Result<T>. Authorization and validation failures must reach the caller as a failed Result.");
+        }
+
+        return responseTypes[0].Response!;
+    }
+
+    private static Type? ResultTypeOf(Type returnType)
+    {
         if (returnType.IsGenericType
             && (returnType.GetGenericTypeDefinition() == typeof(Task<>)
                 || returnType.GetGenericTypeDefinition() == typeof(ValueTask<>)))
@@ -82,8 +110,12 @@ internal sealed class MessagingPipelinePolicy(IServiceCollection services) : IHa
             returnType = returnType.GetGenericArguments()[0];
         }
 
-        return returnType == typeof(void) || returnType == typeof(Task) || returnType == typeof(ValueTask)
-            ? typeof(object)
-            : returnType;
+        if (typeof(Result).IsAssignableFrom(returnType))
+        {
+            return returnType;
+        }
+
+        var isTuple = returnType.IsGenericType && returnType.FullName!.StartsWith("System.ValueTuple`", StringComparison.Ordinal);
+        return isTuple ? returnType.GetGenericArguments().FirstOrDefault(typeof(Result).IsAssignableFrom) : null;
     }
 }

@@ -13,11 +13,18 @@ namespace BuildingBlocks.Application.Messaging;
 /// </summary>
 public static class UnhandledExceptionMiddleware
 {
-    /// <summary>Logs and returns <see langword="false"/>, so the exception filter never catches.</summary>
+    /// <summary>
+    /// Logs and returns <see langword="false"/>, so the exception filter never catches. Cancellation
+    /// (<see cref="OperationCanceledException"/>, e.g. at shutdown) is not an error and is not logged.
+    /// </summary>
     public static bool LogAndRethrow(Exception exception, Envelope envelope, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(envelope);
-        PipelineLog.UnhandledException(logger, exception, envelope.MessageType, envelope.Id);
+        if (exception is not OperationCanceledException)
+        {
+            PipelineLog.UnhandledException(logger, exception, envelope.MessageType, envelope.Id);
+        }
+
         return false;
     }
 }

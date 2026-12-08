@@ -16,6 +16,7 @@ namespace BuildingBlocks.Application.Messaging;
     "CA1000:Do not declare static members on generic types",
     Justification = "Wolverine generated code calls the static method on the type closed per handler chain.")]
 public static class ValidationMiddleware<TMessage, TResponse>
+    where TResponse : Result
 {
     public const string ErrorCode = "Validation.Failed";
 

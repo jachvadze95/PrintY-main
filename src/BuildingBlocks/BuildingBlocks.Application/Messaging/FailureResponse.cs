@@ -4,41 +4,29 @@ using Wolverine;
 namespace BuildingBlocks.Application.Messaging;
 
 /// <summary>
-/// Builds the response a short-circuiting middleware hands back to <c>IMessageBus.InvokeAsync</c>:
-/// a failed <see cref="Result"/> / <see cref="Result{T}"/> when the handler returns one, nothing otherwise.
+/// Builds the response a short-circuiting middleware hands back to <c>IMessageBus.InvokeAsync</c>: a failed
+/// <typeparamref name="TResponse"/>. The pipeline policy guarantees the handler returns <see cref="Result"/> or
+/// <see cref="Result{T}"/>.
 /// </summary>
 internal static class FailureResponse<TResponse>
+    where TResponse : Result
 {
-    private static readonly Func<Error, object>? _factory = CreateFactory();
+    private static readonly Func<Error, Result> _factory = CreateFactory();
 
-    public static OutgoingMessages For(Error error)
-    {
-        var messages = new OutgoingMessages();
-        if (_factory is not null)
-        {
-            messages.Add(_factory(error));
-        }
+    public static OutgoingMessages For(Error error) => [_factory(error)];
 
-        return messages;
-    }
-
-    private static Func<Error, object>? CreateFactory()
+    private static Func<Error, Result> CreateFactory()
     {
         var type = typeof(TResponse);
-        if (type == typeof(Result))
+        if (!type.IsGenericType)
         {
             return Result.Failure;
-        }
-
-        if (!type.IsGenericType || type.GetGenericTypeDefinition() != typeof(Result<>))
-        {
-            return null;
         }
 
         var failure = typeof(Result).GetMethods()
             .Single(m => m.Name == nameof(Result.Failure) && m.IsGenericMethodDefinition)
             .MakeGenericMethod(type.GetGenericArguments()[0]);
 
-        return error => failure.Invoke(null, [error])!;
+        return failure.CreateDelegate<Func<Error, Result>>();
     }
 }

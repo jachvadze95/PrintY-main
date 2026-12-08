@@ -46,16 +46,6 @@ public sealed class ValidationMiddlewareTests
     }
 
     [Fact]
-    public async Task Invalid_message_for_a_handler_without_result_stops_without_a_response()
-    {
-        var (continuation, outgoing) = await ValidationMiddleware<CreateWidget, object>.BeforeAsync(
-            new CreateWidget(""), _validators, _logger, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HandlerContinuation.Stop, continuation);
-        Assert.Empty(outgoing);
-    }
-
-    [Fact]
     public async Task Invalid_message_logs_a_warning_with_the_field_names()
     {
         await ValidationMiddleware<CreateWidget, Result<int>>.BeforeAsync(

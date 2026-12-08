@@ -10,8 +10,16 @@ public static class MessagingPipelineExtensions
 {
     /// <summary>
     /// Registers a module with Wolverine: discovers its handlers, registers its FluentValidation validators and
-    /// applies the BuildingBlocks middleware pipeline (once per host, whatever the number of modules).
+    /// adds the BuildingBlocks middleware pipeline.
     /// </summary>
+    /// <remarks>
+    /// The pipeline is host-wide: it is added once, whatever the number of modules, and applies to every handler
+    /// chain of the host, not only to <paramref name="moduleAssembly"/>. <paramref name="configure"/> also changes
+    /// the host-wide <see cref="MessagingPipelineOptions"/>; when several modules pass it, the calls run in
+    /// registration order and the last value set wins. Startup fails if a message with
+    /// <see cref="RequiresAuthorizationAttribute"/> or a validator is handled by a handler that does not return
+    /// <c>Result</c> / <c>Result&lt;T&gt;</c> (optionally in a Task, ValueTask or cascading tuple).
+    /// </remarks>
     public static WolverineOptions AddModulePipeline(
         this WolverineOptions options,
         Assembly moduleAssembly,
