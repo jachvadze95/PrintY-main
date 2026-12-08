@@ -19,6 +19,22 @@ One cycle per working day. It can run unattended; the product owner only needs t
 6. **Evening report** (`planner`)
    - Comment: merged, in review, blocked, next. Update labels and the board. Append notable changes to `CHANGELOG.md`.
 
+## Triage: who works on what
+
+The team lead (the Claude session the owner talks to in the project thread) sizes every issue before work starts and picks the agents:
+
+| Size | Typical work | How it is handled |
+| --- | --- | --- |
+| XS | Docs fix, config tweak, under ~50 lines, one file area | Team lead or one agent implements; `reviewer` reviews |
+| S | One vertical slice, one workflow or infra change, one module | One developer agent (`backend-dev`, `frontend-dev` or `devops`) + `reviewer` |
+| M | Several slices, backend + frontend, or a new module | `architect` writes a short design note on the issue first; developer agents; `reviewer`; `qa` checks acceptance criteria |
+| L | Epic or anything over ~400 lines | `planner` splits it into S/M issues first; never built as one PR |
+
+Extra rules:
+- Touches `src/Contracts`, module boundaries, ADRs or standards: `architect` is involved and the owner approves the decision first.
+- Security-sensitive (auth, secrets, payments, uploads, process execution): `reviewer` does a security pass and the PR says so.
+- Anything needing a product decision: ask the owner before building.
+
 ## Definition of ready
 
 - Problem and goal stated.
