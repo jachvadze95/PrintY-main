@@ -2,7 +2,7 @@
 
 One cycle per working day, run by the lead after the owner types `/start-day`. It can run unattended; the product owner only needs to answer questions and merge.
 
-1. **Morning plan** (`planner`)
+1. **Morning plan** (lead; `planner` helps with grooming)
    - Read open PRs, CI status, issues in the current milestone, and yesterday's report.
    - Groom: split epics into issues that meet the definition of ready; label them `status:ready`.
    - Choose today's work (at most one issue per developer agent; no two issues touching the same module at once).
@@ -16,12 +16,12 @@ One cycle per working day, run by the lead after the owner types `/start-day`. I
    - Check acceptance criteria, add or update E2E tests, file bugs as issues.
 5. **Approve** (product owner)
    - Merge approved green PRs, or comment. Nothing merges without the owner (ADR 0010).
-6. **Evening report** (`planner`)
-   - Comment: merged, in review, blocked, next. Update labels and the board. Append notable changes to `CHANGELOG.md`.
+6. **Evening report** (lead)
+   - Comment: merged, in review, blocked, next. Update labels and the board. Add notable changes to `CHANGELOG.md` in the next PR (never a direct push to `master`).
 
 ## Triage: who works on what
 
-The lead (`.claude/agents/lead.md`) sizes every issue before work starts and picks the agents:
+The lead (`.claude/lead.md`) sizes every issue before work starts and picks the agents:
 
 | Size | Typical work | How it is handled |
 | --- | --- | --- |
@@ -34,6 +34,13 @@ Extra rules:
 - Touches `src/Contracts`, module boundaries, ADRs or standards: `architect` is involved and the owner approves the decision first.
 - Security-sensitive (auth, secrets, payments, uploads, process execution): `reviewer` does a security pass and the PR says so.
 - Anything needing a product decision: ask the owner before building.
+
+## Budgets and stop rules
+
+- At most 8 agent runs per day and 3 PRs waiting on the owner at once.
+- At most 2 send-back rounds per PR, then the lead escalates to the owner with a proposal.
+- Scheduled checks are cheap (`gh` queries only) when nothing changed and back off over time.
+- The day ends on `/end-day`, at 20:00 owner time, or after 4 hours with no owner activity and nothing to move.
 
 ## Definition of ready
 

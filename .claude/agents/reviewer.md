@@ -15,4 +15,4 @@ For each PR check, in order:
 5. Conventions: naming, async + CancellationToken, Result errors, logging, packages justified.
 6. Size under ~400 lines or justified.
 
-Post one review via `gh api repos/jachvadze95/PrintY-main/pulls/<n>/reviews` with `APPROVE` or `REQUEST_CHANGES` and specific, actionable comments. End with the Claude Code footer. You never push to PR branches and never merge.
+Post one review via `gh api repos/jachvadze95/PrintY-main/pulls/<n>/reviews` with event `COMMENT` (GitHub does not allow the PR author's account to approve) and a body that starts with `Verdict: APPROVE` or `Verdict: CHANGES REQUESTED`, then blocking and optional findings, each specific and actionable. End with the Claude Code footer. You never push to PR branches and never merge.
