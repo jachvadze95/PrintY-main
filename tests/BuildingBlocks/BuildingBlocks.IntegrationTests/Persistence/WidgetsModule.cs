@@ -1,3 +1,4 @@
+using BuildingBlocks.IntegrationTests.Gadgets;
 using Microsoft.EntityFrameworkCore;
 using Wolverine;
 
@@ -37,6 +38,8 @@ public sealed record CreateWidget(Guid Id, string Name, bool FailAfterSave = fal
 
 public sealed record WidgetCreated(Guid WidgetId);
 
+public sealed record ShipWidget(Guid WidgetId);
+
 public sealed class SimulatedFailureException(string message) : Exception(message);
 
 public static class CreateWidgetHandler
@@ -55,9 +58,22 @@ public static class CreateWidgetHandler
     }
 }
 
+public static class ShipWidgetHandler
+{
+    /// <summary>
+    /// Saves the widget and publishes an event that the gadgets module (another assembly and schema) consumes,
+    /// in one transaction on the widgets DbContext.
+    /// </summary>
+    public static WidgetShipped Handle(ShipWidget command, WidgetsDbContext db)
+    {
+        db.Widgets.Add(new Widget(command.WidgetId, "shipped"));
+        return new WidgetShipped(Guid.CreateVersion7(), command.WidgetId);
+    }
+}
+
 public static class WidgetCreatedHandler
 {
-    /// <summary>Deliberately not idempotent itself: the inbox must stop a second delivery.</summary>
+    /// <summary>Deliberately not idempotent itself: the inbox must stop a redelivery of the same envelope.</summary>
     public static void Handle(WidgetCreated message, WidgetsDbContext db) =>
         db.Receipts.Add(new WidgetCreatedReceipt(Guid.CreateVersion7(), message.WidgetId));
 }

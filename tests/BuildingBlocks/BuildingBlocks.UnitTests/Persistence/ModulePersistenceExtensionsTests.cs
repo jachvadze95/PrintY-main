@@ -17,16 +17,44 @@ public sealed class ModulePersistenceExtensionsTests
     [InlineData("public")]
     public void Invalid_or_reserved_schema_is_rejected(string schema)
     {
-        var options = new WolverineOptions();
+        var options = new WolverineOptions().AddMessagingHost(ConnectionString);
 
         Assert.Throws<ArgumentException>(
             () => options.AddModuleDbContext<FirstDbContext>(ConnectionString, schema, typeof(FirstDbContext).Assembly));
     }
 
     [Fact]
-    public void Registering_the_same_schema_twice_fails()
+    public void Module_without_the_messaging_host_fails()
     {
         var options = new WolverineOptions();
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => options.AddModuleDbContext<FirstDbContext>(ConnectionString, "catalog", typeof(FirstDbContext).Assembly));
+
+        Assert.Contains(nameof(ModulePersistenceExtensions.AddMessagingHost), error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Adding_the_messaging_host_twice_fails()
+    {
+        var options = new WolverineOptions().AddMessagingHost(ConnectionString);
+
+        Assert.Throws<InvalidOperationException>(() => options.AddMessagingHost(ConnectionString));
+    }
+
+    [Fact]
+    public void Messaging_host_sets_the_inbox_retention_and_the_event_deduplication_window()
+    {
+        var options = new WolverineOptions().AddMessagingHost(ConnectionString);
+
+        Assert.Equal(ModulePersistenceExtensions.InboxRetention, options.Durability.KeepAfterMessageHandling);
+        Assert.Equal(ModulePersistenceExtensions.EventDeduplicationWindow, options.Durability.DeduplicationWindow);
+    }
+
+    [Fact]
+    public void Registering_the_same_schema_twice_fails()
+    {
+        var options = new WolverineOptions().AddMessagingHost(ConnectionString);
         options.AddModuleDbContext<FirstDbContext>(ConnectionString, "catalog", typeof(FirstDbContext).Assembly);
 
         Assert.Throws<InvalidOperationException>(
@@ -36,23 +64,11 @@ public sealed class ModulePersistenceExtensionsTests
     [Fact]
     public void Registering_the_same_dbcontext_twice_fails()
     {
-        var options = new WolverineOptions();
+        var options = new WolverineOptions().AddMessagingHost(ConnectionString);
         options.AddModuleDbContext<FirstDbContext>(ConnectionString, "catalog", typeof(FirstDbContext).Assembly);
 
         Assert.Throws<InvalidOperationException>(
             () => options.AddModuleDbContext<FirstDbContext>(ConnectionString, "orders", typeof(FirstDbContext).Assembly));
-    }
-
-    [Fact]
-    public void Two_modules_with_their_own_schemas_are_registered_side_by_side()
-    {
-        var options = new WolverineOptions();
-
-        options.AddModuleDbContext<FirstDbContext>(ConnectionString, "catalog", typeof(FirstDbContext).Assembly);
-        options.AddModuleDbContext<SecondDbContext>(ConnectionString, "orders", typeof(SecondDbContext).Assembly);
-
-        Assert.Single(options.Services, d => d.ServiceType == typeof(DbContextOptions<FirstDbContext>));
-        Assert.Single(options.Services, d => d.ServiceType == typeof(DbContextOptions<SecondDbContext>));
     }
 
     private sealed class FirstDbContext(DbContextOptions<FirstDbContext> options) : DbContext(options);
