@@ -216,7 +216,7 @@
       "protocol": "openid-connect",
       "redirectUris": [],
       "webOrigins": [],
-      "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "basic", "email"],
+      "defaultClientScopes": ["acr", "roles", "basic"],
       "optionalClientScopes": [],
       "attributes": {
         "oauth2.device.authorization.grant.enabled": "false",

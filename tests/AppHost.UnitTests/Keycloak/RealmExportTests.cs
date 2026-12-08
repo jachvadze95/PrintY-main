@@ -185,7 +185,8 @@ public sealed partial class RealmExportTests
         Assert.Empty(NonLocalUris(realm));
     }
 
-    // Proves the locality check above parses the host instead of matching a prefix.
+    // Proves the locality check above parses the host instead of matching a prefix, and rejects wildcards
+    // other than one trailing `/*` on redirect and post-logout URIs.
     [Theory]
     [InlineData("printx-web", "webOrigins", "http://localhost:5173@evil.example")]
     [InlineData("printx-web", "redirectUris", "http://localhost:1@evil.example/*")]
@@ -193,6 +194,12 @@ public sealed partial class RealmExportTests
     [InlineData("printx-web", "rootUrl", "https://evil.example")]
     [InlineData("printx-web", "baseUrl", "//evil.example/")]
     [InlineData("printy-admin", "redirectUris", "http://localhost.evil.example/*")]
+    [InlineData("printy-admin", "redirectUris", "http://localhost*")]
+    [InlineData("printy-admin", "redirectUris", "http://localhost:5173*")]
+    [InlineData("printy-admin", "redirectUris", "http://localhost:5173/*/*")]
+    [InlineData("printx-web", "post.logout.redirect.uris", "http://localhost:5173*")]
+    [InlineData("printx-web", "webOrigins", "http://localhost:5173/*")]
+    [InlineData("printx-web", "baseUrl", "/*")]
     [InlineData("printy-agent", "redirectUris", "https://evil.example/*")]
     [InlineData("printy-agent", "adminUrl", "https://evil.example")]
     [InlineData("printx-api", "rootUrl", "https://user@localhost:5173")]
@@ -269,29 +276,36 @@ public sealed partial class RealmExportTests
             .Order(StringComparer.Ordinal)
             .ToList();
 
-    // Every URI a client declares, with whether Keycloak accepts a relative path there
-    // (resolved against rootUrl or the Keycloak server, so still local).
-    private static List<(string Value, bool RelativeAllowed)> ClientUris(JsonDocument realm) =>
+    // Every URI a client declares, with what Keycloak accepts there: a relative path (resolved against rootUrl
+    // or the Keycloak server, so still local) and, on redirect and post-logout URIs only, one trailing `/*`.
+    private static List<(string Value, bool RelativeAllowed, bool TrailingWildcardAllowed)> ClientUris(JsonDocument realm) =>
         Clients(realm)
-            .SelectMany(c => StringArray(c, "redirectUris").Concat(PostLogoutRedirectUris(c)).Concat(OptionalString(c, "baseUrl"))
-                .Select(v => (v, true))
+            .SelectMany(c => StringArray(c, "redirectUris").Concat(PostLogoutRedirectUris(c)).Select(v => (v, true, true))
+                .Concat(OptionalString(c, "baseUrl").Select(v => (v, true, false)))
                 .Concat(StringArray(c, "webOrigins").Concat(OptionalString(c, "rootUrl")).Concat(OptionalString(c, "adminUrl"))
-                    .Select(v => (v, false))))
+                    .Select(v => (v, false, false))))
             .ToList();
 
     private static List<string> NonLocalUris(JsonDocument realm) =>
         ClientUris(realm)
-            .Where(u => !(u.RelativeAllowed && IsRelativePath(u.Value)) && !IsLocalAbsoluteUri(u.Value))
+            .Where(u => !IsLocal(u.TrailingWildcardAllowed ? WithoutTrailingWildcard(u.Value) : u.Value, u.RelativeAllowed))
             .Select(u => u.Value)
             .ToList();
+
+    // Keycloak treats `*` as "any suffix", so `http://localhost*` would also match `http://localhost.evil.example`.
+    // Only one trailing `/*` is removed; any `*` left over fails the check.
+    private static string WithoutTrailingWildcard(string value) =>
+        value.EndsWith("/*", StringComparison.Ordinal) ? value[..^1] : value;
+
+    private static bool IsLocal(string value, bool relativeAllowed) =>
+        !value.Contains('*', StringComparison.Ordinal)
+        && ((relativeAllowed && IsRelativePath(value)) || IsLocalAbsoluteUri(value));
 
     private static bool IsRelativePath(string value) =>
         value.StartsWith('/') && !value.StartsWith("//", StringComparison.Ordinal) && !value.Contains('\\', StringComparison.Ordinal);
 
-    // Wildcards are dropped before parsing, so `http://localhost:5173/*` is checked as `http://localhost:5173/`
-    // and a wildcard host such as `http://*.example` fails.
     private static bool IsLocalAbsoluteUri(string value) =>
-        Uri.TryCreate(value.Replace("*", string.Empty, StringComparison.Ordinal), UriKind.Absolute, out var uri)
+        Uri.TryCreate(value, UriKind.Absolute, out var uri)
         && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
         && uri.Host == "localhost"
         && uri.UserInfo.Length == 0;
