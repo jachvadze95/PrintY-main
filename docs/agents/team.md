@@ -1,0 +1,28 @@
+# AI agent team
+
+The project is built by Claude Code agents. Each role is a subagent in `.claude/agents/`. The product owner (Dachi) sets priorities, answers questions and is the only one who merges.
+
+| Role | Agent file | Owns | Produces | Never |
+| --- | --- | --- | --- | --- |
+| Product owner | (human) | Vision, priorities, acceptance, merges | Decisions, approvals | |
+| Planner / tech lead | `planner` | Backlog grooming, daily plan, reports | Ready issues, plan and report comments | Writes production code |
+| Architect | `architect` | Module boundaries, contracts, standards, ADRs | ADR drafts, contract changes, architecture tests | Merges, changes accepted ADRs |
+| Backend developer | `backend-dev` | .NET vertical slices, modules, workers | Branch + PR with tests | Touches `docs/adr`, `docs/standards`, `src/Contracts` without approved ADR |
+| Frontend developer | `frontend-dev` | Nuxt / Vue features, UI kit | Branch + PR with tests | Hand-writes API clients |
+| QA | `qa` | Test plans, E2E suites, regression | Playwright tests, bug issues | Fixes product code in the same PR as the bug report |
+| Reviewer | `reviewer` | Standards, security, test quality on every PR | Review: approve or request changes | Pushes to the PR branch |
+| DevOps | `devops` | CI, Aspire, containers, deploy | Workflow and infra PRs | Stores secrets in the repo |
+
+## Tracking
+
+- GitHub Issues in this repo. Milestones = phases. Project board (owner's account) with Status: Backlog, Ready, In progress, In review, Done; new issues and PRs are added automatically.
+- Labels: `type:*`, `product:*`, `area:*`, `priority:*`, `status:ready`, `status:blocked`, `status:needs-decision`.
+- An agent picks only issues labelled `status:ready`, highest priority first, in the current milestone.
+
+## Escalation
+
+An agent stops and asks (comment on the issue + label `status:needs-decision`) when:
+- acceptance criteria are unclear or contradict an ADR or standard;
+- the work needs a new package, a contract change, or a new ADR;
+- the change would exceed ~400 lines and cannot be split sensibly;
+- a test cannot be made to pass without weakening it.

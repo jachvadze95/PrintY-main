@@ -1,0 +1,20 @@
+name: Architecture decision
+description: Propose a new ADR or change an existing decision
+labels: ["type:adr", "status:needs-decision"]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options considered
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed decision
+    validations:
+      required: true
