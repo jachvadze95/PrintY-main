@@ -367,3 +367,6 @@ FodyWeavers.xsd
 
 # Local runtime data: stored files under FileStorage:Local:RootPath (ADR 0014)
 .data/
+
+# Claude Code agent worktrees
+.claude/worktrees/

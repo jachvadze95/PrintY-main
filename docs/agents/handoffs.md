@@ -20,7 +20,7 @@ Brief for <agent> · size <XS|S|M>
 Goal: <one sentence>
 Read: <3-6 specific files or docs, no more>
 Constraints: <ADRs/standards that matter here, what not to touch>
-Done when: <acceptance criteria + commands that must pass>
+Done when: <acceptance criteria + commands that must pass; branch rebased onto latest master>
 Hand back: report in the standard format; do not open the PR | open the PR
 ```
 
