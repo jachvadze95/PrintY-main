@@ -1,5 +1,6 @@
 using BuildingBlocks.Application.Messaging;
 using BuildingBlocks.Infrastructure.Persistence;
+using BuildingBlocks.UnitTests.Identifiers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -68,6 +69,17 @@ public sealed class ModulePersistenceExtensionsTests
     }
 
     [Fact]
+    public void Messaging_host_serializes_typed_ids_in_messages_as_bare_guid_strings()
+    {
+        var options = new WolverineOptions().AddMessagingHost(ConnectionString);
+        var message = new SampleRenamed(new SampleId(Guid.Parse("0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b")), "gear");
+
+        var json = System.Text.Encoding.UTF8.GetString(options.DefaultSerializer.WriteMessage(message));
+
+        Assert.Equal("""{"sampleId":"0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b","name":"gear"}""", json);
+    }
+
+    [Fact]
     public void Registering_the_same_schema_twice_fails()
     {
         var options = new WolverineOptions().AddMessagingHost(ConnectionString);
@@ -86,6 +98,8 @@ public sealed class ModulePersistenceExtensionsTests
         Assert.Throws<InvalidOperationException>(
             () => options.AddModuleDbContext<FirstDbContext>(ConnectionString, "orders", typeof(FirstDbContext).Assembly));
     }
+
+    private sealed record SampleRenamed(SampleId SampleId, string Name);
 
     private sealed class FirstDbContext(DbContextOptions<FirstDbContext> options) : DbContext(options);
 

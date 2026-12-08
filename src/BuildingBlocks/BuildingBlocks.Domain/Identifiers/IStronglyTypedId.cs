@@ -17,10 +17,16 @@ namespace BuildingBlocks.Domain.Identifiers;
 /// <remarks>
 /// Every ID is <see cref="IParsable{TSelf}"/> from its GUID string through the implementations in this interface, so
 /// Minimal API binds it from route and query values with no code in the ID: <c>/printers/{id}</c> with a
-/// <c>PrinterId id</c> parameter. A value that is not a GUID fails binding with 400, not 500; the body is
-/// ProblemDetails when the host calls <c>AddProblemDetails()</c> and <c>UseStatusCodePages()</c>. The other two edges
-/// are one call each: <c>AddStronglyTypedIdJson</c> (request and response bodies) and <c>MapStronglyTypedIds</c>
-/// (EF Core columns), both in <c>BuildingBlocks.Infrastructure</c>.
+/// <c>PrinterId id</c> parameter. The other two edges are one call each: <c>AddStronglyTypedIdJson</c> (request and
+/// response bodies, dictionary keys included) and <c>MapStronglyTypedIds</c> (EF Core columns), both in
+/// <c>BuildingBlocks.Infrastructure</c>.
+/// <para>
+/// Edge rule, the same for route, query, JSON values and JSON dictionary keys: an ID is a GUID in the <c>"D"</c>
+/// format (<c>0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b</c>, either case, no braces, no padding) and never
+/// <see cref="Guid.Empty"/>. Anything else fails binding with 400, not 500; the body is ProblemDetails when the host
+/// calls <c>AddProblemDetails()</c> and <c>UseStatusCodePages()</c>. <see cref="From"/> itself does not check: code
+/// inside the system builds IDs from GUIDs it already trusts.
+/// </para>
 /// </remarks>
 public interface IStronglyTypedId<TSelf> : IParsable<TSelf>
     where TSelf : struct, IStronglyTypedId<TSelf>
@@ -29,8 +35,17 @@ public interface IStronglyTypedId<TSelf> : IParsable<TSelf>
 
     static abstract TSelf From(Guid value);
 
-    /// <summary>Parses a GUID string (any format <see cref="Guid.TryParse(string, IFormatProvider, out Guid)"/> accepts).</summary>
-    /// <returns>False for null or anything that is not a GUID; <paramref name="result"/> is then the default ID.</returns>
+    /// <summary>Length of a GUID in the <c>"D"</c> format.</summary>
+    private const int GuidLength = 36;
+
+    /// <summary>Parses a GUID string in the <c>"D"</c> format that is not <see cref="Guid.Empty"/>.</summary>
+    /// <param name="s">The value to parse.</param>
+    /// <param name="provider">Ignored: the <c>"D"</c> format is culture-invariant.</param>
+    /// <param name="result">The ID, or the default ID when parsing fails.</param>
+    /// <returns>
+    /// False for null, the empty GUID, any other GUID format (<c>"N"</c>, braces, padding) or anything that is not a
+    /// GUID.
+    /// </returns>
     /// <remarks>
     /// A plain (non-virtual) static member on purpose: Minimal API route and query binding looks for a public,
     /// non-abstract <c>TryParse</c> on the type or one of its interfaces, and does not see a default implementation
@@ -42,7 +57,8 @@ public interface IStronglyTypedId<TSelf> : IParsable<TSelf>
         Justification = "Minimal API binding needs exactly this static method on the generic interface.")]
     static new bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out TSelf result)
     {
-        if (Guid.TryParse(s, provider, out var value))
+        // The length check keeps the rule exact: Guid.TryParseExact trims surrounding white space.
+        if (s is { Length: GuidLength } && Guid.TryParseExact(s, "D", out var value) && value != Guid.Empty)
         {
             result = TSelf.From(value);
             return true;
@@ -52,8 +68,13 @@ public interface IStronglyTypedId<TSelf> : IParsable<TSelf>
         return false;
     }
 
-    static TSelf IParsable<TSelf>.Parse(string s, IFormatProvider? provider) =>
-        TSelf.From(Guid.Parse(s, provider));
+    static TSelf IParsable<TSelf>.Parse(string s, IFormatProvider? provider)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        return TryParse(s, provider, out var result)
+            ? result
+            : throw new FormatException($"'{s}' is not a {typeof(TSelf).Name}: expected a non-empty GUID in the \"D\" format.");
+    }
 
     static bool IParsable<TSelf>.TryParse(
         [NotNullWhen(true)] string? s,

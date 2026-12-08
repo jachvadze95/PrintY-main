@@ -18,8 +18,8 @@ public static class StronglyTypedIdConventions
     /// </summary>
     /// <remarks>
     /// Pass the module's Domain assembly, plus any <c>*.Contracts</c> assembly whose IDs the module stores. An ID type
-    /// from an assembly not passed here is not mapped, and EF Core fails when it builds the model.
-    /// LINQ comparisons on the ID (<c>p.Id == id</c>) translate to SQL on the <c>uuid</c> column.
+    /// from an assembly not passed here is not mapped, and EF Core fails when it builds the model. Passing no assembly
+    /// throws <see cref="ArgumentException"/>. LINQ comparisons on the ID (<c>p.Id == id</c>) translate to SQL on the <c>uuid</c> column.
     /// </remarks>
     public static ModelConfigurationBuilder MapStronglyTypedIds(
         this ModelConfigurationBuilder configurationBuilder,
@@ -28,7 +28,15 @@ public static class StronglyTypedIdConventions
         ArgumentNullException.ThrowIfNull(configurationBuilder);
         ArgumentNullException.ThrowIfNull(assemblies);
 
-        var idTypes = assemblies
+        var assemblyList = assemblies.ToList();
+        if (assemblyList.Count == 0)
+        {
+            throw new ArgumentException(
+                "Pass at least one assembly: the module's Domain assembly and any *.Contracts assembly whose IDs it stores.",
+                nameof(assemblies));
+        }
+
+        var idTypes = assemblyList
             .SelectMany(a => a.GetTypes())
             .Where(StronglyTypedId.IsIdType)
             .Distinct();

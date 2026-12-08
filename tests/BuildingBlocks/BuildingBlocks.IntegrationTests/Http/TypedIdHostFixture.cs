@@ -11,8 +11,8 @@ using Microsoft.Extensions.Logging;
 namespace BuildingBlocks.IntegrationTests.Http;
 
 /// <summary>
-/// A minimal API host in memory with endpoints that take and return <see cref="GizmoId"/> through route, query and
-/// body. It runs as Production, where a binding failure is answered with 400 rather than thrown as in Development.
+/// A minimal API host in memory with endpoints that take and return <see cref="GizmoId"/> through route, query,
+/// body and dictionary keys. It runs as Production, where a binding failure is answered with 400 rather than thrown as in Development.
 /// </summary>
 public sealed class TypedIdHostFixture : IAsyncLifetime
 {
@@ -34,6 +34,7 @@ public sealed class TypedIdHostFixture : IAsyncLifetime
         _app.MapGet("/gizmos/{id}", (GizmoId id) => TypedResults.Ok(new Gizmo(id, "from route")));
         _app.MapGet("/gizmos", (GizmoId id) => TypedResults.Ok(new Gizmo(id, "from query")));
         _app.MapPost("/gizmos", (Gizmo gizmo) => TypedResults.Ok(gizmo));
+        _app.MapPost("/gizmo-names", (Dictionary<GizmoId, string> names) => TypedResults.Ok(names));
 
         await _app.StartAsync();
         Client = _app.GetTestClient();

@@ -60,6 +60,14 @@ public sealed class WidgetsHostFixture : IAsyncLifetime
     public Task<object?> WidgetsInboxStatusAsync(Guid envelopeId, CancellationToken ct) =>
         ScalarAsync("select status from widgets.wolverine_incoming_envelopes where id = @id", envelopeId, ct);
 
+    /// <summary>
+    /// Stored body of an envelope in the widgets module's inbox table, decoded as UTF-8: Wolverine's binary envelope
+    /// (headers) followed by the serialized message.
+    /// </summary>
+    public async Task<string> WidgetsInboxBodyAsync(Guid envelopeId, CancellationToken ct) =>
+        System.Text.Encoding.UTF8.GetString((byte[])(await ScalarAsync(
+            "select body from widgets.wolverine_incoming_envelopes where id = @id", envelopeId, ct))!);
+
     /// <summary>Number of envelopes with this id in the gadgets module's inbox table.</summary>
     public Task<object?> GadgetsInboxCountAsync(Guid envelopeId, CancellationToken ct) =>
         ScalarAsync("select count(*) from gadgets.wolverine_incoming_envelopes where id = @id", envelopeId, ct);

@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using BuildingBlocks.Application.Messaging;
+using BuildingBlocks.Infrastructure.Serialization;
 using JasperFx;
 using JasperFx.CodeGeneration;
 using Microsoft.EntityFrameworkCore;
@@ -35,7 +36,8 @@ public static partial class ModulePersistenceExtensions
     /// Configures the host's durable messaging once, before any <see cref="AddModuleDbContext{TDbContext}"/> call:
     /// the main message store in <see cref="HostSchema"/>, EF Core transactional middleware on every handler that
     /// uses a DbContext, durable local queues, listeners and senders, the deduplication windows, and the
-    /// <see cref="EventIdProperty"/> of every outgoing message as its deduplication id. Host startup fails if no module
+    /// <see cref="EventIdProperty"/> of every outgoing message as its deduplication id, and message serialization that
+    /// writes strongly typed IDs as bare GUID strings, as HTTP does. Host startup fails if no module
     /// calls <see cref="MessagingPipelineExtensions.AddModulePipeline"/>, which would silently ignore
     /// <see cref="RequiresAuthorizationAttribute"/> and validators.
     /// </summary>
@@ -52,6 +54,13 @@ public static partial class ModulePersistenceExtensions
     /// <see cref="EventDeduplicationWindow"/>. A duplicate arriving later than that is handled again, so handlers must
     /// still be idempotent (docs/standards/coding.md, rule 7).
     /// </para>
+    /// <para>
+    /// Messages are serialized by Wolverine's default System.Text.Json serializer (its default options: camelCase,
+    /// case-insensitive reads) plus <see cref="StronglyTypedIdJsonConverterFactory"/>, so a typed ID in a message is
+    /// <c>"printerId":"0193a1b2-..."</c>, not <c>{"value":...}</c>, and an invalid or empty one fails to deserialize.
+    /// A host that calls <c>UseSystemTextJsonForSerialization</c> after this replaces that serializer and must call
+    /// <see cref="StronglyTypedIdJsonExtensions.AddStronglyTypedIdConverters"/> in its own configuration.
+    /// </para>
     /// </remarks>
     public static WolverineOptions AddMessagingHost(this WolverineOptions options, string connectionString)
     {
@@ -65,6 +74,7 @@ public static partial class ModulePersistenceExtensions
 
         options.Services.AddSingleton(new ModulePersistenceRegistry());
         options.MultipleHandlerBehavior = MultipleHandlerBehavior.Separated;
+        options.UseSystemTextJsonForSerialization(json => json.AddStronglyTypedIdConverters());
         options.PersistMessagesWithPostgresql(connectionString, HostSchema);
         options.UseEntityFrameworkCoreTransactions();
         options.Policies.AutoApplyTransactions();
