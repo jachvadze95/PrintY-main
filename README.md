@@ -35,15 +35,25 @@ The console prints the Aspire dashboard URL with a login token (default `https:/
 | --- | --- | --- |
 | `postgres` | PostgreSQL with databases `printx` and `printy` (ADR 0003) | random host port, see dashboard |
 | `rabbitmq` | RabbitMQ with management UI | random host port, see dashboard |
-| `keycloak` | Keycloak, empty for now (realm import arrives in #8) | `https://localhost:18080` (dev certificate) |
+| `keycloak` | Keycloak with realm `printverse` imported from `deploy/keycloak` (ADR 0004) | `https://localhost:18080` (dev certificate) |
 
 Object storage (S3-compatible) is not in the AppHost yet; the choice of image is pending on #7.
 
-- **Passwords**: Aspire parameters (`postgres-password`, `rabbitmq-password`, `keycloak-password`), generated on the first run and stored outside the repo in `~/.aspire/secrets/<UserSecretsId of src/AppHost>/Development.json`. Read them in the dashboard (resource details). The Keycloak admin user is `admin`.
+- **Passwords**: Aspire parameters (`postgres-password`, `rabbitmq-password`, `keycloak-password`, `printy-agent-client-secret`), generated on the first run and stored outside the repo in `~/.aspire/secrets/<UserSecretsId of src/AppHost>/Development.json`. Read them in the dashboard (resource details). The Keycloak admin user is `admin`.
 - **Data**: each resource keeps its data in a named Docker volume, so databases, queues and Keycloak config survive restarts. To start clean, stop the AppHost and remove the volumes (`docker volume ls`, names contain `apphost`). If you delete the stored passwords, remove the volumes too: PostgreSQL, RabbitMQ and Keycloak keep the credentials they were created with.
 - **Stop**: Ctrl+C stops the AppHost and its containers.
 
-CI does not start the AppHost; it only builds it, so no test needs Docker for it.
+### Sign in (Keycloak)
+
+The realm `printverse` is kept as code in [`deploy/keycloak/printverse-realm.json`](deploy/keycloak/printverse-realm.json) and imported when the Keycloak container starts. It holds the clients `printx-web` and `printy-admin` (public, authorization code + PKCE, redirect URIs `http://localhost:5173/*` and `http://localhost:5174/*`), `printy-agent` (confidential, client credentials), the API audiences `printx-api` and `printy-api`, and the realm roles `user`, `creator`, `admin`, `operator`. It contains no users and no secrets.
+
+- **Admin console**: `https://localhost:18080/admin`, user `admin`, password `keycloak-password` (see Passwords). Switch to the `printverse` realm in the top-left realm list.
+- **Add a dev user**: in the `printverse` realm open Users > Add user, set an email, then Credentials > Set password (12+ characters, not temporary), and Role mapping > Assign role for `creator`, `admin` or `operator` (every new user already has `user`). Dev users live only in your Keycloak volume; never add them to the export. Self-registration on the login page also works and gives the `user` role.
+- **Log in**: until the web apps exist (F-11), check a dev user at the account console `https://localhost:18080/realms/printverse/account`. The web apps will log in through `printx-web` and `printy-admin` on ports 5173 and 5174.
+- **Edge agent secret**: `printy-agent` authenticates with the `printy-agent-client-secret` parameter. The export only holds the placeholder `${PRINTY_AGENT_CLIENT_SECRET}`, which Keycloak fills from that environment variable on import.
+- **Changing the realm**: Keycloak imports the file only if the realm does not exist yet, so edits to the export do not reach an existing volume. Commit the change to the export, then stop the AppHost and remove the Keycloak volume (`docker volume ls`, name contains `keycloak-data`) to re-import. This also deletes your dev users.
+
+CI does not start the AppHost; it only builds it, so no test needs Docker for it. `tests/AppHost.UnitTests` parses the realm export and checks its clients, roles, redirect URIs and that it holds no secrets.
 
 Shared settings: `Directory.Build.props` (compiler and analyzers), `Directory.Packages.props` (package versions), `.editorconfig` (style).
 
