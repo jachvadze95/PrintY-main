@@ -8,7 +8,8 @@ namespace BuildingBlocks.Application.Messaging;
 
 /// <summary>
 /// Enforces <see cref="RequiresAuthorizationAttribute"/> on <typeparamref name="TMessage"/>. A denied caller stops
-/// the handler and gets an unauthorized or forbidden <see cref="Error"/> as the failed <typeparamref name="TResponse"/>.
+/// the handler and gets an unauthorized or forbidden <see cref="Error"/> as the failed <typeparamref name="TResponse"/>;
+/// when no caller awaits the Result, the message is dead-lettered (<see cref="MessageRejectedException"/>).
 /// </summary>
 [SuppressMessage(
     "Design",
@@ -23,7 +24,7 @@ public static class AuthorizationMiddleware<TMessage, TResponse>
     private static readonly RequiresAuthorizationAttribute? _requirement =
         typeof(TMessage).GetCustomAttribute<RequiresAuthorizationAttribute>(inherit: true);
 
-    public static (HandlerContinuation, OutgoingMessages) Before(ICurrentUser currentUser, ILogger logger)
+    public static (HandlerContinuation, OutgoingMessages) Before(Envelope envelope, ICurrentUser currentUser, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(currentUser);
 
@@ -34,7 +35,7 @@ public static class AuthorizationMiddleware<TMessage, TResponse>
         }
 
         PipelineLog.AuthorizationDenied(logger, typeof(TMessage).Name, error.Code);
-        return (HandlerContinuation.Stop, FailureResponse<TResponse>.For(error));
+        return (HandlerContinuation.Stop, FailureResponse<TResponse>.ForCallerOf(envelope, error));
     }
 
     private static Error? Authorize(ICurrentUser currentUser)

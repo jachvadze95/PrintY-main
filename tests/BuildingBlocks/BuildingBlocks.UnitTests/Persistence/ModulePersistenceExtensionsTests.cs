@@ -1,5 +1,8 @@
+using BuildingBlocks.Application.Messaging;
 using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Wolverine;
 
 namespace BuildingBlocks.UnitTests.Persistence;
@@ -32,6 +35,19 @@ public sealed class ModulePersistenceExtensionsTests
             () => options.AddModuleDbContext<FirstDbContext>(ConnectionString, "catalog", typeof(FirstDbContext).Assembly));
 
         Assert.Contains(nameof(ModulePersistenceExtensions.AddMessagingHost), error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Module_host_without_the_module_pipeline_fails_at_startup()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Logging.ClearProviders();
+        builder.UseWolverine(opts => opts.AddMessagingHost(ConnectionString));
+        using var host = builder.Build();
+
+        var exception = await Assert.ThrowsAnyAsync<Exception>(() => host.StartAsync(TestContext.Current.CancellationToken));
+
+        Assert.Contains(nameof(MessagingPipelineExtensions.AddModulePipeline), exception.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

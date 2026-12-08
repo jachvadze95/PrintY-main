@@ -104,3 +104,43 @@ public static class LaunchWidgetEndpoint
 {
     public static void Handle(LaunchWidget command, HandlerProbe probe) => probe.Record(command);
 }
+
+/// <summary>Misconfigured on purpose: requires authorization but returns a plain Task. Not found by convention.</summary>
+[RequiresAuthorization]
+public sealed record DockWidget;
+
+public static class DockWidgetEndpoint
+{
+    public static Task Handle(DockWidget command, HandlerProbe probe)
+    {
+        probe.Record(command);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Misconfigured on purpose: has a validator (no authorization) but returns nothing. Not found by convention.</summary>
+public sealed record PaintWidget(string Colour);
+
+public sealed class PaintWidgetValidator : AbstractValidator<PaintWidget>
+{
+    public PaintWidgetValidator() => RuleFor(x => x.Colour).NotEmpty();
+}
+
+public static class PaintWidgetEndpoint
+{
+    public static void Handle(PaintWidget command, HandlerProbe probe) => probe.Record(command);
+}
+
+/// <summary>Always rejected by its handler with a failed Result.</summary>
+public sealed record InspectWidget(string Name);
+
+public static class InspectWidgetHandler
+{
+    public const string RejectedCode = "Widget.InspectionRejected";
+
+    public static Result Handle(InspectWidget command, HandlerProbe probe)
+    {
+        probe.Record(command);
+        return Result.Failure(Error.Conflict(RejectedCode, "The inspection was rejected."));
+    }
+}

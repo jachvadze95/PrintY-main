@@ -1,4 +1,5 @@
 using BuildingBlocks.Application.Messaging;
+using BuildingBlocks.Domain.Results;
 using Microsoft.Extensions.Logging;
 using Wolverine;
 
@@ -29,6 +30,26 @@ public sealed class UnhandledExceptionMiddlewareTests
     }
 
     [Fact]
+    public void Retry_of_the_same_message_is_not_logged_again()
+    {
+        var retry = new Envelope(new BreakWidget()) { Attempts = 2 };
+
+        UnhandledExceptionMiddleware.LogAndRethrow(_exception, retry, _logger);
+
+        Assert.Empty(_logger.Entries);
+    }
+
+    [Fact]
+    public void Rejected_message_is_not_logged_again_as_unhandled() =>
+        Assert.Empty(LogAndCollect(new MessageRejectedException(nameof(BreakWidget), Error.Forbidden("Authorization.Forbidden", "No."))));
+
+    [Fact]
     public void Filter_returns_false_so_the_exception_keeps_propagating() =>
         Assert.False(UnhandledExceptionMiddleware.LogAndRethrow(_exception, _envelope, _logger));
+
+    private IReadOnlyList<LogEntry> LogAndCollect(Exception exception)
+    {
+        UnhandledExceptionMiddleware.LogAndRethrow(exception, _envelope, _logger);
+        return _logger.Entries;
+    }
 }

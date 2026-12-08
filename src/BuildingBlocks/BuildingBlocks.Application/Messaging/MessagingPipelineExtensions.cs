@@ -3,6 +3,7 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Wolverine;
+using Wolverine.ErrorHandling;
 
 namespace BuildingBlocks.Application.Messaging;
 
@@ -18,7 +19,9 @@ public static class MessagingPipelineExtensions
     /// the host-wide <see cref="MessagingPipelineOptions"/>; when several modules pass it, the calls run in
     /// registration order and the last value set wins. Startup fails if a message with
     /// <see cref="RequiresAuthorizationAttribute"/> or a validator is handled by a handler that does not return
-    /// <c>Result</c> / <c>Result&lt;T&gt;</c> (optionally in a Task, ValueTask or cascading tuple).
+    /// <c>Result</c> / <c>Result&lt;T&gt;</c> (optionally in a Task, ValueTask or cascading tuple). A message denied or
+    /// found invalid while no caller awaits its Result throws <see cref="MessageRejectedException"/> and is moved to the
+    /// error queue (dead-lettered) without retries.
     /// </remarks>
     public static WolverineOptions AddModulePipeline(
         this WolverineOptions options,
@@ -36,16 +39,27 @@ public static class MessagingPipelineExtensions
             options.Services.Configure(configure);
         }
 
-        if (!options.Policies.OfType<MessagingPipelinePolicy>().Any())
+        if (!options.HasModulePipeline())
         {
             options.Services.TryAddSingleton(TimeProvider.System);
             options.Services.AddOptions<MessagingPipelineOptions>()
                 .Validate(o => o.SlowHandlerThreshold > TimeSpan.Zero, "SlowHandlerThreshold must be positive.")
                 .ValidateOnStart();
             options.Policies.Add(new MessagingPipelinePolicy(options.Services));
+            options.OnException<MessageRejectedException>().MoveToErrorQueue();
         }
 
         return options;
+    }
+
+    /// <summary>
+    /// Whether <see cref="AddModulePipeline"/> has run for this host. Without it, <see cref="RequiresAuthorizationAttribute"/>
+    /// and validators are silently ignored, so module hosts assert it at startup.
+    /// </summary>
+    public static bool HasModulePipeline(this WolverineOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return options.Policies.OfType<MessagingPipelinePolicy>().Any();
     }
 
     private static void AddValidators(IServiceCollection services, Assembly assembly)

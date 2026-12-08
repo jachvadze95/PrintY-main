@@ -1,5 +1,7 @@
+using System.Reflection;
 using BuildingBlocks.Application.Messaging;
 using Microsoft.Extensions.Logging;
+using Wolverine;
 
 namespace BuildingBlocks.UnitTests.Messaging;
 
@@ -61,4 +63,19 @@ public sealed class FakeCurrentUser(bool isAuthenticated, params string[] roles)
     public bool IsAuthenticated { get; } = isAuthenticated;
 
     public bool IsInRole(string role) => roles.Contains(role, StringComparer.Ordinal);
+}
+
+public static class TestEnvelopes
+{
+    /// <summary>
+    /// An envelope whose caller awaits a <typeparamref name="TResponse"/>, as <c>InvokeAsync&lt;T&gt;</c> sets it (Wolverine
+    /// keeps the setter internal), unlike a message from a queue.
+    /// </summary>
+    public static Envelope AwaitedBy<TResponse>(object message)
+    {
+        var envelope = new Envelope(message);
+        typeof(Envelope).GetProperty("ResponseType", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!
+            .SetValue(envelope, typeof(TResponse));
+        return envelope;
+    }
 }

@@ -1,3 +1,4 @@
+using BuildingBlocks.Domain.Results;
 using Microsoft.Extensions.Logging;
 
 namespace BuildingBlocks.Application.Messaging;
@@ -26,4 +27,11 @@ internal static partial class PipelineLog
 
     [LoggerMessage(EventId = 1005, Level = LogLevel.Error, Message = "Unhandled exception for {MessageType} {MessageId}")]
     public static partial void UnhandledException(ILogger logger, Exception exception, string? messageType, Guid messageId);
+
+    [LoggerMessage(
+        EventId = 1006,
+        Level = LogLevel.Warning,
+        Message = "Failed result for {MessageType} {MessageId} with no caller awaiting it: {ErrorType} {ErrorCode}")]
+    public static partial void FailedResultNotAwaited(
+        ILogger logger, string? messageType, Guid messageId, ErrorType errorType, string errorCode);
 }

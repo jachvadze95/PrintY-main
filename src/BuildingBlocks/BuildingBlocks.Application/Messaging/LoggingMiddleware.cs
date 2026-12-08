@@ -5,7 +5,8 @@ namespace BuildingBlocks.Application.Messaging;
 
 /// <summary>
 /// Logs the start and end of every handler. Logs the message type and id only, never the message body,
-/// which may carry personal data or keys (docs/standards/security.md).
+/// which may carry personal data or keys (docs/standards/security.md). The end is logged however the handler ended:
+/// completed, stopped by the pipeline (denied, invalid, failed Result) or thrown (the exception is logged first).
 /// </summary>
 public static class LoggingMiddleware
 {
