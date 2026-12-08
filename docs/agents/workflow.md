@@ -17,7 +17,7 @@ One cycle per working day, run by the lead after the owner types `/start-day`. I
 5. **Approve** (product owner)
    - Merge approved green PRs, or comment. Nothing merges without the owner (ADR 0010).
 6. **Evening report** (lead)
-   - Comment: merged, in review, blocked, next. Update labels and the board. Append notable changes to `CHANGELOG.md`.
+   - Comment: merged, in review, blocked, next. Update labels and the board. Add notable changes to `CHANGELOG.md` in the next PR (never a direct push to `master`).
 
 ## Triage: who works on what
 

@@ -1,6 +1,6 @@
 # AI agent team
 
-The project is built by Claude Code agents. Each role is a subagent in `.claude/agents/`. The product owner (Dachi) sets priorities, answers questions and is the only one who merges.
+The project is built by Claude Code agents. Each role below is a subagent in `.claude/agents/`, except the lead (`.claude/lead.md`). The product owner (Dachi) sets priorities, answers questions and is the only one who merges.
 
 The owner talks only to the **lead** (`.claude/lead.md`, loaded into the main session; never a delegated subagent), started each morning with `/start-day` and closed with `/end-day`. The lead runs the day, routes every task to the agents below (triage in [workflow.md](workflow.md)), passes context between them ([handoffs.md](handoffs.md)) and is the last quality gate before a PR reaches the owner.
 
