@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 namespace AppHost.UnitTests.Keycloak;
@@ -12,8 +13,6 @@ public sealed partial class RealmExportTests
 {
     private static readonly string _exportPath =
         Path.Combine(AppContext.BaseDirectory, "Keycloak", "printverse-realm.json");
-
-    private static readonly string[] _localOriginPrefixes = ["http://localhost:", "https://localhost:"];
 
     [Fact]
     public void Realm_is_named_printverse_and_enabled()
@@ -41,12 +40,68 @@ public sealed partial class RealmExportTests
     {
         using var realm = LoadRealm();
 
-        var defaultRoleName = realm.RootElement.GetProperty("defaultRole").GetProperty("name").GetString();
-        var defaultRole = RealmRoles(realm).Single(r => r.GetProperty("name").GetString() == defaultRoleName);
-        var composites = defaultRole.GetProperty("composites").GetProperty("realm")
-            .EnumerateArray().Select(r => r.GetString());
+        Assert.Contains("user", DefaultRoleComposites(realm));
+    }
 
-        Assert.Contains("user", composites);
+    // Keycloak always adds offline_access to the default role on import, so offline tokens are blocked per client:
+    // a client gets the realm's optional scopes (offline_access among them) unless it declares its own list.
+    // Declaring the list also drops the realm's default scopes, so the client must name those itself.
+    [Theory]
+    [InlineData("printx-web")]
+    [InlineData("printy-admin")]
+    [InlineData("printy-agent")]
+    public void Token_client_declares_its_scopes_without_offline_access(string clientId)
+    {
+        using var realm = LoadRealm();
+        var client = Client(realm, clientId);
+
+        Assert.True(client.TryGetProperty("optionalClientScopes", out _));
+        Assert.DoesNotContain("offline_access", StringArray(client, "optionalClientScopes"));
+        Assert.DoesNotContain("offline_access", StringArray(client, "defaultClientScopes"));
+        Assert.Contains("basic", StringArray(client, "defaultClientScopes"));
+        Assert.Contains("roles", StringArray(client, "defaultClientScopes"));
+    }
+
+    [Fact]
+    public void No_client_allows_implicit_password_device_or_ciba_grants()
+    {
+        using var realm = LoadRealm();
+
+        Assert.All(Clients(realm), client =>
+        {
+            Assert.False(client.GetProperty("implicitFlowEnabled").GetBoolean());
+            Assert.False(client.GetProperty("directAccessGrantsEnabled").GetBoolean());
+            Assert.Equal("false", client.GetProperty("attributes").GetProperty("oauth2.device.authorization.grant.enabled").GetString());
+            Assert.Equal("false", client.GetProperty("attributes").GetProperty("oidc.ciba.grant.enabled").GetString());
+        });
+    }
+
+    [Fact]
+    public void Only_the_two_spas_use_the_authorization_code_flow()
+    {
+        using var realm = LoadRealm();
+
+        Assert.Equal(["printx-web", "printy-admin"], ClientIdsWith(realm, "standardFlowEnabled"));
+    }
+
+    [Fact]
+    public void Only_printy_agent_has_a_service_account()
+    {
+        using var realm = LoadRealm();
+
+        Assert.Equal(["printy-agent"], ClientIdsWith(realm, "serviceAccountsEnabled"));
+    }
+
+    [Fact]
+    public void Every_public_client_requires_pkce_s256()
+    {
+        using var realm = LoadRealm();
+
+        var publicClients = Clients(realm).Where(c => c.GetProperty("publicClient").GetBoolean()).ToList();
+
+        Assert.NotEmpty(publicClients);
+        Assert.All(publicClients, client =>
+            Assert.Equal("S256", client.GetProperty("attributes").GetProperty("pkce.code.challenge.method").GetString()));
     }
 
     [Theory]
@@ -115,24 +170,38 @@ public sealed partial class RealmExportTests
 
         Assert.True(client.GetProperty("bearerOnly").GetBoolean());
         Assert.False(client.GetProperty("standardFlowEnabled").GetBoolean());
+        Assert.False(client.GetProperty("implicitFlowEnabled").GetBoolean());
         Assert.False(client.GetProperty("directAccessGrantsEnabled").GetBoolean());
         Assert.False(client.GetProperty("serviceAccountsEnabled").GetBoolean());
         Assert.False(client.TryGetProperty("secret", out _));
     }
 
     [Fact]
-    public void Every_redirect_uri_and_web_origin_is_local()
+    public void Every_client_uri_points_to_localhost()
     {
         using var realm = LoadRealm();
 
-        var uris = Clients(realm)
-            .SelectMany(c => StringArray(c, "redirectUris")
-                .Concat(StringArray(c, "webOrigins"))
-                .Concat(PostLogoutRedirectUris(c)))
-            .ToList();
+        Assert.NotEmpty(ClientUris(realm));
+        Assert.Empty(NonLocalUris(realm));
+    }
 
-        Assert.NotEmpty(uris);
-        Assert.All(uris, uri => Assert.Contains(_localOriginPrefixes, prefix => uri.StartsWith(prefix, StringComparison.Ordinal)));
+    // Proves the locality check above parses the host instead of matching a prefix.
+    [Theory]
+    [InlineData("printx-web", "webOrigins", "http://localhost:5173@evil.example")]
+    [InlineData("printx-web", "redirectUris", "http://localhost:1@evil.example/*")]
+    [InlineData("printx-web", "post.logout.redirect.uris", "http://localhost:5173/*##http://localhost:1@evil.example/*")]
+    [InlineData("printx-web", "rootUrl", "https://evil.example")]
+    [InlineData("printx-web", "baseUrl", "//evil.example/")]
+    [InlineData("printy-admin", "redirectUris", "http://localhost.evil.example/*")]
+    [InlineData("printy-agent", "redirectUris", "https://evil.example/*")]
+    [InlineData("printy-agent", "adminUrl", "https://evil.example")]
+    [InlineData("printx-api", "rootUrl", "https://user@localhost:5173")]
+    [InlineData("printy-api", "adminUrl", "file:///etc/passwd")]
+    public void A_non_local_client_uri_fails_the_locality_check(string clientId, string property, string value)
+    {
+        using var realm = LoadRealmWith(clientId, property, value);
+
+        Assert.NotEmpty(NonLocalUris(realm));
     }
 
     [Theory]
@@ -164,6 +233,71 @@ public sealed partial class RealmExportTests
     }
 
     private static JsonDocument LoadRealm() => JsonDocument.Parse(File.ReadAllText(_exportPath));
+
+    // The export with one client URI added or replaced: arrays get the value appended, other properties are set.
+    private static JsonDocument LoadRealmWith(string clientId, string property, string value)
+    {
+        var root = JsonNode.Parse(File.ReadAllText(_exportPath))!;
+        var client = root["clients"]!.AsArray().Single(c => c!["clientId"]!.GetValue<string>() == clientId)!.AsObject();
+        switch (property)
+        {
+            case "redirectUris" or "webOrigins":
+                (client[property] ??= new JsonArray()).AsArray().Add(value);
+                break;
+            case "post.logout.redirect.uris":
+                (client["attributes"] ??= new JsonObject())[property] = value;
+                break;
+            default:
+                client[property] = value;
+                break;
+        }
+
+        return JsonDocument.Parse(root.ToJsonString());
+    }
+
+    private static List<string?> DefaultRoleComposites(JsonDocument realm)
+    {
+        var defaultRoleName = realm.RootElement.GetProperty("defaultRole").GetProperty("name").GetString();
+        var defaultRole = RealmRoles(realm).Single(r => r.GetProperty("name").GetString() == defaultRoleName);
+        return defaultRole.GetProperty("composites").GetProperty("realm").EnumerateArray().Select(r => r.GetString()).ToList();
+    }
+
+    private static List<string?> ClientIdsWith(JsonDocument realm, string flag) =>
+        Clients(realm)
+            .Where(c => c.GetProperty(flag).GetBoolean())
+            .Select(c => c.GetProperty("clientId").GetString())
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+    // Every URI a client declares, with whether Keycloak accepts a relative path there
+    // (resolved against rootUrl or the Keycloak server, so still local).
+    private static List<(string Value, bool RelativeAllowed)> ClientUris(JsonDocument realm) =>
+        Clients(realm)
+            .SelectMany(c => StringArray(c, "redirectUris").Concat(PostLogoutRedirectUris(c)).Concat(OptionalString(c, "baseUrl"))
+                .Select(v => (v, true))
+                .Concat(StringArray(c, "webOrigins").Concat(OptionalString(c, "rootUrl")).Concat(OptionalString(c, "adminUrl"))
+                    .Select(v => (v, false))))
+            .ToList();
+
+    private static List<string> NonLocalUris(JsonDocument realm) =>
+        ClientUris(realm)
+            .Where(u => !(u.RelativeAllowed && IsRelativePath(u.Value)) && !IsLocalAbsoluteUri(u.Value))
+            .Select(u => u.Value)
+            .ToList();
+
+    private static bool IsRelativePath(string value) =>
+        value.StartsWith('/') && !value.StartsWith("//", StringComparison.Ordinal) && !value.Contains('\\', StringComparison.Ordinal);
+
+    // Wildcards are dropped before parsing, so `http://localhost:5173/*` is checked as `http://localhost:5173/`
+    // and a wildcard host such as `http://*.example` fails.
+    private static bool IsLocalAbsoluteUri(string value) =>
+        Uri.TryCreate(value.Replace("*", string.Empty, StringComparison.Ordinal), UriKind.Absolute, out var uri)
+        && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+        && uri.Host == "localhost"
+        && uri.UserInfo.Length == 0;
+
+    private static string[] OptionalString(JsonElement element, string propertyName) =>
+        element.TryGetProperty(propertyName, out var value) ? [value.GetString()!] : [];
 
     private static JsonElement.ArrayEnumerator RealmRoles(JsonDocument realm) =>
         realm.RootElement.GetProperty("roles").GetProperty("realm").EnumerateArray();

@@ -59,7 +59,7 @@
       },
       {
         "name": "default-roles-printverse",
-        "description": "Roles every new account receives.",
+        "description": "Roles every new account receives. Keycloak always adds offline_access here; offline tokens are blocked per client instead (optionalClientScopes without offline_access).",
         "composite": true,
         "composites": {
           "realm": ["user", "offline_access", "uma_authorization"]
@@ -94,7 +94,11 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "protocol": "openid-connect"
+      "protocol": "openid-connect",
+      "attributes": {
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false"
+      }
     },
     {
       "clientId": "printy-api",
@@ -107,7 +111,11 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "protocol": "openid-connect"
+      "protocol": "openid-connect",
+      "attributes": {
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false"
+      }
     },
     {
       "clientId": "printx-web",
@@ -127,8 +135,12 @@
       "baseUrl": "/",
       "redirectUris": ["http://localhost:5173/*"],
       "webOrigins": ["http://localhost:5173"],
+      "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "basic", "email"],
+      "optionalClientScopes": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false",
         "post.logout.redirect.uris": "http://localhost:5173/*"
       },
       "protocolMappers": [
@@ -164,8 +176,12 @@
       "baseUrl": "/",
       "redirectUris": ["http://localhost:5174/*"],
       "webOrigins": ["http://localhost:5174"],
+      "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "basic", "email"],
+      "optionalClientScopes": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false",
         "post.logout.redirect.uris": "http://localhost:5174/*"
       },
       "protocolMappers": [
@@ -200,6 +216,12 @@
       "protocol": "openid-connect",
       "redirectUris": [],
       "webOrigins": [],
+      "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "basic", "email"],
+      "optionalClientScopes": [],
+      "attributes": {
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false"
+      },
       "protocolMappers": [
         {
           "name": "audience printy-api",
