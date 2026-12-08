@@ -27,6 +27,17 @@ public sealed class LayeringTests
     }
 
     [Fact]
+    public void BuildingBlocks_domain_does_not_depend_on_messaging_or_validation_libraries()
+    {
+        var result = Types.InAssembly(BuildingBlocks.Domain.AssemblyReference.Assembly)
+            .ShouldNot()
+            .HaveDependencyOnAny("Wolverine", "JasperFx", "FluentValidation")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, Describe(result));
+    }
+
+    [Fact]
     public void BuildingBlocks_application_does_not_depend_on_infrastructure()
     {
         var result = Types.InAssembly(BuildingBlocks.Application.AssemblyReference.Assembly)
