@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 
@@ -20,7 +19,7 @@ namespace PrintY.SlicerWorker.Processes;
 /// it (an init in the container, or a process group or Job Object) is a follow-up in #96.
 /// </para>
 /// </summary>
-public sealed class ProcessRunner(TimeProvider timeProvider) : IProcessRunner
+public sealed class ProcessRunner(TimeProvider timeProvider, ILogger<ProcessRunner> logger) : IProcessRunner
 {
     /// <summary>Fixed locale, so tools format numbers the same way on every host.</summary>
     public const string Locale = "C.UTF-8";
@@ -56,6 +55,12 @@ public sealed class ProcessRunner(TimeProvider timeProvider) : IProcessRunner
             catch (OperationCanceledException) when (stopping.IsCancellationRequested)
             {
                 var stopFailure = await StopAsync(process);
+                if (stopFailure is not null)
+                {
+                    // Logged before the cancellation check, so a caller's cancellation cannot hide it.
+                    ProcessLog.TreeNotStopped(logger, stopFailure, process.Id);
+                }
+
                 cancellationToken.ThrowIfCancellationRequested();
                 if (stopFailure is not null)
                 {
@@ -75,9 +80,9 @@ public sealed class ProcessRunner(TimeProvider timeProvider) : IProcessRunner
             // Whatever ended the run (including an unexpected exception), nothing it started is left running or unobserved.
             stdout?.Abandon();
             stderr?.Abandon();
-            if (!HasExited(process))
+            if (!HasExited(process) && TryKillTree(process) is { } killFailure)
             {
-                TryKillTree(process);
+                ProcessLog.TreeNotStopped(logger, killFailure, process.Id);
             }
         }
     }
@@ -160,7 +165,10 @@ public sealed class ProcessRunner(TimeProvider timeProvider) : IProcessRunner
         return startInfo;
     }
 
-    /// <summary>Kills the whole tree. Never throws: a failure is returned so the caller decides what it means.</summary>
+    /// <summary>
+    /// Kills the whole tree. Never throws, by construction: it also runs from a <c>finally</c>, where a throw would
+    /// replace the exception already in flight. A failure is returned so the caller decides what it means.
+    /// </summary>
     private static Exception? TryKillTree(Process process)
     {
         try
@@ -173,22 +181,28 @@ public sealed class ProcessRunner(TimeProvider timeProvider) : IProcessRunner
             // Exited on its own between the check and the kill.
             return null;
         }
-        catch (Exception ex) when (ex is Win32Exception or AggregateException or NotSupportedException)
+        catch (Exception ex)
         {
-            // Access denied, or part of the tree could not be killed.
+            // Access denied, part of the tree could not be killed, or anything else: reported, never thrown.
             return ex;
         }
     }
 
+    /// <summary>Never throws (it runs from a <c>finally</c>). When the state cannot be read, it answers "not exited", so a kill is tried.</summary>
     private static bool HasExited(Process process)
     {
         try
         {
             return process.HasExited;
         }
-        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+        catch (InvalidOperationException)
         {
+            // No process is associated any more.
             return true;
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 

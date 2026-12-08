@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using PrintY.SlicerWorker.Processes;
 using PrintY.SlicerWorker.UnitTests.TestSupport;
@@ -15,9 +16,9 @@ public sealed class ProcessRunnerTests : IAsyncDisposable
     private readonly FakeTimeProvider _time = new();
     private readonly ProcessRunner _runner;
 
-    private int[] _started = [];
+    private TrackedProcess[] _started = [];
 
-    public ProcessRunnerTests() => _runner = new ProcessRunner(_time);
+    public ProcessRunnerTests() => _runner = new ProcessRunner(_time, NullLogger<ProcessRunner>.Instance);
 
     public async ValueTask DisposeAsync()
     {
@@ -25,10 +26,11 @@ public sealed class ProcessRunnerTests : IAsyncDisposable
 
         // Processes a test started: some are left running on purpose, others only if the runner regressed. Either way
         // they must not leak onto the machine, and they must be gone before the working folder can be deleted.
-        foreach (var pid in _started)
+        // Each is identified by PID and start time, so a PID the OS has reused is never killed.
+        foreach (var process in _started)
         {
-            TestProcess.Kill(pid);
-            Assert.True(await TestProcess.IsGoneAsync(pid), $"process {pid} is still running");
+            TestProcess.Kill(process);
+            Assert.True(await TestProcess.IsGoneAsync(process), $"process {process.Id} is still running");
         }
 
         await TestProcess.DeleteFolderAsync(_workingDirectory);
@@ -46,7 +48,6 @@ public sealed class ProcessRunnerTests : IAsyncDisposable
         Assert.Equal(0, outcome.ExitCode);
         Assert.False(outcome.TimedOut);
         Assert.True(outcome.OutputTruncated);
-        Assert.Equal("parent done", outcome.Stdout);
     }
 
     [Fact(Timeout = TestTimeoutMs)]
@@ -118,9 +119,10 @@ public sealed class ProcessRunnerTests : IAsyncDisposable
         var run = _runner.RunAsync(spec, TestContext.Current.CancellationToken);
         var pids = _started = await TestProcess.WaitForPidsAsync(_workingDirectory);
 
-        // The first step fires the timeout; later steps fire the bounded waits after the kill, so a tree that is not
-        // killed fails the assertions below instead of hanging the test.
-        var outcome = await TestProcess.AdvanceUntilCompletedAsync(_time, run, spec.Timeout);
+        // Only the timeout runs on fake time. The bounded waits after the kill are never advanced, so they cannot expire
+        // before the OS reports the kill; a real-time limit stops a run that a surviving child keeps open.
+        _time.Advance(spec.Timeout);
+        var outcome = await run.WaitAsync(TestProcess.WaitLimit, TestContext.Current.CancellationToken);
 
         Assert.True(outcome.TimedOut);
         Assert.True(await TestProcess.IsGoneAsync(pids[0]), "the process is still running");

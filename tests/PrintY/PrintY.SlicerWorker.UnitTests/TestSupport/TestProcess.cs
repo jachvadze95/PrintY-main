@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
@@ -18,11 +19,17 @@ public static class TestProcess
 
     public static string AssemblyPath { get; } = Path.Join(AppContext.BaseDirectory, "PrintY.SlicerWorker.TestProcess.dll");
 
+    /// <summary>Real-time bound for waits that fake time does not drive.</summary>
+    public static TimeSpan WaitLimit => _waitLimit;
+
     public static ProcessSpec Spec(string workingDirectory, IReadOnlyList<string> arguments, int maxCapturedChars = ProcessSpec.DefaultMaxCapturedChars) =>
         new(DotnetPath, [AssemblyPath, .. arguments], workingDirectory, TimeSpan.FromMinutes(1), maxCapturedChars);
 
-    /// <summary>Waits for the PIDs written by the <c>spawn-and-sleep</c> mode.</summary>
-    public static async Task<int[]> WaitForPidsAsync(string workingDirectory)
+    /// <summary>
+    /// Waits for the PIDs written by the <c>spawn-and-*</c> modes and records each process's start time, so a later
+    /// check or kill never touches an unrelated process that reused the PID.
+    /// </summary>
+    public static async Task<TrackedProcess[]> WaitForPidsAsync(string workingDirectory)
     {
         var path = Path.Join(workingDirectory, "pids.txt");
         using var limit = new CancellationTokenSource(_waitLimit);
@@ -32,12 +39,13 @@ public static class TestProcess
         }
 
         var text = await File.ReadAllTextAsync(path, limit.Token);
-        return [.. text.Split(' ').Select(pid => int.Parse(pid, CultureInfo.InvariantCulture))];
+        return [.. text.Split(' ').Select(pid => Track(int.Parse(pid, CultureInfo.InvariantCulture)))];
     }
 
     /// <summary>
-    /// Advances fake time by <paramref name="step"/> until <paramref name="run"/> completes, for timers the runner
-    /// creates at a moment the test cannot observe (such as the output grace period after the process exits).
+    /// Advances fake time by <paramref name="step"/> until <paramref name="run"/> completes, for a timer the runner
+    /// creates at a moment the test cannot observe (the output grace period after a normal exit). Only for runs with no
+    /// other fake-time wait that could expire early: each step expires any timer that exists at that moment.
     /// </summary>
     public static async Task<T> AdvanceUntilCompletedAsync<T>(FakeTimeProvider time, Task<T> run, TimeSpan step)
     {
@@ -72,45 +80,92 @@ public static class TestProcess
         }
     }
 
-    /// <summary>Kills a process the test left running on purpose; a process that is already gone is fine.</summary>
-    public static void Kill(int pid)
+    /// <summary>Kills the tracked process if it still runs; a process that is gone, or a reused PID, is left alone.</summary>
+    public static void Kill(TrackedProcess tracked)
     {
+        ArgumentNullException.ThrowIfNull(tracked);
         try
         {
-            using var process = Process.GetProcessById(pid);
-            process.Kill();
+            using var process = Open(tracked);
+            process?.Kill();
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
         {
         }
     }
 
-    /// <summary>True once no process with the PID is running; gives the OS a moment to tear a killed tree down.</summary>
-    public static async Task<bool> IsGoneAsync(int pid)
+    /// <summary>True once the tracked process no longer runs; gives the OS a moment to tear a killed tree down.</summary>
+    public static async Task<bool> IsGoneAsync(TrackedProcess tracked)
     {
         var deadline = DateTime.UtcNow + _waitLimit;
-        while (IsRunning(pid) && DateTime.UtcNow < deadline)
+        while (IsRunning(tracked) && DateTime.UtcNow < deadline)
         {
             await Task.Delay(20);
         }
 
-        return !IsRunning(pid);
+        return !IsRunning(tracked);
     }
 
-    private static bool IsRunning(int pid)
+    private static TrackedProcess Track(int pid)
     {
         try
         {
             using var process = Process.GetProcessById(pid);
-            return !process.HasExited;
+            return new TrackedProcess(pid, process.StartTime);
         }
-        catch (ArgumentException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception)
         {
-            return false;
+            // Already gone (the spawn-and-exit parent): there is nothing to check or kill later.
+            return new TrackedProcess(pid, null);
         }
-        catch (InvalidOperationException)
+    }
+
+    private static bool IsRunning(TrackedProcess tracked)
+    {
+        try
+        {
+            using var process = Open(tracked);
+            return process is not null && !process.HasExited;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
         {
             return false;
         }
     }
+
+    /// <summary>The live process behind <paramref name="tracked"/>, or null when it is gone or the PID now belongs to another process.</summary>
+    private static Process? Open(TrackedProcess tracked)
+    {
+        if (tracked.StartTime is not { } startTime)
+        {
+            return null;
+        }
+
+        Process process;
+        try
+        {
+            process = Process.GetProcessById(tracked.Id);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+
+        try
+        {
+            if (process.StartTime == startTime)
+            {
+                return process;
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+        {
+        }
+
+        process.Dispose();
+        return null;
+    }
 }
+
+/// <summary>A process a test started, identified by PID and start time; <see cref="StartTime"/> is null if it had already exited.</summary>
+public sealed record TrackedProcess(int Id, DateTime? StartTime);
