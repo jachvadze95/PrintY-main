@@ -1,0 +1,245 @@
+using System.Net;
+using BuildingBlocks.Application.Security;
+using BuildingBlocks.Infrastructure.Auth;
+using BuildingBlocks.Testing.Auth;
+
+namespace BuildingBlocks.IntegrationTests.Auth;
+
+/// <summary>
+/// <c>AddKeycloakAuthentication</c> on a minimal in-memory host. Tokens come from <see cref="TestTokenIssuer"/>, whose
+/// metadata and JWKS are served in process; no Keycloak, no network.
+/// </summary>
+public sealed class KeycloakAuthenticationTests : IAsyncLifetime
+{
+    private const string Subject = "0b6f8e4c-2d1a-4f7e-9c3b-5a6d7e8f9a0b";
+
+    private AuthTestHost _host = null!;
+
+    public async ValueTask InitializeAsync() => _host = await AuthTestHost.StartAsync();
+
+    public ValueTask DisposeAsync() => _host.DisposeAsync();
+
+    [Fact]
+    public async Task Request_without_a_token_is_unauthorized()
+    {
+        using var response = await _host.GetAsync("/me");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Valid_token_is_accepted_and_the_current_user_is_its_subject()
+    {
+        var token = _host.Issuer.CreateUserToken(AuthTestHost.Audience, Subject, RealmRoles.User);
+
+        using var response = await _host.GetAsync("/me", token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(Subject, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Token_for_another_audience_is_unauthorized()
+    {
+        var token = _host.Issuer.CreateUserToken(KeycloakAudiences.PrintYApi, Subject, RealmRoles.User);
+
+        using var response = await _host.GetAsync("/me", token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Token_from_another_issuer_is_unauthorized()
+    {
+        var token = _host.Issuer.CreateToken(new TestTokenRequest(AuthTestHost.Audience)
+        {
+            Issuer = "https://evil.test/realms/printverse",
+        });
+
+        using var response = await _host.GetAsync("/me", token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Token_signed_with_a_key_the_realm_does_not_publish_is_unauthorized()
+    {
+        var token = _host.Issuer.CreateToken(new TestTokenRequest(AuthTestHost.Audience) { SignWithForeignKey = true });
+
+        using var response = await _host.GetAsync("/me", token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Token_with_a_tampered_payload_is_unauthorized()
+    {
+        var userToken = _host.Issuer.CreateUserToken(AuthTestHost.Audience, Subject, RealmRoles.User).Split('.');
+        var adminToken = _host.Issuer.CreateUserToken(AuthTestHost.Audience, Subject, RealmRoles.Admin).Split('.');
+        var tampered = string.Join('.', userToken[0], adminToken[1], userToken[2]);
+
+        using var response = await _host.GetAsync("/me", tampered);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Expired_token_is_unauthorized()
+    {
+        var token = _host.Issuer.CreateToken(new TestTokenRequest(AuthTestHost.Audience) { Lifetime = TimeSpan.FromMinutes(5) });
+        _host.Clock.Advance(TimeSpan.FromMinutes(5) + KeycloakAuthenticationOptions.ClockSkew + TimeSpan.FromSeconds(1));
+
+        using var response = await _host.GetAsync("/me", token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Token_expired_by_less_than_the_clock_skew_is_accepted()
+    {
+        var token = _host.Issuer.CreateToken(new TestTokenRequest(AuthTestHost.Audience) { Lifetime = TimeSpan.FromMinutes(5) });
+        _host.Clock.Advance(TimeSpan.FromMinutes(5) + KeycloakAuthenticationOptions.ClockSkew - TimeSpan.FromSeconds(1));
+
+        using var response = await _host.GetAsync("/me", token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Token_not_yet_valid_beyond_the_clock_skew_is_unauthorized()
+    {
+        var token = _host.Issuer.CreateToken(new TestTokenRequest(AuthTestHost.Audience)
+        {
+            IssuedAtOffset = KeycloakAuthenticationOptions.ClockSkew + TimeSpan.FromSeconds(1),
+        });
+
+        using var response = await _host.GetAsync("/me", token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_passes_an_admin_only_endpoint()
+    {
+        var token = _host.Issuer.CreateUserToken(AuthTestHost.Audience, Subject, RealmRoles.User, RealmRoles.Admin);
+
+        using var response = await _host.GetAsync("/admin", token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task User_without_the_admin_role_is_forbidden_on_an_admin_only_endpoint()
+    {
+        var token = _host.Issuer.CreateUserToken(AuthTestHost.Audience, Subject, RealmRoles.User);
+
+        using var response = await _host.GetAsync("/admin", token);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Role_claim_outside_realm_access_does_not_grant_the_role()
+    {
+        var token = _host.Issuer.CreateToken(new TestTokenRequest(AuthTestHost.Audience)
+        {
+            Roles = [RealmRoles.User],
+            Claims = new Dictionary<string, object>
+            {
+                ["role"] = RealmRoles.Admin,
+                ["roles"] = new[] { RealmRoles.Admin },
+                [System.Security.Claims.ClaimTypes.Role] = RealmRoles.Admin,
+            },
+        });
+
+        using var response = await _host.GetAsync("/admin", token);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Current_user_sees_realm_roles()
+    {
+        var token = _host.Issuer.CreateUserToken(AuthTestHost.Audience, Subject, RealmRoles.Admin);
+
+        using var response = await _host.GetAsync("/is-admin", token);
+
+        Assert.Equal("true", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Endpoint_without_declared_authorization_is_closed_by_the_fallback_policy()
+    {
+        using var response = await _host.GetAsync("/undeclared");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Anonymous_endpoint_is_open_without_a_token()
+    {
+        using var response = await _host.GetAsync("/anonymous");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task User_is_identified_in_log_scopes_by_subject_only()
+    {
+        var token = _host.Issuer.CreateToken(new TestTokenRequest(AuthTestHost.Audience)
+        {
+            Subject = Subject,
+            Claims = new Dictionary<string, object>
+            {
+                ["email"] = "jane.doe@example.com",
+                ["preferred_username"] = "jane.doe",
+                ["name"] = "Jane Doe",
+            },
+        });
+
+        using var response = await _host.GetAsync("/log", token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(_host.Logs.Scopes, scope => scope.Contains($"CallerSubject={Subject}", StringComparison.Ordinal));
+        Assert.DoesNotContain("jane.doe", _host.Logs.AllText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Jane Doe", _host.Logs.AllText, StringComparison.Ordinal);
+        Assert.DoesNotContain(token, _host.Logs.AllText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Service_account_is_identified_in_log_scopes_by_client_and_its_address_is_never_logged()
+    {
+        const string ClientAddress = "203.0.113.77";
+        var token = _host.Issuer.CreateServiceAccountToken(AuthTestHost.Audience, "printy-agent", ClientAddress);
+
+        using var response = await _host.GetAsync("/log", token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(_host.Logs.Scopes, scope => scope.Contains("CallerClient=printy-agent", StringComparison.Ordinal));
+        Assert.DoesNotContain(ClientAddress, _host.Logs.AllText, StringComparison.Ordinal);
+        Assert.DoesNotContain(token, _host.Logs.AllText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Rejected_token_with_personal_claims_does_not_leak_them_into_logs()
+    {
+        const string ClientAddress = "198.51.100.23";
+        var token = _host.Issuer.CreateToken(new TestTokenRequest(KeycloakAudiences.PrintYApi)
+        {
+            Claims = new Dictionary<string, object>
+            {
+                ["email"] = "jane.doe@example.com",
+                ["clientAddress"] = ClientAddress,
+                ["clientHost"] = ClientAddress,
+            },
+        });
+
+        using var response = await _host.GetAsync("/log", token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.NotEmpty(_host.Logs.Messages);
+        Assert.DoesNotContain(ClientAddress, _host.Logs.AllText, StringComparison.Ordinal);
+        Assert.DoesNotContain("jane.doe", _host.Logs.AllText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(token, _host.Logs.AllText, StringComparison.Ordinal);
+    }
+}

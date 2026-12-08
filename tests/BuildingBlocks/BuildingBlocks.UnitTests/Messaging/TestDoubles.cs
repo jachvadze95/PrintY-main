@@ -62,6 +62,8 @@ public sealed class FakeCurrentUser(bool isAuthenticated, params string[] roles)
 {
     public bool IsAuthenticated { get; } = isAuthenticated;
 
+    public string? Subject { get; init; }
+
     public bool IsInRole(string role) => roles.Contains(role, StringComparer.Ordinal);
 }
 
