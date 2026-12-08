@@ -364,3 +364,6 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 .idea/
+
+# Local runtime data: stored files under FileStorage:Local:RootPath (ADR 0014)
+.data/
