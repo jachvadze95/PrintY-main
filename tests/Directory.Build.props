@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
+    <!-- Coverage for CI (docs/standards/testing.md: reported, not gated). Enables dotnet test coverage options. -->
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <Using Include="Xunit" />
   </ItemGroup>
 
