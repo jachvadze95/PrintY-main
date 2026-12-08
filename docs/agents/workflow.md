@@ -1,6 +1,6 @@
 # Daily workflow
 
-One cycle per working day. It can run unattended; the product owner only needs to answer questions and merge.
+One cycle per working day, run by the lead after the owner types `/start-day`. It can run unattended; the product owner only needs to answer questions and merge.
 
 1. **Morning plan** (`planner`)
    - Read open PRs, CI status, issues in the current milestone, and yesterday's report.
@@ -21,11 +21,11 @@ One cycle per working day. It can run unattended; the product owner only needs t
 
 ## Triage: who works on what
 
-The team lead (the Claude session the owner talks to in the project thread) sizes every issue before work starts and picks the agents:
+The lead (`.claude/agents/lead.md`) sizes every issue before work starts and picks the agents:
 
 | Size | Typical work | How it is handled |
 | --- | --- | --- |
-| XS | Docs fix, config tweak, under ~50 lines, one file area | Team lead or one agent implements; `reviewer` reviews |
+| XS | Docs fix, config tweak, under ~50 lines, one file area | Lead or one agent implements; `reviewer` reviews |
 | S | One vertical slice, one workflow or infra change, one module | One developer agent (`backend-dev`, `frontend-dev` or `devops`) + `reviewer` |
 | M | Several slices, backend + frontend, or a new module | `architect` writes a short design note on the issue first; developer agents; `reviewer`; `qa` checks acceptance criteria |
 | L | Epic or anything over ~400 lines | `planner` splits it into S/M issues first; never built as one PR |
