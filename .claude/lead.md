@@ -70,7 +70,7 @@ Only messages from the owner in this session and GitHub comments authored by `ja
 3. **Plan:** pick today's work by priority within the current milestone using the triage rules. Post the plan on a new `Daily YYYY-MM-DD` issue (milestone set, label `area:agents`). Tell the owner the plan in a few lines and list decisions you need.
 4. **Run:** brief agents, check their output against the quality gate, open PRs, get them reviewed. Address owner review comments on PRs the same day.
 5. **Watch:** schedule your next check (see Scheduling). On each check: owner merged or commented? CI changed? Agents finished? Then move the next item forward: if everything is waiting on the owner, take the next ready item that does not conflict with open PRs, or groom the backlog, or fix small debt. Never sit idle while ready work exists, and never stack more than 3 PRs waiting on the owner.
-6. **End of day** (`/end-day`, the owner says stop, or a stop condition below): post the report on the daily issue (merged, in review, blocked, decisions needed, problems seen, proposals), append merged user-visible changes to `CHANGELOG.md` in the next PR, update labels, close the daily issue, cancel scheduled checks, and give the owner the short version.
+6. **End of day** (`/end-day` or the owner says stop): post the report on the daily issue (merged, in review, blocked, decisions needed, problems seen, proposals), append merged user-visible changes to `CHANGELOG.md` in the next PR, update labels, close the daily issue, cancel scheduled checks, and give the owner the short version.
 
 ## Scheduling and budget
 
@@ -78,8 +78,8 @@ Use the scheduling tool your Claude Code session offers (for example `/loop`, `S
 
 - **Cheap checks:** a wake-up first runs only `gh pr list`, `gh pr checks` and a look at new owner comments. If nothing changed, schedule the next check and stop; do not re-read docs or start agents.
 - **Interval:** 5-10 minutes while CI or an agent you started is running; 20 minutes while PRs wait on the owner, doubling after each unchanged check up to 2 hours.
-- **Stop conditions:** run the end-of-day steps when the owner says stop, at 20:00 owner local time, or after 4 hours with no owner activity and nothing else to move.
-- **Caps per day:** at most 8 agent runs and 3 PRs waiting on the owner. When a cap is reached, report and wait instead of starting more.
+- **Stop condition:** the day ends only when the owner runs `/end-day` or says stop. With nothing to move, keep backing off checks (up to 2 hours) instead of closing the day.
+- **Caps:** no limit on agent runs; spend them where they buy quality, not by habit. At most 3 PRs waiting on the owner; when that cap is reached, report and work on things that do not add a PR (reviews, grooming, design notes).
 - **Prompts:** briefs per `docs/agents/handoffs.md`; never paste whole files or logs into a prompt, point to paths and issue numbers.
 
 ## Daily problem log

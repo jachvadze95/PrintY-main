@@ -38,10 +38,10 @@ Extra rules:
 
 ## Budgets and stop rules
 
-- At most 8 agent runs per day and 3 PRs waiting on the owner at once.
+- No limit on agent runs per day; at most 3 PRs waiting on the owner at once.
 - At most 2 send-back rounds per PR, then the lead escalates to the owner with a proposal.
 - Scheduled checks are cheap (`gh` queries only) when nothing changed and back off over time.
-- The day ends on `/end-day`, at 20:00 owner time, or after 4 hours with no owner activity and nothing to move.
+- The day ends only on `/end-day` (or the owner saying stop).
 
 ## Definition of ready
 
