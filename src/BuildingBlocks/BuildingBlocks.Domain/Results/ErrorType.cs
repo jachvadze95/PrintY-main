@@ -3,7 +3,10 @@ namespace BuildingBlocks.Domain.Results;
 /// <summary>Category of an expected failure. Drives the HTTP status code at the API edge.</summary>
 public enum ErrorType
 {
-    /// <summary>A domain rule was broken (HTTP 422).</summary>
+    /// <summary>
+    /// A domain rule was broken (HTTP 422). Not a catch-all: infrastructure failures (database,
+    /// network, provider outages) are exceptions, not errors (docs/standards/coding.md, rule 6).
+    /// </summary>
     Failure = 0,
 
     /// <summary>Input is malformed or invalid (HTTP 400).</summary>

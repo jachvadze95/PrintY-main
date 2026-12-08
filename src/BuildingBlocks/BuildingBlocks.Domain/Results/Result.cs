@@ -35,6 +35,13 @@ public class Result
         return new(default, error);
     }
 
+    public TOut Match<TOut>(Func<TOut> onSuccess, Func<Error, TOut> onFailure)
+    {
+        ArgumentNullException.ThrowIfNull(onSuccess);
+        ArgumentNullException.ThrowIfNull(onFailure);
+        return IsSuccess ? onSuccess() : onFailure(_error);
+    }
+
     public static implicit operator Result(Error error) => Failure(error);
 }
 

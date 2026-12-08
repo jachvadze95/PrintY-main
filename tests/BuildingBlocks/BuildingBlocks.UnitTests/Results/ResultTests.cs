@@ -93,4 +93,20 @@ public sealed class ResultTests
 
         Assert.Equal("Printer.NotFound", outcome);
     }
+
+    [Fact]
+    public void Non_generic_match_on_success_calls_the_success_branch()
+    {
+        var outcome = Result.Success().Match(() => "ok", e => e.Code);
+
+        Assert.Equal("ok", outcome);
+    }
+
+    [Fact]
+    public void Non_generic_match_on_failure_calls_the_failure_branch()
+    {
+        var outcome = Result.Failure(_someError).Match(() => "ok", e => e.Code);
+
+        Assert.Equal("Printer.NotFound", outcome);
+    }
 }

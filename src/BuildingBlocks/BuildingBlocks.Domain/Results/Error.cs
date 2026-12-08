@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 
 namespace BuildingBlocks.Domain.Results;
@@ -5,6 +6,7 @@ namespace BuildingBlocks.Domain.Results;
 /// <summary>
 /// An expected failure: a stable machine-readable <see cref="Code"/> (e.g. <c>Printer.NotFound</c>),
 /// a human-readable <see cref="Message"/> and a <see cref="Type"/>.
+/// Equality is by value: code, message, type and the contents of <see cref="FieldErrors"/>.
 /// </summary>
 [SuppressMessage(
     "Naming",
@@ -12,6 +14,9 @@ namespace BuildingBlocks.Domain.Results;
     Justification = "Error is the agreed domain term (coding.md rule 6); the code base is C# only.")]
 public sealed record Error
 {
+    private static readonly IReadOnlyDictionary<string, string[]> _noFieldErrors =
+        FrozenDictionary<string, string[]>.Empty;
+
     private Error(string code, string message, ErrorType type, IReadOnlyDictionary<string, string[]>? fieldErrors)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
@@ -20,7 +25,9 @@ public sealed record Error
         Code = code;
         Message = message;
         Type = type;
-        FieldErrors = fieldErrors ?? new Dictionary<string, string[]>();
+        FieldErrors = fieldErrors is null || fieldErrors.Count == 0
+            ? _noFieldErrors
+            : fieldErrors.ToFrozenDictionary(e => e.Key, e => e.Value.ToArray(), StringComparer.Ordinal);
     }
 
     public string Code { get; }
@@ -44,4 +51,14 @@ public sealed record Error
     public static Error Forbidden(string code, string message) => new(code, message, ErrorType.Forbidden, null);
 
     public static Error Unauthorized(string code, string message) => new(code, message, ErrorType.Unauthorized, null);
+
+    public bool Equals(Error? other) =>
+        other is not null
+        && Code == other.Code
+        && Message == other.Message
+        && Type == other.Type
+        && FieldErrors.Count == other.FieldErrors.Count
+        && FieldErrors.All(e => other.FieldErrors.TryGetValue(e.Key, out var messages) && e.Value.SequenceEqual(messages));
+
+    public override int GetHashCode() => HashCode.Combine(Code, Message, Type, FieldErrors.Count);
 }

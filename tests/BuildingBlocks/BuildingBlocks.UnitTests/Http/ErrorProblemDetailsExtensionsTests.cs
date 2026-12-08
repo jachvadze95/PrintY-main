@@ -1,6 +1,8 @@
+using System.Text.Json;
 using BuildingBlocks.Domain.Results;
 using BuildingBlocks.Infrastructure.Http;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BuildingBlocks.UnitTests.Http;
 
@@ -59,5 +61,24 @@ public sealed class ErrorProblemDetailsExtensionsTests
 
         Assert.Equal(409, result.StatusCode);
         Assert.Equal("Printer.Duplicate", result.ProblemDetails.Extensions["code"]);
+    }
+
+    [Fact]
+    public async Task To_problem_writes_code_and_errors_to_the_response_body()
+    {
+        var fields = new Dictionary<string, string[]> { ["name"] = ["Name is required."] };
+        var result = Error.Validation("Printer.Invalid", "Printer is invalid.", fields).ToProblem();
+        await using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        using var body = new MemoryStream();
+        var context = new DefaultHttpContext { RequestServices = services };
+        context.Response.Body = body;
+
+        await result.ExecuteAsync(context);
+
+        body.Position = 0;
+        using var json = await JsonDocument.ParseAsync(body, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(400, context.Response.StatusCode);
+        Assert.Equal("Printer.Invalid", json.RootElement.GetProperty("code").GetString());
+        Assert.Equal("Name is required.", json.RootElement.GetProperty("errors").GetProperty("name")[0].GetString());
     }
 }
