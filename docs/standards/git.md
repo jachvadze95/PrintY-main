@@ -1,6 +1,6 @@
 # Git and PR workflow
 
-- Default branch: `master` (owner decision 2026-12-08). Protected; only the product owner merges.
+- Default branch: `master` (product owner decision in the project thread, 2026-12-08). Protected; only the product owner merges.
 - Branch names: `feat/<issue>-short-slug`, `fix/<issue>-short-slug`, `chore/<issue>-short-slug`, `docs/<issue>-short-slug`.
 - Commits: [Conventional Commits](https://www.conventionalcommits.org/): `feat(catalog): upload model files (#42)`. Scopes = module or area.
 - One issue per PR. The PR body says `Closes #<issue>`.
