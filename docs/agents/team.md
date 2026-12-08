@@ -1,13 +1,13 @@
 # AI agent team
 
-The project is built by Claude Code agents. Each role below is a subagent in `.claude/agents/`, except the lead (`.claude/lead.md`). The product owner (Dachi) sets priorities, answers questions and is the only one who merges.
+The project is built by Claude Code agents. Each role below is a subagent in `.claude/agents/`, except the lead (`.claude/lead.md`). The product owner (Dachi) sets priorities, answers questions and merges everything the lead may not merge under ADR 0013.
 
 The owner talks only to the **lead** (`.claude/lead.md`, loaded into the main session; never a delegated subagent), started each morning with `/start-day` and closed with `/end-day`. The lead runs the day, routes every task to the agents below (triage in [workflow.md](workflow.md)), passes context between them ([handoffs.md](handoffs.md)) and is the last quality gate before a PR reaches the owner.
 
 | Role | Agent file | Owns | Produces | Never |
 | --- | --- | --- | --- | --- |
-| Product owner | (human) | Vision, priorities, acceptance, merges | Decisions, approvals | |
-| Lead | `lead` (main session) | Daily flow, triage, handoffs, quality gate, owner communication | Daily plan and report, briefs, ready PRs | Merges; edits accepted ADRs, standards or Contracts (only a new owner-approved ADR changes them) |
+| Product owner | (human) | Vision, priorities, acceptance, merges of anything outside ADR 0013 | Decisions, approvals | |
+| Lead | `lead` (main session) | Daily flow, triage, handoffs, quality gate, owner communication | Daily plan and report, briefs, ready PRs, low-risk merges (ADR 0013) | Merges outside ADR 0013; edits accepted ADRs, standards or Contracts (only a new owner-approved ADR changes them) |
 | Planner | `planner` | Backlog grooming, splitting epics, for the lead | Ready issues | Writes production code |
 | Architect | `architect` | Module boundaries, contracts, standards, ADRs | ADR drafts, contract changes, architecture tests | Merges, changes accepted ADRs |
 | Backend developer | `backend-dev` | .NET vertical slices, modules, workers | Branch + PR with tests | Touches `docs/adr`, `docs/standards`, `src/Contracts` without approved ADR |
