@@ -57,6 +57,9 @@ public sealed record RejectWidget(Guid Id, bool SaveBeforeRejecting = false);
 /// <summary>Rejected by its handler with a failed Result that cascades an event next to it.</summary>
 public sealed record RejectWidgetCascading(Guid Id);
 
+/// <summary>Like <see cref="RejectWidgetCascading"/>, with the event before the Result in the returned tuple.</summary>
+public sealed record RejectWidgetCascadingEventFirst(Guid Id);
+
 public sealed class SimulatedFailureException(string message) : Exception(message);
 
 public static class CreateWidgetHandler
@@ -127,4 +130,21 @@ public static class RejectWidgetCascadingHandler
         db.Widgets.Add(new Widget(command.Id, "rejected"));
         return (Result.Failure(RejectWidgetHandler.Rejected), new WidgetCreated(command.Id));
     }
+}
+
+public static class RejectWidgetCascadingEventFirstHandler
+{
+    /// <summary>The event's cascade runs before the Result is completed, so it must be discarded after the fact.</summary>
+    public static (WidgetCreated, Result) Handle(RejectWidgetCascadingEventFirst command, WidgetsDbContext db)
+    {
+        db.Widgets.Add(new Widget(command.Id, "rejected"));
+        return (new WidgetCreated(command.Id), Result.Failure(RejectWidgetHandler.Rejected));
+    }
+}
+
+public static class WidgetsWidgetAssessedHandler
+{
+    /// <summary>The widgets side of the fan-out: always succeeds.</summary>
+    public static void Handle(WidgetAssessed message, WidgetsDbContext db) =>
+        db.PingReceipts.Add(new WidgetPingReceipt(Guid.CreateVersion7(), message.WidgetId));
 }

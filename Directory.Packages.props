@@ -4,6 +4,7 @@
   <ItemGroup>
     <!-- Messaging: in-process handlers and middleware pipeline (ADR 0012) -->
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
+    <!-- Upgrades: BuildingBlocks ResultCompletion reads two Wolverine internals; re-run the BuildingBlocks integration suite (FailedResultTests). -->
     <PackageVersion Include="WolverineFx" Version="6.67.1" />
     <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.67.1" />
   </ItemGroup>

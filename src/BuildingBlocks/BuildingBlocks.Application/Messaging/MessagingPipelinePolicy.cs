@@ -22,6 +22,7 @@ internal sealed class MessagingPipelinePolicy(IServiceCollection services) : IHa
 {
     public void Apply(IReadOnlyList<HandlerChain> chains, GenerationRules rules, IServiceContainer container)
     {
+        ResultCompletion.EnsureSupported();
         foreach (var chain in chains)
         {
             Apply(chain, rules);

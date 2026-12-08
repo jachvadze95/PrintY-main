@@ -15,6 +15,9 @@ public sealed record WidgetInspected(Guid EventId, Guid WidgetId, bool Reject = 
 /// <summary>Event the gadgets consumer, which uses no DbContext, rejects with a failed Result when <see cref="Reject"/> is set.</summary>
 public sealed record WidgetAudited(Guid EventId, bool Reject = false);
 
+/// <summary>Event consumed by both sample modules (fan-out); the gadgets consumer rejects it when asked.</summary>
+public sealed record WidgetAssessed(Guid EventId, Guid WidgetId, bool RejectInGadgets = false);
+
 public sealed class SimulatedConsumerFailureException(string message) : Exception(message);
 
 public sealed class GadgetsDbContext(DbContextOptions<GadgetsDbContext> options) : DbContext(options)
@@ -103,4 +106,16 @@ public static class WidgetAuditedHandler
         message.Reject
             ? Result.Failure(Error.Conflict("Widget.AuditRejected", "The audit was rejected."))
             : Result.Success();
+}
+
+public static class GadgetsWidgetAssessedHandler
+{
+    /// <summary>The gadgets side of the fan-out: writes a receipt, then rejects when asked; the widgets side succeeds.</summary>
+    public static Result Handle(WidgetAssessed message, GadgetsDbContext db)
+    {
+        db.InspectedReceipts.Add(new WidgetInspectedReceipt(Guid.CreateVersion7(), message.WidgetId));
+        return message.RejectInGadgets
+            ? Result.Failure(Error.Conflict("Widget.AssessmentRejected", "The assessment was rejected."))
+            : Result.Success();
+    }
 }

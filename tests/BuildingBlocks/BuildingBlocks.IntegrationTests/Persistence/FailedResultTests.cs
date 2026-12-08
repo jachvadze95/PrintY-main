@@ -52,6 +52,40 @@ public sealed class FailedResultTests(WidgetsHostFixture fixture) : IClassFixtur
     }
 
     [Fact]
+    public async Task Failed_result_sends_no_cascaded_message_returned_before_it()
+    {
+        var id = Guid.CreateVersion7();
+
+        var (session, result) = await fixture.Host.InvokeMessageAndWaitAsync<Result>(new RejectWidgetCascadingEventFirst(id), TrackingTimeoutMs);
+
+        Assert.Equal(RejectWidgetHandler.Rejected, result!.Error);
+        Assert.DoesNotContain(session.AllRecordsInOrder(), r => r.Message is WidgetCreated);
+        Assert.False(await fixture.WidgetExistsAsync(id, _ct));
+        Assert.Equal(0, await fixture.ReceiptCountAsync(id, _ct));
+    }
+
+    [Fact]
+    public async Task Fan_out_failed_result_in_one_module_undoes_only_that_module()
+    {
+        var widgetId = Guid.CreateVersion7();
+        var eventId = Guid.CreateVersion7();
+
+        var rejected = await Track().PublishMessageAndWaitAsync(new WidgetAssessed(eventId, widgetId, RejectInGadgets: true));
+        var gadgetsReceiptsAfterRejection = await fixture.InspectedReceiptCountAsync(widgetId, _ct);
+        var gadgetsClaimsAfterRejection = await fixture.GadgetsClaimsContainingAsync(eventId, _ct);
+        var widgetsReceiptsAfterRejection = await fixture.WidgetsPingReceiptCountAsync(widgetId, _ct);
+        await Track().PublishMessageAndWaitAsync(new WidgetAssessed(eventId, widgetId));
+
+        Assert.Equal(2, rejected.Executed.MessagesOf<WidgetAssessed>().Count());
+        Assert.Equal(0, gadgetsReceiptsAfterRejection);
+        Assert.Equal(0L, gadgetsClaimsAfterRejection);
+        Assert.Equal(1, widgetsReceiptsAfterRejection);
+        Assert.Equal(1, await fixture.InspectedReceiptCountAsync(widgetId, _ct));
+        Assert.Equal(1L, await fixture.GadgetsClaimsContainingAsync(eventId, _ct));
+        Assert.Equal(1, await fixture.WidgetsPingReceiptCountAsync(widgetId, _ct));
+    }
+
+    [Fact]
     public async Task Consumer_failed_result_releases_its_event_claim_so_a_later_valid_delivery_is_handled()
     {
         var widgetId = Guid.CreateVersion7();

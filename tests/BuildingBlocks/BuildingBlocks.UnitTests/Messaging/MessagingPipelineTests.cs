@@ -224,6 +224,36 @@ public sealed class MessagingPipelineHostTests
     }
 
     [Fact]
+    public async Task Failed_result_no_caller_awaits_is_logged_as_a_warning_without_the_body()
+    {
+        using var host = PipelineHost.Build(new FakeCurrentUser(isAuthenticated: true), _logger);
+        await host.StartAsync(_ct);
+
+        await host.TrackActivity().PublishMessageAndWaitAsync(new InspectWidget("secret-name"));
+
+        var entry = Assert.Single(_logger.Entries, e => e.Message.StartsWith("Failed result for", StringComparison.Ordinal));
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Contains(nameof(InspectWidget), entry.Message, StringComparison.Ordinal);
+        Assert.Contains(InspectWidgetHandler.RejectedCode, entry.Message, StringComparison.Ordinal);
+        Assert.Contains(nameof(ErrorType.Conflict), entry.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret-name", entry.Message, StringComparison.Ordinal);
+        await host.StopAsync(_ct);
+    }
+
+    [Fact]
+    public async Task Failed_result_returned_to_its_caller_is_not_logged_as_unawaited()
+    {
+        using var host = PipelineHost.Build(new FakeCurrentUser(isAuthenticated: true), _logger);
+        await host.StartAsync(_ct);
+
+        var result = await host.Services.GetRequiredService<IMessageBus>().InvokeAsync<Result>(new InspectWidget("gear"), _ct);
+
+        Assert.Equal(InspectWidgetHandler.RejectedCode, result.Error.Code);
+        Assert.DoesNotContain(_logger.Entries, e => e.Message.StartsWith("Failed result for", StringComparison.Ordinal));
+        await host.StopAsync(_ct);
+    }
+
+    [Fact]
     public async Task Handler_stopped_by_the_pipeline_still_logs_handled()
     {
         using var host = PipelineHost.Build(new FakeCurrentUser(isAuthenticated: true, "user"), _logger);

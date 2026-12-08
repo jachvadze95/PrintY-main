@@ -130,3 +130,17 @@ public static class PaintWidgetEndpoint
 {
     public static void Handle(PaintWidget command, HandlerProbe probe) => probe.Record(command);
 }
+
+/// <summary>Always rejected by its handler with a failed Result.</summary>
+public sealed record InspectWidget(string Name);
+
+public static class InspectWidgetHandler
+{
+    public const string RejectedCode = "Widget.InspectionRejected";
+
+    public static Result Handle(InspectWidget command, HandlerProbe probe)
+    {
+        probe.Record(command);
+        return Result.Failure(Error.Conflict(RejectedCode, "The inspection was rejected."));
+    }
+}
