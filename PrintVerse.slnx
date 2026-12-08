@@ -11,7 +11,9 @@
   <Folder Name="/src/Contracts/">
     <Project Path="src/Contracts/Contracts/Contracts.csproj" />
   </Folder>
-  <Folder Name="/tests/" />
+  <Folder Name="/tests/">
+    <Project Path="tests/ServiceDefaults.UnitTests/ServiceDefaults.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/tests/ArchitectureTests/">
     <Project Path="tests/ArchitectureTests/ArchitectureTests.csproj" />
   </Folder>
