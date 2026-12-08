@@ -16,8 +16,9 @@ Every significant technical decision is recorded here. Agents must follow accept
 | [0010](0010-agent-autonomy.md) | Product owner approves every merge | Superseded by 0013 |
 | [0011](0011-modular-monolith.md) | Modular monolith per product, vertical slices | Accepted |
 | [0012](0012-messaging-and-libraries.md) | Wolverine for messaging and handlers, Mapperly for mapping | Accepted |
-| [0013](0013-lead-merges-low-risk-prs.md) | The lead may merge low-risk PRs | Accepted |
+| [0013](0013-lead-merges-low-risk-prs.md) | The lead may merge low-risk PRs | Superseded by 0015 |
 | [0014](0014-file-storage-port.md) | File storage behind a port, local disk first | Proposed |
+| [0015](0015-lead-merges-reviewed-prs.md) | The lead merges reviewed, green PRs | Proposed |
 
 ADRs 0001-0010 record the defaults of the approved plan (2026-12-08). The product owner can still override any of them in issue #1.
 
