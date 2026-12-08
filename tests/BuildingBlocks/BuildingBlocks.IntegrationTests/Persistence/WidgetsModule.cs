@@ -61,6 +61,12 @@ public readonly record struct SprocketId(Guid Value) : IStronglyTypedId<Sprocket
 /// <summary>An entity keyed by a typed ID, with a nullable typed foreign key to another sprocket.</summary>
 public sealed record Sprocket(SprocketId Id, string Name, SprocketId? ParentId = null);
 
+/// <summary>Creates a sprocket and announces it with an event that carries its typed ID.</summary>
+public sealed record CreateSprocket(SprocketId Id, string Name);
+
+/// <summary>A module-internal event with a typed ID property, stored in the inbox through the host's serializer.</summary>
+public sealed record SprocketCreated(SprocketId SprocketId, string Name);
+
 public sealed record Widget(Guid Id, string Name);
 
 /// <summary>One row per execution of the <see cref="WidgetCreated"/> handler, so duplicates would show up.</summary>
@@ -113,6 +119,22 @@ public static class ShipWidgetHandler
         db.Widgets.Add(new Widget(command.WidgetId, "shipped"));
         return new WidgetShipped(Guid.CreateVersion7(), command.WidgetId);
     }
+}
+
+public static class CreateSprocketHandler
+{
+    public static SprocketCreated Handle(CreateSprocket command, WidgetsDbContext db)
+    {
+        db.Sprockets.Add(new Sprocket(command.Id, command.Name));
+        return new SprocketCreated(command.Id, command.Name);
+    }
+}
+
+public static class SprocketCreatedHandler
+{
+    /// <summary>Adds a child of the announced sprocket, so the consumer's use of the typed ID is visible.</summary>
+    public static void Handle(SprocketCreated message, WidgetsDbContext db) =>
+        db.Sprockets.Add(new Sprocket(SprocketId.New(), $"{message.Name} child", message.SprocketId));
 }
 
 public static class WidgetCreatedHandler
