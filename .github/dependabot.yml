@@ -3,6 +3,11 @@ updates:
   - package-ecosystem: nuget
     directory: /
     # Legacy pre-2026 projects are reference-only and deleted in F-14 (#14).
+    # NOTE: this list does NOT stop nuget PRs for them today (see #79). The
+    # nuget updater discovers projects itself on a clone of the repo: it opens
+    # every .sln/.slnx in `directory` (here PrintY.sln, which lists Identity/
+    # and PrintY.*/ projects) and never reads exclude-paths. Kept so the
+    # intent is recorded and takes effect if Dependabot adds nuget support.
     exclude-paths:
       - "Identity/**"
       - "PrintY.*/**"
@@ -12,7 +17,16 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     labels: ["type:chore", "area:backend"]
+    ignore:
+      # We target net10.0 (ADR 0002); Aspire's ServiceDefaults still pins
+      # Microsoft.Extensions.* 10.x. Remove this rule in the net11 migration.
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
     groups:
+      # First matching group wins, so this must stay above nuget-minor-patch.
+      microsoft-extensions:
+        patterns: ["Microsoft.Extensions.*"]
+        update-types: ["minor", "patch"]
       nuget-minor-patch:
         update-types: ["minor", "patch"]
 
