@@ -31,6 +31,57 @@ public sealed class StronglyTypedIdTests
         Assert.Equal(SampleId.From(guid), new SampleId(guid));
     }
 
+    [Fact]
+    public void Parse_reads_a_guid_string()
+    {
+        var guid = Guid.CreateVersion7();
+
+        Assert.Equal(SampleId.From(guid), Parse<SampleId>(guid.ToString()));
+    }
+
+    [Fact]
+    public void Parse_rejects_a_non_guid_string() =>
+        Assert.Throws<FormatException>(() => Parse<SampleId>("nope"));
+
+    [Fact]
+    public void TryParse_reads_a_guid_string()
+    {
+        var guid = Guid.CreateVersion7();
+
+        Assert.True(TryParse<SampleId>(guid.ToString(), out var id));
+        Assert.Equal(SampleId.From(guid), id);
+    }
+
+    [Theory]
+    [InlineData("nope")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void TryParse_fails_for_anything_but_a_guid(string? value)
+    {
+        Assert.False(TryParse<SampleId>(value, out var id));
+        Assert.Equal(default, id);
+    }
+
+    [Fact]
+    public void IsIdType_is_true_for_a_strongly_typed_id() =>
+        Assert.True(StronglyTypedId.IsIdType(typeof(SampleId)));
+
+    [Theory]
+    [InlineData(typeof(Guid))]
+    [InlineData(typeof(string))]
+    [InlineData(typeof(SampleId?))]
+    [InlineData(typeof(IStronglyTypedId<SampleId>))]
+    public void IsIdType_is_false_for_other_types(Type type) =>
+        Assert.False(StronglyTypedId.IsIdType(type));
+
+    private static T Parse<T>(string value)
+        where T : IParsable<T> =>
+        T.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+
+    private static bool TryParse<T>(string? value, out T? result)
+        where T : IParsable<T> =>
+        T.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, out result);
+
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;

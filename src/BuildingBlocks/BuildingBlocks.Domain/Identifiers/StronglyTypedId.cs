@@ -18,4 +18,16 @@ public static class StronglyTypedId
         ArgumentNullException.ThrowIfNull(timeProvider);
         return TId.From(Guid.CreateVersion7(timeProvider.GetUtcNow()));
     }
+
+    /// <summary>
+    /// True when <paramref name="type"/> is a strongly typed ID: a value type implementing
+    /// <see cref="IStronglyTypedId{TSelf}"/> of itself. Used by the JSON and EF Core registrations to find IDs.
+    /// </summary>
+    public static bool IsIdType(Type type)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        return type is { IsValueType: true, IsGenericTypeDefinition: false }
+            && type.GetInterfaces().Any(i =>
+                i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IStronglyTypedId<>) && i.GenericTypeArguments[0] == type);
+    }
 }
