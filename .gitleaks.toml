@@ -1,0 +1,50 @@
+# Gitleaks configuration (docs/standards/security.md). Used by CI (.github/workflows/ci.yml)
+# and by a local `gitleaks git` run or pre-commit hook.
+
+[extend]
+useDefault = true
+
+# The default rules do not detect the secret shapes this codebase has actually leaked
+# (see #2), so these three narrow rules are added on top.
+
+[[rules]]
+id = "connection-string-password"
+description = "Literal password in a database connection string"
+regex = '''(?i)\b(?:password|pwd)\s*=\s*([^;"'\s{}<>$]{4,})'''
+secretGroup = 1
+entropy = 2.0
+keywords = ["password", "pwd"]
+
+[[rules]]
+id = "identityserver-client-secret"
+description = "Literal IdentityServer/Duende client secret"
+regex = '''new\s+Secret\(\s*"([^"]{8,})"'''
+secretGroup = 1
+keywords = ["secret("]
+
+[[rules]]
+id = "jwk-private-key"
+description = "Private key material (d parameter) in a JSON Web Key"
+regex = '''"d"\s*:\s*"([A-Za-z0-9_-]{32,})"'''
+secretGroup = 1
+keywords = ["\"d\""]
+
+# Legacy leaks that are already in history. They are being rotated in #2 (rotate first;
+# rewriting history does not un-leak) and the folders are deleted in F-14.
+# Allowlisted only where commit AND path both match, so any new commit, including one
+# that touches these same files, is still scanned. Do not add entries here without
+# an issue reference.
+[[allowlists]]
+description = "Legacy secrets committed before 2026, rotation tracked in #2"
+condition = "AND"
+commits = [
+  "d9d946efbe53650ad054aabce2a5884681431fa5", # Add project files (Identity.API/appsettings.json)
+  "a0f9106f6fb9c4078b51af5ad5969f07ecb5c3d3", # generated identity UI (Identity/Config.cs, Identity/tempkey.jwk)
+  "4311819ae39845c995b33d491c51f8a7437d2b9b", # fixed models (Identity/appsettings.json)
+]
+paths = [
+  '''^Identity\.API/appsettings\.json$''',
+  '''^Identity/appsettings\.json$''',
+  '''^Identity/Config\.cs$''',
+  '''^Identity/tempkey\.jwk$''',
+]
