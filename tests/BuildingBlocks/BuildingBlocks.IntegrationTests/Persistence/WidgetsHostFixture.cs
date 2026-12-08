@@ -98,6 +98,22 @@ public sealed class WidgetsHostFixture : IAsyncLifetime
     public Task<bool> WidgetExistsAsync(Guid widgetId, CancellationToken ct) =>
         QueryAsync<WidgetsDbContext, bool>(db => db.Widgets.AnyAsync(w => w.Id == widgetId, ct));
 
+    /// <summary>Runs <paramref name="work"/> on a fresh widgets DbContext in its own scope (no shared change tracker).</summary>
+    public Task<T> WithWidgetsDbAsync<T>(Func<WidgetsDbContext, Task<T>> work) => QueryAsync(work);
+
+    /// <summary>PostgreSQL data type of a column in the widgets schema, e.g. <c>uuid</c>.</summary>
+    public async Task<object?> WidgetsColumnTypeAsync(string table, string column, CancellationToken ct)
+    {
+        await using var connection = new NpgsqlConnection(_postgres.GetConnectionString());
+        await connection.OpenAsync(ct);
+        await using var command = new NpgsqlCommand(
+            "select data_type from information_schema.columns where table_schema = 'widgets' and table_name = @table and column_name = @column",
+            connection);
+        command.Parameters.AddWithValue("table", table);
+        command.Parameters.AddWithValue("column", column);
+        return await command.ExecuteScalarAsync(ct);
+    }
+
     private async Task CreateTablesAsync<TDbContext>()
         where TDbContext : DbContext
     {

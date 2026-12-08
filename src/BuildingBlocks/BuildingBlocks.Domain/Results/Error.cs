@@ -37,6 +37,11 @@ public sealed record Error
     public ErrorType Type { get; }
 
     /// <summary>Per-field validation messages; empty unless <see cref="Type"/> is <see cref="ErrorType.Validation"/>.</summary>
+    /// <remarks>
+    /// The message arrays are read-only by convention: the error holds its own copies, but an array cannot be made
+    /// immutable, so never write to one. Equality ignores the order of the fields and compares each field's messages
+    /// in order.
+    /// </remarks>
     public IReadOnlyDictionary<string, string[]> FieldErrors { get; }
 
     public static Error Failure(string code, string message) => new(code, message, ErrorType.Failure, null);

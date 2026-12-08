@@ -72,6 +72,22 @@ public sealed class ErrorTests
     }
 
     [Fact]
+    public void Validation_errors_with_the_same_field_errors_in_a_different_order_are_equal()
+    {
+        var first = Error.Validation(
+            "Printer.Invalid",
+            "Invalid.",
+            new Dictionary<string, string[]> { ["name"] = ["Required."], ["serial"] = ["Too long."] });
+        var second = Error.Validation(
+            "Printer.Invalid",
+            "Invalid.",
+            new Dictionary<string, string[]> { ["serial"] = ["Too long."], ["name"] = ["Required."] });
+
+        Assert.Equal(first, second);
+        Assert.Equal(first.GetHashCode(), second.GetHashCode());
+    }
+
+    [Fact]
     public void Validation_errors_with_different_field_messages_are_not_equal()
     {
         var first = Error.Validation("Printer.Invalid", "Invalid.", new Dictionary<string, string[]> { ["name"] = ["Required."] });

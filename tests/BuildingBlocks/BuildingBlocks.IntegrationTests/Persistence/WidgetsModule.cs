@@ -1,4 +1,6 @@
+using BuildingBlocks.Domain.Identifiers;
 using BuildingBlocks.Domain.Results;
+using BuildingBlocks.Infrastructure.Persistence;
 using BuildingBlocks.IntegrationTests.Gadgets;
 using Microsoft.EntityFrameworkCore;
 using Wolverine;
@@ -15,6 +17,11 @@ public sealed class WidgetsDbContext(DbContextOptions<WidgetsDbContext> options)
     public DbSet<WidgetCreatedReceipt> Receipts => Set<WidgetCreatedReceipt>();
 
     public DbSet<WidgetPingReceipt> PingReceipts => Set<WidgetPingReceipt>();
+
+    public DbSet<Sprocket> Sprockets => Set<Sprocket>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        configurationBuilder.MapStronglyTypedIds(typeof(SprocketId).Assembly);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -34,8 +41,25 @@ public sealed class WidgetsDbContext(DbContextOptions<WidgetsDbContext> options)
             e.ToTable("widget_ping_receipts");
             e.HasKey(r => r.Id);
         });
+        modelBuilder.Entity<Sprocket>(e =>
+        {
+            e.ToTable("sprockets");
+            e.HasKey(s => s.Id);
+            e.HasOne<Sprocket>().WithMany().HasForeignKey(s => s.ParentId);
+        });
     }
 }
+
+/// <summary>A typed ID mapped to <c>uuid</c> by the convention alone, with no per-ID configuration.</summary>
+public readonly record struct SprocketId(Guid Value) : IStronglyTypedId<SprocketId>
+{
+    public static SprocketId From(Guid value) => new(value);
+
+    public static SprocketId New() => StronglyTypedId.New<SprocketId>();
+}
+
+/// <summary>An entity keyed by a typed ID, with a nullable typed foreign key to another sprocket.</summary>
+public sealed record Sprocket(SprocketId Id, string Name, SprocketId? ParentId = null);
 
 public sealed record Widget(Guid Id, string Name);
 

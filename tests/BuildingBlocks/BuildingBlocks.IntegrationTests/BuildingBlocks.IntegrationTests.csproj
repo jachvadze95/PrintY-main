@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <!-- Minimal API test host in memory (no port, no network) for the typed ID binding tests. -->
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <!-- Real PostgreSQL for the outbox and inbox tests (docs/standards/testing.md). -->
     <PackageReference Include="Testcontainers.PostgreSql" />
     <!-- Compiles Wolverine's generated handler code at runtime. -->
