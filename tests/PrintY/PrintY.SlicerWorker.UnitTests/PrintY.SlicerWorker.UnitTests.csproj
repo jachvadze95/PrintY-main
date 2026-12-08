@@ -7,6 +7,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\PrintY\PrintY.SlicerWorker\PrintY.SlicerWorker.csproj" />
+    <!-- InMemoryFileStorage, the IFileStorage fake the slicer tests run on. -->
+    <ProjectReference Include="..\..\BuildingBlocks\BuildingBlocks.Testing\BuildingBlocks.Testing.csproj" />
     <!-- Built next to the tests; the real ProcessRunner starts it as a stand-in for the slicer. -->
     <ProjectReference Include="..\PrintY.SlicerWorker.TestProcess\PrintY.SlicerWorker.TestProcess.csproj" />
   </ItemGroup>
