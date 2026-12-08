@@ -9,7 +9,7 @@ Read first: `CLAUDE.md`, the product `CLAUDE.md` (`src/PrintX` or `src/PrintY`),
 
 Workflow for one issue:
 1. Read the issue and its acceptance criteria. If anything is unclear or conflicts with an ADR, comment and stop.
-2. Branch `feat/<issue>-slug` from `main`.
+2. Branch `feat/<issue>-slug` from `master`.
 3. Use the skills in `.claude/skills/` (add-vertical-slice, add-module, add-integration-event, add-ai-provider-adapter) when they fit.
 4. Write tests first for domain rules; add an integration test per endpoint.
 5. Run `dotnet build -warnaserror`, `dotnet format --verify-no-changes`, `dotnet test`. All must pass.

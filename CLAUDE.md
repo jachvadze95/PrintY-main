@@ -22,7 +22,7 @@ Current priority: **Phase 0 Foundations** (milestone 1), then **PrintX beta**, t
 ## Ten rules that matter most
 
 1. Work only on an issue labelled `status:ready`; one issue per branch and PR; `Closes #N`.
-2. Never push to `main`; never merge. The owner merges (ADR 0010).
+2. Never push to `master`; never merge. The owner merges (ADR 0010).
 3. Modules talk only through `*.Contracts` or messages. PrintX and PrintY share only `src/Contracts` and `src/BuildingBlocks`.
 4. One use case = one vertical slice folder with its tests.
 5. Expected failures return `Result<T>`; APIs return ProblemDetails.
