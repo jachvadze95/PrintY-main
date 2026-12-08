@@ -1,6 +1,6 @@
 # Daily workflow
 
-One cycle per working day, run by the lead after the owner types `/start-day`. It can run unattended; the product owner only needs to answer questions and merge.
+One cycle per working day, run by the lead after the owner types `/start-day`. It can run unattended; the product owner only needs to answer questions and merge what the lead may not.
 
 1. **Morning plan** (lead; `planner` helps with grooming)
    - Read open PRs, CI status, issues in the current milestone, and yesterday's report.
@@ -14,8 +14,9 @@ One cycle per working day, run by the lead after the owner types `/start-day`. I
    - Review against `docs/standards`. Request changes or approve. Developer agents fix until approved.
 4. **Verify** (`qa`)
    - Check acceptance criteria, add or update E2E tests, file bugs as issues.
-5. **Approve** (product owner)
-   - Merge approved green PRs, or comment. Nothing merges without the owner (ADR 0010).
+5. **Merge**
+   - Low-risk PRs that meet ADR 0013: the lead squash-merges and logs it on the PR and the `Daily` issue.
+   - Everything else: the lead asks the product owner, who merges or comments.
 6. **Evening report** (lead)
    - Comment: merged, in review, blocked, next. Update labels and the board. Add notable changes to `CHANGELOG.md` in the next PR (never a direct push to `master`).
 
@@ -56,4 +57,4 @@ Extra rules:
 - CI green; reviewer approved.
 - Tests added per `docs/standards/testing.md`.
 - Docs updated if behaviour, setup or a contract changed.
-- PR merged by the owner and issue closed.
+- PR merged (by the owner, or by the lead under ADR 0013) and issue closed.

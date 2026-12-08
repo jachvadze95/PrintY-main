@@ -2,6 +2,11 @@ version: 2
 updates:
   - package-ecosystem: nuget
     directory: /
+    # Legacy pre-2026 projects are reference-only and deleted in F-14 (#14).
+    exclude-paths:
+      - "Identity/**"
+      - "PrintY.*/**"
+      - "PrintY.sln"
     schedule:
       interval: weekly
     commit-message:
