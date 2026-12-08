@@ -8,7 +8,7 @@ One cycle per working day. It can run unattended; the product owner only needs t
    - Choose today's work (at most one issue per developer agent; no two issues touching the same module at once).
    - Post the plan as a comment on the milestone's tracking issue (or a daily issue `Daily YYYY-MM-DD`), listing questions for the owner.
 2. **Build** (`backend-dev`, `frontend-dev`, `devops`, in parallel)
-   - Branch from `main`, implement the issue following the standards and skills, add tests.
+   - Branch from `master`, implement the issue following the standards and skills, add tests.
    - Run the full local check (build, format, tests). Open a PR that `Closes #N`.
 3. **Review** (`reviewer`; `architect` too when the PR touches contracts, module boundaries or ADRs)
    - Review against `docs/standards`. Request changes or approve. Developer agents fix until approved.

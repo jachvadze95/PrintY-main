@@ -1,0 +1,10 @@
+<Project>
+
+  <!-- Central package versions. ManagePackageVersionsCentrally is enabled in Directory.Build.props for src/ and tests/ only. -->
+  <ItemGroup>
+    <!-- Tests -->
+    <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+</Project>

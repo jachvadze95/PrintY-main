@@ -15,7 +15,7 @@ Every significant technical decision is recorded here. Agents must follow accept
 | [0009](0009-hosting.md) | Single VPS with Docker Compose for beta | Accepted |
 | [0010](0010-agent-autonomy.md) | Product owner approves every merge | Accepted |
 | [0011](0011-modular-monolith.md) | Modular monolith per product, vertical slices | Accepted |
-| [0012](0012-messaging-and-libraries.md) | Wolverine for messaging and handlers, Mapperly for mapping | Proposed |
+| [0012](0012-messaging-and-libraries.md) | Wolverine for messaging and handlers, Mapperly for mapping | Accepted |
 
 ADRs 0001-0010 record the defaults of the approved plan (2026-12-08). The product owner can still override any of them in issue #1.
 
