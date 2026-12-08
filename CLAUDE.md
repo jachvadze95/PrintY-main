@@ -32,13 +32,13 @@ Current priority: **Phase 0 Foundations** (milestone 1), then **PrintX beta**, t
 9. Tests: unit for rules, integration per endpoint on real PostgreSQL (Testcontainers). Never skip or weaken a test.
 10. Unclear requirement or conflict with an ADR: comment on the issue, label `status:needs-decision`, stop.
 
-## Commands (once the skeleton exists, F-05/F-07)
+## Commands
 
 ```bash
-dotnet run --project src/AppHost          # whole system locally (Aspire)
-dotnet build -warnaserror
-dotnet format --verify-no-changes
-dotnet test
+dotnet build PrintVerse.slnx -warnaserror
+dotnet format PrintVerse.slnx --verify-no-changes
+dotnet test --solution PrintVerse.slnx      # Microsoft.Testing.Platform runner (global.json)
+dotnet run --project src/AppHost            # whole system locally (Aspire), arrives in F-07
 ```
 
 ## Tracking

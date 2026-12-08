@@ -1,6 +1,6 @@
 # 0012. Wolverine for messaging and handlers, Mapperly for mapping
 
-- Status: Proposed (needs product owner approval)
+- Status: Accepted. Accepted 2026-12-08 when the owner merged #32.
 - Date: 2026-12-08
 - Issue: #1
 

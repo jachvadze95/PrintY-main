@@ -51,7 +51,7 @@ PrintX and PrintY share one identity provider (Keycloak) and one versioned contr
 | Runtime | .NET 10 LTS, C# 14, ASP.NET Core Minimal APIs |
 | Orchestration (local) | .NET Aspire AppHost + ServiceDefaults |
 | Database | PostgreSQL, EF Core, schema per module |
-| Handlers + messaging | Wolverine, RabbitMQ, transactional outbox (ADR 0012, proposed) |
+| Handlers + messaging | Wolverine, RabbitMQ, transactional outbox (ADR 0012) |
 | Validation / mapping | FluentValidation / Mapperly |
 | Identity | Keycloak, OIDC + PKCE |
 | Files | S3-compatible storage (MinIO locally) |
