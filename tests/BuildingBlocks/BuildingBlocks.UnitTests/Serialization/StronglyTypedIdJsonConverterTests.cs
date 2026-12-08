@@ -61,6 +61,8 @@ public sealed class StronglyTypedIdJsonConverterTests
     [InlineData("""{"nope":"gear"}""")]
     [InlineData("""{"00000000-0000-0000-0000-000000000000":"gear"}""")]
     [InlineData("""{"0193a1b2c3d47e5f8a9b0c1d2e3f4a5b":"gear"}""")]
+    [InlineData("""{"0x93a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b":"gear"}""")]
+    [InlineData("""{"+193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b":"gear"}""")]
     public void Invalid_dictionary_key_is_rejected(string json) =>
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Dictionary<SampleId, string>>(json, _options));
 }

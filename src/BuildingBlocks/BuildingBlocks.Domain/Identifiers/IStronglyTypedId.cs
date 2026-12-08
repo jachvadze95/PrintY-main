@@ -35,16 +35,13 @@ public interface IStronglyTypedId<TSelf> : IParsable<TSelf>
 
     static abstract TSelf From(Guid value);
 
-    /// <summary>Length of a GUID in the <c>"D"</c> format.</summary>
-    private const int GuidLength = 36;
-
     /// <summary>Parses a GUID string in the <c>"D"</c> format that is not <see cref="Guid.Empty"/>.</summary>
     /// <param name="s">The value to parse.</param>
     /// <param name="provider">Ignored: the <c>"D"</c> format is culture-invariant.</param>
     /// <param name="result">The ID, or the default ID when parsing fails.</param>
     /// <returns>
-    /// False for null, the empty GUID, any other GUID format (<c>"N"</c>, braces, padding) or anything that is not a
-    /// GUID.
+    /// False for null, the empty GUID, any other GUID format (<c>"N"</c>, braces, padding, <c>0x</c> or <c>+</c>
+    /// prefixed groups) or anything that is not a GUID.
     /// </returns>
     /// <remarks>
     /// A plain (non-virtual) static member on purpose: Minimal API route and query binding looks for a public,
@@ -57,8 +54,12 @@ public interface IStronglyTypedId<TSelf> : IParsable<TSelf>
         Justification = "Minimal API binding needs exactly this static method on the generic interface.")]
     static new bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out TSelf result)
     {
-        // The length check keeps the rule exact: Guid.TryParseExact trims surrounding white space.
-        if (s is { Length: GuidLength } && Guid.TryParseExact(s, "D", out var value) && value != Guid.Empty)
+        // The shape check keeps the rule exact: Guid.TryParseExact(s, "D") also trims white space and accepts groups
+        // prefixed with 0x or +, which Utf8JsonReader.GetGuid (JSON values) rejects.
+        if (s is not null
+            && StronglyTypedId.HasGuidDFormatShape(s)
+            && Guid.TryParseExact(s, "D", out var value)
+            && value != Guid.Empty)
         {
             result = TSelf.From(value);
             return true;

@@ -16,8 +16,6 @@ namespace BuildingBlocks.Infrastructure.Serialization;
 public sealed class StronglyTypedIdJsonConverter<TId> : JsonConverter<TId>
     where TId : struct, IStronglyTypedId<TId>
 {
-    private const int GuidLength = 36;
-
     public override TId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         // GetGuid accepts only the "D" format, the same as route and query parsing.
@@ -44,7 +42,7 @@ public sealed class StronglyTypedIdJsonConverter<TId> : JsonConverter<TId>
     public override void WriteAsPropertyName(Utf8JsonWriter writer, TId value, JsonSerializerOptions options)
     {
         ArgumentNullException.ThrowIfNull(writer);
-        Span<char> key = stackalloc char[GuidLength];
+        Span<char> key = stackalloc char[StronglyTypedId.GuidDFormatLength];
         value.Value.TryFormat(key, out var written, "D");
         writer.WritePropertyName(key[..written]);
     }

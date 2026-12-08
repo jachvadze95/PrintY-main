@@ -105,6 +105,10 @@ public sealed class TypedIdEndpointTests(TypedIdHostFixture fixture) : IClassFix
     [InlineData("/gizmos?id=0193a1b2c3d47e5f8a9b0c1d2e3f4a5b")]
     [InlineData("/gizmos?id=%7B0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b%7D")]
     [InlineData("/gizmos?id=%200193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b")]
+    [InlineData("/gizmos/0x93a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b")]
+    [InlineData("/gizmos/%2B193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b")]
+    [InlineData("/gizmos?id=0x93a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b")]
+    [InlineData("/gizmos?id=%2B193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b")]
     public async Task Guid_in_another_format_than_D_in_the_route_or_query_gives_400_problem_details(string url)
     {
         using var response = await fixture.Client.GetAsync(new Uri(url, UriKind.Relative), _ct);
@@ -157,6 +161,8 @@ public sealed class TypedIdEndpointTests(TypedIdHostFixture fixture) : IClassFix
     [InlineData("""{"not-a-guid":"gear"}""")]
     [InlineData("""{"00000000-0000-0000-0000-000000000000":"gear"}""")]
     [InlineData("""{"0193a1b2c3d47e5f8a9b0c1d2e3f4a5b":"gear"}""")]
+    [InlineData("""{"0x93a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b":"gear"}""")]
+    [InlineData("""{"+193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b":"gear"}""")]
     public async Task Invalid_typed_id_dictionary_key_gives_400_problem_details(string body)
     {
         using var request = new StringContent(body, System.Text.Encoding.UTF8, "application/json");

@@ -83,6 +83,12 @@ public sealed class StronglyTypedIdTests
     [InlineData("{0x0193a1b2,0xc3d4,0x7e5f,{0x8a,0x9b,0x0c,0x1d,0x2e,0x3f,0x4a,0x5b}}")]
     [InlineData(" 0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b")]
     [InlineData("0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b ")]
+    [InlineData("0x93a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b")]
+    [InlineData("+193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b")]
+    [InlineData("0193a1b2-0xd4-7e5f-8a9b-0c1d2e3f4a5b")]
+    [InlineData("0193a1b2-c3d4-7e5f-+a9b-0c1d2e3f4a5b")]
+    [InlineData("0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5g")]
+    [InlineData("0193a1b2_c3d4-7e5f-8a9b-0c1d2e3f4a5b")]
     public void TryParse_accepts_only_the_D_format(string value)
     {
         Assert.False(TryParse<SampleId>(value, out var id));

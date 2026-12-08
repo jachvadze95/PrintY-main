@@ -56,10 +56,9 @@ public sealed class TypedIdMessagingTests(WidgetsHostFixture fixture) : IClassFi
             .InvokeMessageAndWaitAsync(new CreateSprocket(id, "gear"));
 
         var delivered = Assert.Single(session.Executed.Envelopes(), e => e.Message is SprocketCreated);
-        Assert.Contains(
+        Assert.Equal(
             $$"""{"sprocketId":"{{id.Value}}","name":"gear"}""",
-            await fixture.WidgetsInboxBodyAsync(delivered.Id, _ct),
-            StringComparison.Ordinal);
+            await fixture.WidgetsInboxMessageJsonAsync(delivered.Id, _ct));
         var children = await fixture.WithWidgetsDbAsync(db =>
             db.Sprockets.AsNoTracking().Where(s => s.ParentId == id).ToListAsync(_ct));
         Assert.Equal("gear child", Assert.Single(children).Name);
