@@ -9,7 +9,7 @@ Current priority: **Phase 0 Foundations** (milestone 1), then **PrintX beta**, t
 
 ## Starting the day
 
-The owner starts Claude Code in this repo and types `/start-day`. The session becomes the **lead** (`.claude/agents/lead.md`) and runs the team; `/end-day` closes it.
+The owner starts Claude Code in this repo and types `/start-day`. The session becomes the **lead** (`.claude/lead.md`) and runs the team; `/end-day` closes it.
 
 ## Read before working
 
@@ -21,6 +21,7 @@ The owner starts Claude Code in this repo and types `/start-day`. The session be
 | Coding, API, frontend, testing, git, security rules | `docs/standards/` |
 | Terms | `docs/glossary.md` |
 | Your role, the daily cycle, handoffs | `docs/agents/team.md`, `docs/agents/workflow.md`, `docs/agents/handoffs.md` |
+| Owner's daily how-to | `docs/agents/owner-guide.md` |
 | Product details | `src/PrintX/CLAUDE.md`, `src/PrintY/CLAUDE.md` |
 
 ## Ten rules that matter most
