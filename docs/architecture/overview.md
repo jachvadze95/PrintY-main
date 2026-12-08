@@ -85,7 +85,8 @@ PrintX and PrintY share one identity provider (Keycloak) and one versioned contr
 │  │  ├─ PrintY.Agent/
 │  │  └─ PrintY.Admin/         Vue SPA
 │  ├─ Frontend.Shared/         UI kit, generated API clients
-│  └─ AppHost/                 Aspire
+│  ├─ AppHost/                 Aspire (local orchestration)
+│  └─ ServiceDefaults/         OpenTelemetry, health checks, resilience, service discovery
 ├─ tests/                      mirrors src
 └─ deploy/                     compose, keycloak realm, infra
 ```

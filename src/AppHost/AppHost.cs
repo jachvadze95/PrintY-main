@@ -17,7 +17,8 @@ builder.AddRabbitMQ("rabbitmq")
 
 // ADR 0004: single identity provider. Starts empty; the `printverse` realm import is #8.
 // Fixed host port so the token issuer URL stays stable across restarts.
-builder.AddKeycloak("keycloak", port: 8080)
+// 18080, not 8080: 8080 is the default port of many local tools and services and often taken.
+builder.AddKeycloak("keycloak", port: 18080)
     .WithDataVolume();
 
 // Object storage (MinIO) is not added yet: the MinIO OSS images are no longer published.
