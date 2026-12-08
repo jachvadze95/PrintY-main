@@ -1,0 +1,4 @@
+P:System.Diagnostics.ProcessStartInfo.Arguments;Use ProcessStartInfo.ArgumentList, never one argument string (docs/standards/security.md)
+M:System.Diagnostics.ProcessStartInfo.#ctor(System.String,System.String);Use ProcessStartInfo(string) and ArgumentList (docs/standards/security.md)
+M:System.Diagnostics.Process.Start(System.String,System.String);Use a ProcessStartInfo with ArgumentList (docs/standards/security.md)
+M:System.Diagnostics.Process.Start(System.String,System.String,System.Security.SecureString,System.String);Use a ProcessStartInfo with ArgumentList (docs/standards/security.md)

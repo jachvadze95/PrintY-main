@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <!-- FakeTimeProvider drives the runner's timeout deterministically (docs/standards/testing.md). -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\PrintY\PrintY.SlicerWorker\PrintY.SlicerWorker.csproj" />
+    <!-- Built next to the tests; the real ProcessRunner starts it as a stand-in for the slicer. -->
+    <ProjectReference Include="..\PrintY.SlicerWorker.TestProcess\PrintY.SlicerWorker.TestProcess.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -21,4 +21,14 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
 
+  <!--
+    Banned APIs (RS0030, an error under -warnaserror), build/BannedSymbols.txt. Bans building a process command line
+    from one string, so external tools are only started with ProcessStartInfo.ArgumentList (docs/standards/security.md).
+    A project adds its own BannedSymbols.<Name>.txt for stricter rules.
+  -->
+  <ItemGroup Condition="'$(IsPrintVerseProject)' == 'true'">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)build/BannedSymbols.txt" Link="BannedSymbols.txt" Visible="false" />
+  </ItemGroup>
+
 </Project>
