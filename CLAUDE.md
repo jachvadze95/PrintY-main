@@ -27,7 +27,7 @@ The owner starts Claude Code in this repo and types `/start-day`. The session be
 ## Ten rules that matter most
 
 1. Work only on an issue labelled `status:ready`; one issue per branch and PR; `Closes #N`.
-2. Never push to `master`. Only the lead merges, and only low-risk PRs under ADR 0013; everything else the owner merges.
+2. Never push to `master`. Only the lead merges reviewed, green PRs under ADR 0015; security, contract and new architecture changes the owner merges.
 3. Modules talk only through `*.Contracts` or messages. PrintX and PrintY share only `src/Contracts` and `src/BuildingBlocks`.
 4. One use case = one vertical slice folder with its tests.
 5. Expected failures return `Result<T>`; APIs return ProblemDetails.

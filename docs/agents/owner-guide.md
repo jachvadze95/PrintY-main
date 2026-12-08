@@ -15,7 +15,7 @@ How Dachi works with the agent team. You only talk to the lead.
 3. **During the day:**
    - Answer decisions in the Claude Code chat (or on the issue it points to).
    - Merge PRs the lead says need you: open the PR, check it, click **Merge pull request**. A review comment alone does not merge.
-   - Simple, reviewed, green PRs the lead merges itself under ADR 0013 and logs on the daily issue. Revert any you disagree with, or say "stop merging" to take the permission back.
+   - Reviewed, green PRs the lead merges itself under ADR 0015 and logs on the daily issue. Revert any you disagree with, or say "stop merging" to take the permission back.
    - Want a change? Comment on the PR or tell the lead; it sends the work back.
    - New idea or bug? Tell the lead; it creates the issue, sizes it and schedules it.
    - You can leave: the lead keeps checking on its own and picks up the next task when things stall.
@@ -23,7 +23,7 @@ How Dachi works with the agent team. You only talk to the lead.
 
 ## What the lead will never do without you
 
-Merge anything outside ADR 0013 (security, contracts, ADRs, standards, agent setup, CI and deploy, new packages, M-size or larger), push to `master`, change ADRs/standards/contracts, change repo settings or secrets, or anything irreversible.
+Merge anything outside ADR 0015 (security, contracts and integration, new architecture decisions, production deploy and repo settings), push to `master`, change ADRs/standards/contracts, change repo settings or secrets, or anything irreversible.
 
 ## When something feels off
 
