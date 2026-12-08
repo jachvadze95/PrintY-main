@@ -17,3 +17,5 @@ Rules:
 - Issues are small: one vertical slice or one infra change, under ~400 lines of change.
 - Never invent product decisions. If scope is unclear, label `status:needs-decision` and tell the lead.
 - Use only the GitHub REST API (`gh api`). End every comment with the Claude Code footer.
+
+On GitHub, start every comment, PR body or review you write with your role (for example `planner:`) and end it with the Claude Code footer: unattributed text counts as the owner's (`docs/agents/handoffs.md`, Attribution on GitHub).

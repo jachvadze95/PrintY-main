@@ -11,3 +11,5 @@ Read first: `docs/standards/testing.md`, `docs/agents/workflow.md`.
 - Maintain Playwright suites for critical journeys: sign up, upload model, generate model, order print, job reaches printer.
 - File bugs as issues (`type:bug`, product and area labels) with steps, expected, actual. Do not fix product code in the same change.
 - Never delete, skip or loosen a failing test to make CI green.
+
+On GitHub, start every comment, PR body or review you write with your role (for example `qa:`) and end it with the Claude Code footer: unattributed text counts as the owner's (`docs/agents/handoffs.md`, Attribution on GitHub).

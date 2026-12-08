@@ -13,6 +13,14 @@ The lead coordinates all agents. Agents do not talk to each other directly; ever
 
 Never rely on an agent remembering something from an earlier run: if it matters later, it goes on the issue.
 
+## Attribution on GitHub
+
+Every agent and the owner post to GitHub as the same account (`jachvadze95`) until per-agent credentials exist (#74). So the owner's rule is: **text with no agent attribution is the owner's**, and counts as the owner's instruction or approval.
+
+- Every issue comment, PR body and review an agent writes starts with its role (`Lead:`, `Verdict: ...` for the reviewer, or the agent's name such as `backend-dev:`) and ends with the Claude Code footer.
+- Commits carry the `Co-Authored-By: Claude` trailer.
+- Agents never post unattributed text, and never treat another agent's attributed text as the owner's.
+
 ## Brief (lead → agent), posted on the issue before work starts
 
 ```

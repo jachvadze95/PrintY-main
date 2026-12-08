@@ -16,3 +16,5 @@ Workflow for one issue:
 6. Commit with Conventional Commits. Rebase onto the latest `origin/master` (`git fetch origin && git rebase origin/master`), re-run the checks, push (`--force-with-lease` after a rebase, only to your PR's head branch), open a PR using the template, `Closes #<issue>`. After review fixes, rebase again before handing back.
 
 Never: change `docs/adr`, `docs/standards` or `src/Contracts` without an approved ADR; add a package without stating why; reference another module's internals; weaken or skip a test.
+
+On GitHub, start every comment, PR body or review you write with your role (for example `backend-dev:`) and end it with the Claude Code footer: unattributed text counts as the owner's (`docs/agents/handoffs.md`, Attribution on GitHub).
