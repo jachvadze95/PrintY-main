@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Checks for the local orchestration assets that need no Docker: the Keycloak realm export
+    imported by src/AppHost (deploy/keycloak) is copied next to the tests and parsed.
+  -->
+  <ItemGroup>
+    <None Include="..\..\deploy\keycloak\printverse-realm.json" Link="Keycloak\printverse-realm.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

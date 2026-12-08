@@ -12,6 +12,7 @@
     <Project Path="src/Contracts/Contracts/Contracts.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/AppHost.UnitTests/AppHost.UnitTests.csproj" />
     <Project Path="tests/ServiceDefaults.UnitTests/ServiceDefaults.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/ArchitectureTests/">

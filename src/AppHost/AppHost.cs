@@ -15,11 +15,22 @@ builder.AddRabbitMQ("rabbitmq")
     .WithManagementPlugin()
     .WithDataVolume();
 
-// ADR 0004: single identity provider. Starts empty; the `printverse` realm import is #8.
+// ADR 0004: single identity provider, realm `printverse` imported from deploy/keycloak on start.
+// Keycloak skips the import when the realm already exists in the data volume (see README).
+// The printy-agent client secret is never committed: the export holds a placeholder that Keycloak
+// resolves from PRINTY_AGENT_CLIENT_SECRET, a generated Aspire parameter stored outside the repo.
+var printyAgentClientSecret = builder.AddParameter(
+    "printy-agent-client-secret",
+    new GenerateParameterDefault { MinLength = 32, Special = false },
+    secret: true,
+    persist: true);
+
 // Fixed host port so the token issuer URL stays stable across restarts.
 // 18080, not 8080: 8080 is the default port of many local tools and services and often taken.
 builder.AddKeycloak("keycloak", port: 18080)
-    .WithDataVolume();
+    .WithDataVolume()
+    .WithRealmImport("../../deploy/keycloak")
+    .WithEnvironment("PRINTY_AGENT_CLIENT_SECRET", printyAgentClientSecret);
 
 // Object storage (MinIO) is not added yet: the MinIO OSS images are no longer published.
 // The replacement S3-compatible store is pending an owner decision on #7.
