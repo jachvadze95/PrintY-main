@@ -81,7 +81,9 @@ public sealed class OutboxInboxTests(WidgetsHostFixture fixture) : IClassFixture
         var delivered = Assert.Single(first.Executed.Envelopes(), e => e.Message is WidgetShipped);
         var redelivery = new Envelope(delivered.Message!)
         {
-            Id = delivered.Id, Destination = delivered.Destination, DeduplicationId = delivered.DeduplicationId,
+            Id = delivered.Id,
+            Destination = delivered.Destination,
+            DeduplicationId = delivered.DeduplicationId,
         };
 
         var second = await RedeliverAsync(redelivery);
@@ -98,7 +100,9 @@ public sealed class OutboxInboxTests(WidgetsHostFixture fixture) : IClassFixture
         var delivered = Assert.Single(first.Executed.Envelopes(), e => e.Message is WidgetShipped);
         var republished = new Envelope(delivered.Message!)
         {
-            Id = Guid.CreateVersion7(), Destination = delivered.Destination, DeduplicationId = delivered.DeduplicationId,
+            Id = Guid.CreateVersion7(),
+            Destination = delivered.Destination,
+            DeduplicationId = delivered.DeduplicationId,
         };
 
         var second = await RedeliverAsync(republished);
