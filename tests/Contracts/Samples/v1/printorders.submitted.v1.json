@@ -1,0 +1,24 @@
+{
+  "eventId": "019afe00-0000-7000-8000-000000000001",
+  "occurredAt": "2026-12-08T12:00:00+00:00",
+  "orderRef": "019afe00-0000-7000-8000-00000000a001",
+  "customerSubject": "5f0c2a8e-3b1d-4c6f-9e2a-7d8b1c0e4f3a",
+  "poolRef": "019afe00-0000-7000-8000-00000000d001",
+  "quoteRef": "019afe00-0000-7000-8000-00000000e001",
+  "submittedAt": "2026-12-08T12:00:00+00:00",
+  "items": [
+    {
+      "itemRef": "019afe00-0000-7000-8000-00000000b001",
+      "modelFile": {
+        "downloadUrl": "https://printx.example/api/internal/v1/print-files/019afe00-0000-7000-8000-00000000b001",
+        "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+        "sizeBytes": 1048576,
+        "format": "stl",
+        "fileName": "benchy.stl"
+      },
+      "materialCode": "PLA",
+      "colorCode": "black",
+      "quantity": 2
+    }
+  ]
+}

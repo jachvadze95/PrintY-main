@@ -57,7 +57,7 @@ PrintX and PrintY share one identity provider (Keycloak) and one versioned contr
 | Files | `IFileStorage` port; local disk adapter now, other providers later (ADR 0014) |
 | Real-time | SignalR |
 | Frontend | Nuxt (PrintX), Vue 3 + Vite (PrintY admin), TypeScript strict, Pinia, TresJS |
-| Tests | xUnit v3, Testcontainers, Verify, NetArchTest, Vitest, Playwright |
+| Tests | xUnit v3, Testcontainers, NetArchTest, Vitest, Playwright; committed JSON snapshots for contracts (ADR 0016) |
 | CI/CD | GitHub Actions, GHCR images |
 | Observability | OpenTelemetry, Serilog |
 

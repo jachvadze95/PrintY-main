@@ -1,0 +1,14 @@
+{
+  "eventId": "019afe00-0000-7000-8000-000000000005",
+  "occurredAt": "2026-12-08T12:00:00+00:00",
+  "orderRef": "019afe00-0000-7000-8000-00000000a001",
+  "completedAt": "2026-12-09T12:00:00+00:00",
+  "outcome": "PartiallyFailed",
+  "items": [
+    {
+      "itemRef": "019afe00-0000-7000-8000-00000000b001",
+      "quantityPrinted": 1,
+      "quantityFailed": 1
+    }
+  ]
+}

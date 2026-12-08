@@ -19,6 +19,7 @@ Every significant technical decision is recorded here. Agents must follow accept
 | [0013](0013-lead-merges-low-risk-prs.md) | The lead may merge low-risk PRs | Superseded by 0015 |
 | [0014](0014-file-storage-port.md) | File storage behind a port, local disk first | Proposed |
 | [0015](0015-lead-merges-reviewed-prs.md) | The lead merges reviewed, green PRs | Proposed |
+| [0016](0016-print-order-contract-v1.md) | Print-order contract v1 between PrintX and PrintY | Accepted |
 
 ADRs 0001-0010 record the defaults of the approved plan (2026-12-08). The product owner can still override any of them in issue #1.
 

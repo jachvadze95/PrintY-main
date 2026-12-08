@@ -1,0 +1,7 @@
+{
+  "eventId": "019afe00-0000-7000-8000-000000000003",
+  "occurredAt": "2026-12-08T12:00:00+00:00",
+  "orderRef": "019afe00-0000-7000-8000-00000000a001",
+  "reasonCode": "FileHashMismatch",
+  "message": "The model file could not be verified."
+}

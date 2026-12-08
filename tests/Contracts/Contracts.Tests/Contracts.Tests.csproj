@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Contracts\Contracts\Contracts.csproj" />
+    <!-- IntegrationJson: the shared wire options both products use. -->
+    <ProjectReference Include="..\..\..\src\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Wire snapshots: the current JSON of each canonical event. Updated only by additive changes. -->
+    <None Include="Snapshots\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Frozen samples (ADR 0016). Consumer test projects in PrintX and PrintY link the same files. -->
+    <None Include="..\Samples\**\*.json" LinkBase="Samples" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
