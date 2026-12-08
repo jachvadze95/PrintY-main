@@ -9,7 +9,7 @@ Only when an accepted ADR or the architecture overview lists the module.
 1. Create projects under `src/<Product>/Modules/<Module>/`:
    `<Module>.Domain`, `<Module>.Application`, `<Module>.Infrastructure`, `<Module>.Endpoints`, `<Module>.Contracts`.
 2. References: Application → Domain, Contracts; Infrastructure → Application; Endpoints → Application. Domain → `BuildingBlocks.Domain` only.
-3. Infrastructure: `<Module>DbContext` with `HasDefaultSchema("<module_snake>")`, outbox tables, `Add<Module>Infrastructure(IServiceCollection, IConfiguration)`.
+3. Infrastructure: `<Module>DbContext` with `HasDefaultSchema("<module_snake>")`, registered in the host after `opts.AddMessagingHost(connectionString)` with `opts.AddModuleDbContext<<Module>DbContext>(connectionString, "<module_snake>", <Module>.Application assembly)`. That gives the module its own outbox and inbox tables and an event-id deduplication table in its schema; Wolverine creates them and module migrations do not contain them. See the remarks on `AddModuleDbContext` for where inbox rows live and the dedup windows. Also `Add<Module>Infrastructure(IServiceCollection, IConfiguration)`.
 4. Endpoints: `Map<Module>Endpoints(IEndpointRouteBuilder)` creating `/api/v1/<resource>` groups.
 5. A single `<Module>Module : IModule` class registers everything; add it to the host's module list in `<Product>.Api/Program.cs`.
 6. Tests: `<Module>.UnitTests`, `<Module>.IntegrationTests`; add the module to the product's architecture test suite.

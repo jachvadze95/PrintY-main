@@ -1,0 +1,174 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Wolverine;
+using Wolverine.EntityFrameworkCore;
+using Wolverine.Persistence.Durability;
+using Wolverine.Postgresql;
+using Wolverine.Runtime.Handlers;
+
+namespace BuildingBlocks.Infrastructure.Persistence;
+
+public static partial class ModulePersistenceExtensions
+{
+    /// <summary>Schema of the host's main Wolverine message store (node and agent records, messages sent outside a module).</summary>
+    public const string HostSchema = "wolverine";
+
+    /// <summary>Name of the EF Core migrations history table, created in each module's schema.</summary>
+    public const string MigrationsHistoryTable = "__ef_migrations_history";
+
+    /// <summary>Name of the message property a consumer deduplicates on (docs/architecture/print-order-flow.md).</summary>
+    public const string EventIdProperty = "EventId";
+
+    /// <summary>How long a handled message id stays in the inbox to discard a redelivery of the same envelope.</summary>
+    public static readonly TimeSpan InboxRetention = TimeSpan.FromDays(1);
+
+    /// <summary>How long a consumer remembers an <see cref="EventIdProperty"/> it has handled.</summary>
+    public static readonly TimeSpan EventDeduplicationWindow = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// Configures the host's durable messaging once, before any <see cref="AddModuleDbContext{TDbContext}"/> call:
+    /// the main message store in <see cref="HostSchema"/>, EF Core transactional middleware on every handler that
+    /// uses a DbContext, durable local queues, listeners and senders, the deduplication windows, and the
+    /// <see cref="EventIdProperty"/> of every outgoing message as its deduplication id.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Handlers run with <see cref="MultipleHandlerBehavior.Separated"/>: an event consumed by several modules (fan-out)
+    /// gets one handler chain and local queue per consuming handler, so each module handles it in its own transaction
+    /// on its own DbContext and claims the event id in its own schema. With Wolverine's default (one combined chain)
+    /// the host would not start, or one module's transaction and store would run every module's handler without
+    /// deduplication.
+    /// </para>
+    /// <para>
+    /// Handled envelope ids are kept for <see cref="InboxRetention"/> and handled event ids for
+    /// <see cref="EventDeduplicationWindow"/>. A duplicate arriving later than that is handled again, so handlers must
+    /// still be idempotent (docs/standards/coding.md, rule 7).
+    /// </para>
+    /// </remarks>
+    public static WolverineOptions AddMessagingHost(this WolverineOptions options, string connectionString)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+
+        if (options.Services.Any(d => d.ServiceType == typeof(ModulePersistenceRegistry)))
+        {
+            throw new InvalidOperationException($"{nameof(AddMessagingHost)} is already called for this host.");
+        }
+
+        options.Services.AddSingleton(new ModulePersistenceRegistry());
+        options.MultipleHandlerBehavior = MultipleHandlerBehavior.Separated;
+        options.PersistMessagesWithPostgresql(connectionString, HostSchema);
+        options.UseEntityFrameworkCoreTransactions();
+        options.Policies.AutoApplyTransactions();
+        options.Policies.UseDurableLocalQueues();
+        options.Policies.UseDurableInboxOnAllListeners();
+        options.Policies.UseDurableOutboxOnAllSendingEndpoints();
+        options.Durability.KeepAfterMessageHandling = InboxRetention;
+        options.Durability.MessageDeduplicationMode = MessageDeduplicationMode.CompareByHash;
+        options.Durability.DeduplicationWindow = EventDeduplicationWindow;
+        options.MessageDeduplication.ByMemberNamed(EventIdProperty);
+
+        return options;
+    }
+
+    /// <summary>
+    /// Registers a module's <typeparamref name="TDbContext"/> on PostgreSQL with a Wolverine message store (outbox
+    /// and inbox) in the module's own <paramref name="schema"/> (ADR 0003, ADR 0012). Requires
+    /// <see cref="AddMessagingHost"/> first.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Outbox: every handler in <paramref name="moduleAssembly"/> runs in one transaction on
+    /// <typeparamref name="TDbContext"/>. Its changes and the messages it sends or publishes are written together in
+    /// the module schema, and the messages are sent only after the commit. If the handler throws, nothing is written
+    /// and nothing is sent.
+    /// </para>
+    /// <para>
+    /// A handler that returns a failed <c>Result</c> does not throw, so it still commits its DbContext changes and
+    /// sends the messages it published or cascaded (until #64). Do not rely on a failed <c>Result</c> to undo
+    /// anything: return the failure before changing state or publishing.
+    /// </para>
+    /// <para>
+    /// Inbox: a message published to a durable local queue from a module handler's transaction is stored as an
+    /// incoming envelope in that publishing module's schema, also when the consumer is another module; published
+    /// outside a transaction, it is stored in the consuming module's schema. A redelivery of the same envelope id
+    /// within <see cref="InboxRetention"/> is discarded where that row lives. For another module's consumer, marking
+    /// the row handled is not atomic with the consumer's changes, so the inbox alone does not stop a duplicate there.
+    /// </para>
+    /// <para>
+    /// Consumer deduplication: for every handler in <paramref name="moduleAssembly"/> whose message has an
+    /// <see cref="EventIdProperty"/> property, the event id (sent as the envelope's deduplication id) is claimed in
+    /// this module's own store (<c>wolverine_deduplication_hashed</c> in <paramref name="schema"/>) in the handler's
+    /// transaction, so the claim commits or rolls back with the handler's changes. A second delivery of the same event
+    /// id within <see cref="EventDeduplicationWindow"/> is discarded, whatever its envelope id. Cross-module messages
+    /// must therefore carry an <see cref="EventIdProperty"/>. Beyond the window, handlers must still be idempotent
+    /// (docs/standards/coding.md, rule 7). Publish or send such a message; do not run it inline with
+    /// <c>InvokeAsync</c>, which sets no deduplication id and throws. A delivered message without a deduplication id
+    /// is moved to the error queue (dead-lettered) and its handler does not run.
+    /// </para>
+    /// <para>
+    /// The DbContext must set <c>HasDefaultSchema(schema)</c> itself. Wolverine creates its own tables at startup;
+    /// the module's EF Core migrations do not contain them.
+    /// </para>
+    /// </remarks>
+    public static WolverineOptions AddModuleDbContext<TDbContext>(
+        this WolverineOptions options,
+        string connectionString,
+        string schema,
+        Assembly moduleAssembly)
+        where TDbContext : DbContext
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        ArgumentNullException.ThrowIfNull(schema);
+        ArgumentNullException.ThrowIfNull(moduleAssembly);
+
+        if (!SchemaName().IsMatch(schema) || schema is HostSchema or "public")
+        {
+            throw new ArgumentException(
+                $"Schema '{schema}' must be a lower-case identifier (a-z, 0-9, _) and not '{HostSchema}' or 'public'.",
+                nameof(schema));
+        }
+
+        var registry = options.Services.FirstOrDefault(d => d.ServiceType == typeof(ModulePersistenceRegistry))
+            ?.ImplementationInstance as ModulePersistenceRegistry
+            ?? throw new InvalidOperationException(
+                $"Call {nameof(AddMessagingHost)} before {nameof(AddModuleDbContext)}.");
+
+        if (registry.Schemas.Contains(schema) || registry.DbContexts.Contains(typeof(TDbContext)))
+        {
+            throw new InvalidOperationException(
+                $"Module persistence for schema '{schema}' or DbContext {typeof(TDbContext).Name} is already registered.");
+        }
+
+        registry.Schemas.Add(schema);
+        registry.DbContexts.Add(typeof(TDbContext));
+
+        options.Services.AddDbContext<TDbContext>(
+            db => db.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(MigrationsHistoryTable, schema)),
+            optionsLifetime: ServiceLifetime.Singleton);
+        options.PersistMessagesWithPostgresql(connectionString, schema, MessageStoreRole.Ancillary).Enroll<TDbContext>();
+        options.Policies.UseAncillaryStorageFromAssembly(typeof(TDbContext), moduleAssembly);
+        options.Policies.RequireDeduplicationId(chain => IsEventConsumerIn(chain, moduleAssembly));
+
+        return options;
+    }
+
+    private static bool IsEventConsumerIn(HandlerChain chain, Assembly moduleAssembly) =>
+        chain.MessageType.GetProperty(EventIdProperty) is not null
+        && chain.Handlers.Count > 0
+        && chain.Handlers.All(h => h.HandlerType.Assembly == moduleAssembly);
+
+    [GeneratedRegex("^[a-z][a-z0-9_]{0,62}$", RegexOptions.CultureInvariant)]
+    private static partial Regex SchemaName();
+
+    /// <summary>Marks that <see cref="AddMessagingHost"/> ran, and the modules registered since.</summary>
+    private sealed class ModulePersistenceRegistry
+    {
+        public HashSet<string> Schemas { get; } = new(StringComparer.Ordinal);
+
+        public HashSet<Type> DbContexts { get; } = [];
+    }
+}
