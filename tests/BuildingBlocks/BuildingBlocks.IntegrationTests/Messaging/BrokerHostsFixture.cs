@@ -35,6 +35,10 @@ public sealed class BrokerHostsFixture : IAsyncLifetime
     /// <summary>The broker's AMQP URI, for tests that read the broker directly.</summary>
     public string BrokerConnectionString => _rabbitMq.GetConnectionString();
 
+    /// <summary>The connection string of a host's database, <c>printx</c> or <c>printy</c>, for tests that read it directly.</summary>
+    public string DatabaseConnectionString(string database) =>
+        new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString()) { Database = database }.ConnectionString;
+
     public static IWolverineRuntime Runtime(IHost host) => host.Services.GetRequiredService<IWolverineRuntime>();
 
     public async ValueTask InitializeAsync()
@@ -65,7 +69,7 @@ public sealed class BrokerHostsFixture : IAsyncLifetime
             await command.ExecuteNonQueryAsync();
         }
 
-        var connectionString = new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString()) { Database = database }.ConnectionString;
+        var connectionString = DatabaseConnectionString(database);
         var builder = Host.CreateApplicationBuilder();
         builder.Logging.ClearProviders();
         builder.UseWolverine(opts =>

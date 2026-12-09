@@ -72,6 +72,8 @@ public sealed class IntegrationEventBrokerTests(BrokerHostsFixture fixture) : IC
     [Theory]
     [InlineData("printx.print-orders", "printorders.accepted.v1")]
     [InlineData("printx.print-orders", "printorders.job-status-changed.v1")]
+    [InlineData("printx.print-orders", "printorders.rejected.v1")]
+    [InlineData("printx.print-orders", "printorders.completed.v1")]
     [InlineData("printy.print-orders", "printorders.submitted.v1")]
     [InlineData("printy.print-orders", "printorders.cancel-requested.v1")]
     public async Task An_event_the_exchange_owner_does_not_produce_is_bound_to_no_queue(string exchange, string messageType)

@@ -26,3 +26,9 @@ public static class WidgetsPrintOrderSubmittedHandler
 {
     public static void Handle(PrintOrderSubmitted message) => ContractEventLog.Received.Enqueue(("widgets", message));
 }
+
+public static class WidgetsPrintOrderRejectedHandler
+{
+    /// <summary>The widgets side of a rejection, which succeeds while the gadgets handler fails (#182).</summary>
+    public static void Handle(PrintOrderRejected message) => ContractEventLog.Received.Enqueue(("widgets", message));
+}
