@@ -19,18 +19,18 @@ public sealed class HttpContextCurrentUserTests
         Assert.True(currentUser.IsAuthenticated);
         Assert.Equal("abc", currentUser.Subject);
         Assert.True(currentUser.IsInRole(RealmRoles.Creator));
-        Assert.False(currentUser.IsInRole(RealmRoles.Admin));
+        Assert.False(currentUser.IsInRole(RealmRoles.PrintXAdmin));
     }
 
     [Fact]
     public void UnauthenticatedUser_HasNoSubjectAndNoRoles()
     {
         var currentUser = CurrentUser(new ClaimsIdentity(
-            [new Claim(KeycloakClaimTypes.Subject, "abc"), new Claim(ClaimTypes.Role, RealmRoles.Admin)]));
+            [new Claim(KeycloakClaimTypes.Subject, "abc"), new Claim(ClaimTypes.Role, RealmRoles.PrintXAdmin)]));
 
         Assert.False(currentUser.IsAuthenticated);
         Assert.Null(currentUser.Subject);
-        Assert.False(currentUser.IsInRole(RealmRoles.Admin));
+        Assert.False(currentUser.IsInRole(RealmRoles.PrintXAdmin));
     }
 
     [Fact]

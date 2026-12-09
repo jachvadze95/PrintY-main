@@ -27,4 +27,4 @@ Model creation, library, marketplace and print ordering site. Built first (Phase
 
 ## Roles
 
-`user` (library, generate, buy, order), `creator` (sell), `admin` (moderation, reports).
+`user` (library, generate, buy, order), `creator` (sell), `printx-admin` (moderation, reports).

@@ -12,8 +12,16 @@ public static class RealmRoles
     /// <summary>PrintX user who publishes and sells models.</summary>
     public const string Creator = "creator";
 
-    /// <summary>Administrator of PrintX or PrintY.</summary>
-    public const string Admin = "admin";
+    /// <summary>
+    /// Administrator of PrintX. Grants nothing in PrintY: a PrintY admin endpoint requires <see cref="PrintYAdmin"/>.
+    /// </summary>
+    public const string PrintXAdmin = "printx-admin";
+
+    /// <summary>
+    /// Administrator of PrintY. Grants nothing in PrintX. This is the realm role, not the Keycloak client
+    /// <c>printy-admin</c> (the PrintY admin SPA), which only shares its name.
+    /// </summary>
+    public const string PrintYAdmin = "printy-admin";
 
     /// <summary>PrintY operator of printers and print jobs.</summary>
     public const string Operator = "operator";

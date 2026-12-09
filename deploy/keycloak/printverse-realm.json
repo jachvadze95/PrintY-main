@@ -42,8 +42,12 @@
         "description": "PrintX user who sells models."
       },
       {
-        "name": "admin",
-        "description": "Administrator of PrintX and PrintY."
+        "name": "printx-admin",
+        "description": "Administrator of PrintX. Grants nothing in PrintY."
+      },
+      {
+        "name": "printy-admin",
+        "description": "Administrator of PrintY. Grants nothing in PrintX. This realm role is not the client printy-admin (the PrintY admin SPA), which only shares its name."
       },
       {
         "name": "operator",
@@ -75,11 +79,11 @@
   "scopeMappings": [
     {
       "client": "printx-web",
-      "roles": ["user", "creator", "admin"]
+      "roles": ["user", "creator", "printx-admin"]
     },
     {
       "client": "printy-admin",
-      "roles": ["operator", "admin"]
+      "roles": ["operator", "printy-admin"]
     }
   ],
   "clients": [

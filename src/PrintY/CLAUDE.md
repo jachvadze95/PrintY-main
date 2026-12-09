@@ -27,4 +27,4 @@
 
 ## Roles
 
-`operator` (run jobs, manage spools on their sites), `admin` (all). Edge agents authenticate with `printy-agent` client credentials.
+`operator` (run jobs, manage spools on their sites), `printy-admin` (all; the realm role, not the `printy-admin` client). Edge agents authenticate with `printy-agent` client credentials.

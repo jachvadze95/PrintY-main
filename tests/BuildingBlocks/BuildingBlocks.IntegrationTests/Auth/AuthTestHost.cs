@@ -65,8 +65,9 @@ public sealed partial class AuthTestHost : IAsyncDisposable
         app.UseKeycloakAuthentication();
 
         app.MapGet("/me", (ICurrentUser user) => user.Subject).RequireAuthorization();
-        app.MapGet("/admin", () => "admin").RequireAuthorization(policy => policy.RequireRole(RealmRoles.Admin));
-        app.MapGet("/is-admin", (ICurrentUser user) => user.IsInRole(RealmRoles.Admin)).RequireAuthorization();
+        app.MapGet("/printx-admin", () => "printx admin").RequireAuthorization(policy => policy.RequireRole(RealmRoles.PrintXAdmin));
+        app.MapGet("/printy-admin", () => "printy admin").RequireAuthorization(policy => policy.RequireRole(RealmRoles.PrintYAdmin));
+        app.MapGet("/is-printy-admin", (ICurrentUser user) => user.IsInRole(RealmRoles.PrintYAdmin)).RequireAuthorization();
         app.MapGet("/anonymous", () => "anyone").AllowAnonymous();
         app.MapCurrentUserEndpoint();
         app.MapGet("/undeclared", () => "forgot to declare authorization");
