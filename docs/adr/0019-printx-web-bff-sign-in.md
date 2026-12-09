@@ -5,6 +5,7 @@
 - Issue: #151 (implementation: #152)
 - Amends: [0004](0004-keycloak.md) (the `printx-web` client becomes confidential)
 - Related: [0009](0009-hosting.md), [0011](0011-modular-monolith.md)
+- Corrected 2026-12-09: decisions 2 and 4 restated what RFC 10017 says about SameSite and CSRF (review of #153). The decisions are the same; the preflight rule in decision 4 is now written out.
 
 ## Context
 PrintX.Web (#91, merged in #130) signs in with `keycloak-js` in the browser. It uses a public client with PKCE, keeps tokens in memory, and checks the session silently in a hidden iframe. The #130 review raised #131 O1: Keycloak is on a different site from the app. Browsers that block third-party cookies therefore fail the silent check and send every full page load through a Keycloak redirect, public pages included. Tokens also live in page JavaScript, where any script injected into the page can read them.
@@ -37,7 +38,7 @@ Libraries, checked on 2026-12-09 on npm and in each project's documentation:
 2. **Session cookie.**
    - Name and attributes: `__Host-printx_session`, `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`, no `Domain`.
    - It holds only the session id, sealed with h3's `useSession`. h3 already ships with Nuxt, so this adds no package. The seal password comes from the environment.
-   - **Lax, not Strict**, which is what RFC 10017 suggests. Trade-off: with Strict, a user who arrives from a link on another site, or returns from Keycloak, would appear signed out on that first request. Decision 4 covers the CSRF protection that Strict would otherwise add.
+   - **Lax, not Strict.** This is a deliberate deviation: RFC 10017 §6.1.3.2 says the BFF SHOULD use `SameSite=Strict`. Reason and trade-off: with Strict, a user who arrives from a link on another site, or returns from Keycloak, would appear signed out on that first request. Decision 4 covers the CSRF protection that Strict would otherwise add.
    - For local http only, a development flag may drop `Secure` and the prefix. The server refuses that flag on any origin other than `http://localhost`.
 3. **Session storage: server-side store, in memory for now.**
    - **Store:** the tokens (access, refresh, ID) live in a server-side store, keyed by session id, behind a `SessionStore` interface on Nitro storage (part of Nuxt, no new package).
@@ -52,7 +53,7 @@ Libraries, checked on 2026-12-09 on npm and in each project's documentation:
    - it goes to `/api/**` or `POST /auth/logout` without the static header `X-PrintX-Request: 1`, which the app's client sets;
    - it is a state-changing request (not GET or HEAD) whose `Origin` is not the app's own origin. When `Origin` is missing, `Sec-Fetch-Site: same-origin` is required instead.
 
-   Together with SameSite=Lax, these follow RFC 10017's BFF guidance: a custom header plus an origin check. No synchronizer-token scheme is added. Login CSRF is prevented by the state bound to the transaction cookie. GET routes change no state.
+   The BFF sends no CORS headers and approves no cross-origin preflight on `/api/**` or `/auth/**`. That is what makes the custom header work, as RFC 10017 §6.1.3.3.2 describes: a cross-origin request carrying it needs a preflight, and the preflight is never approved. The `Origin` / `Sec-Fetch-Site` check is our own extra layer, which the RFC does not prescribe. No synchronizer-token scheme is added. Login CSRF is prevented by the state bound to the transaction cookie. GET routes change no state.
 5. **Token refresh happens on the server.**
    - **When:** before the server uses an access token (in the proxy or in server-side rendering), it refreshes the token if 30 seconds or less remain.
    - **Concurrency:** the refresh is **single-flight per session**. Concurrent requests wait for the one refresh in progress, and the rotated refresh token is stored.
