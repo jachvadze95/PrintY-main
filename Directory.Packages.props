@@ -32,6 +32,8 @@
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
     <!-- AddDotnetProject: .NET project resources (AddProject is obsolete in Aspire 17). -->
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <!-- AddJavaScriptApp: runs PrintX.Web (Nuxt) with npm (#91). Successor of Aspire.Hosting.NodeJs, which stopped at 9.5. -->
+    <PackageVersion Include="Aspire.Hosting.JavaScript" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Keycloak" Version="17.0.1-preview.1.26602.2" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="17.0.1" />
