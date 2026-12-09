@@ -33,41 +33,62 @@ internal sealed class IntegrationEventRegistry
 /// Wolverine's naming strategies and its name cache are static, shared by every host in the process. Names are
 /// therefore kept here, process-wide: registering the same type with the same name again is a no-op, and the strategy
 /// is inserted once (<see cref="WolverineMessageNaming.InsertFirst{T}"/>, which also clears the name cache).
+/// <see cref="IntegrationEventExtensions.AddIntegrationEvents"/> inserts it. Wolverine's strategy list is not
+/// thread-safe, so test assemblies that start several hosts in parallel call <see cref="Install"/> before any starts.
 /// </remarks>
-internal sealed class IntegrationEventNaming : IMessageTypeNaming
+public sealed class IntegrationEventNaming : IMessageTypeNaming
 {
     private static readonly ConcurrentDictionary<Type, string> _names = new();
     private static readonly ConcurrentDictionary<string, Type> _types = new(StringComparer.Ordinal);
     private static readonly Lock _gate = new();
     private static bool _inserted;
 
-    public bool TryDetermineName(Type messageType, out string messageTypeName) =>
-        _names.TryGetValue(messageType, out messageTypeName!);
-
-    /// <summary>The type another registration in this process already gave <paramref name="name"/>, if not <paramref name="type"/>.</summary>
-    public static Type? OtherTypeNamed(string name, Type type) =>
-        _types.TryGetValue(name, out var registered) && registered != type ? registered : null;
-
-    /// <summary>
-    /// Names <paramref name="types"/>, inserting the strategy on first use. Fails when a type was already given another
-    /// name in this process, by Wolverine's cache or by an earlier registration.
-    /// </summary>
-    public static void Register(IReadOnlyDictionary<Type, string> types)
+    /// <summary>Inserts the strategy first in Wolverine's naming list, once per process. Safe to call again.</summary>
+    public static void Install()
     {
         lock (_gate)
         {
-            foreach (var (type, name) in types)
-            {
-                _names.TryAdd(type, name);
-                _types.TryAdd(name, type);
-            }
-
             if (!_inserted)
             {
                 WolverineMessageNaming.InsertFirst<IntegrationEventNaming>();
                 _inserted = true;
             }
         }
+    }
+
+    public bool TryDetermineName(Type messageType, out string messageTypeName) =>
+        _names.TryGetValue(messageType, out messageTypeName!);
+
+    /// <summary>The type another registration in this process already gave <paramref name="name"/>, if not <paramref name="type"/>.</summary>
+    internal static Type? OtherTypeNamed(string name, Type type) =>
+        _types.TryGetValue(name, out var registered) && registered != type ? registered : null;
+
+    /// <summary>
+    /// Names <paramref name="types"/>, inserting the strategy on first use. Fails when a type was already given another
+    /// name in this process, by Wolverine's cache or by an earlier registration.
+    /// </summary>
+    internal static void Register(IReadOnlyDictionary<Type, string> types)
+    {
+        lock (_gate)
+        {
+            foreach (var (type, name) in types)
+            {
+                if (_names.TryGetValue(type, out var registered) && registered != name)
+                {
+                    throw new InvalidOperationException(
+                        $"Integration event {type.FullName} is already registered in this process as '{registered}', so it "
+                        + $"cannot also be named '{name}'. A type has one MessageType for the life of the process.");
+                }
+            }
+
+            foreach (var (type, name) in types)
+            {
+                _names.TryAdd(type, name);
+                _types.TryAdd(name, type);
+            }
+        }
+
+        Install();
 
         foreach (var (type, name) in types)
         {

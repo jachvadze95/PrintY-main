@@ -14,8 +14,9 @@ public static class IntegrationEventExtensions
     /// </summary>
     /// <remarks>
     /// Routing is unchanged: events keep Wolverine's local routing (one queue per handler under
-    /// <c>MultipleHandlerBehavior.Separated</c>). <see cref="IntegrationEventTypes"/> is the explicit list a broker
-    /// transport routes; nothing else is routed to a broker, and never by convention, namespace or assembly.
+    /// <c>MultipleHandlerBehavior.Separated</c>) until <c>AddIntegrationEventBroker</c> routes
+    /// <see cref="IntegrationEventTypes"/>, the explicit list, to RabbitMQ; nothing else is routed to a broker, and never
+    /// by convention, namespace or assembly.
     /// </remarks>
     public static WolverineOptions AddIntegrationEvents(this WolverineOptions options, IEnumerable<Type> eventTypes)
     {

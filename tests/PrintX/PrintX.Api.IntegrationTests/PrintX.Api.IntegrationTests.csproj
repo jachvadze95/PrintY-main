@@ -5,6 +5,8 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <!-- Real PostgreSQL for the host's Wolverine message store (docs/standards/testing.md). -->
     <PackageReference Include="Testcontainers.PostgreSql" />
+    <!-- The broker the host provisions and connects to at startup (ADR 0016). -->
+    <PackageReference Include="Testcontainers.RabbitMq" />
   </ItemGroup>
 
   <ItemGroup>

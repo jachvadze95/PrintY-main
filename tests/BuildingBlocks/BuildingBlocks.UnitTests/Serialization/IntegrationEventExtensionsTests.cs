@@ -1,4 +1,6 @@
+using System.Reflection;
 using System.Text;
+using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Infrastructure.Persistence;
 using BuildingBlocks.Infrastructure.Serialization;
 using Wolverine;
@@ -61,6 +63,30 @@ public sealed class IntegrationEventExtensionsTests
     }
 
     [Fact]
+    public void A_type_registered_again_under_another_name_fails_naming_both()
+    {
+        // AddIntegrationEvents reads the name from a constant, so only a direct registration can rename a type.
+        var register = typeof(IntegrationEventNaming).GetMethod("Register", BindingFlags.NonPublic | BindingFlags.Static)!;
+        void Register(string name) =>
+            register.Invoke(null, BindingFlags.DoNotWrapExceptions, null, [new Dictionary<Type, string> { [typeof(TestRenamed)] = name }], null);
+        Register(TestRenamed.MessageType);
+
+        var error = Assert.Throws<InvalidOperationException>(() => Register("unittests.renamed.v2"));
+
+        Assert.Contains($"already registered in this process as '{TestRenamed.MessageType}'", error.Message, StringComparison.Ordinal);
+        Assert.Contains("'unittests.renamed.v2'", error.Message, StringComparison.Ordinal);
+        Assert.Equal(TestRenamed.MessageType, typeof(TestRenamed).ToMessageTypeName());
+    }
+
+    [Fact]
+    public void Adding_the_broker_before_the_integration_events_fails()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Host().AddIntegrationEventBroker("amqp://localhost", IntegrationEventBroker.PrintY));
+
+        Assert.Contains(nameof(IntegrationEventExtensions.AddIntegrationEvents), error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Registering_before_the_messaging_host_fails()
     {
         Assert.Throws<InvalidOperationException>(() => new WolverineOptions().AddIntegrationEvents([typeof(TestOrderPlaced)]));
@@ -118,6 +144,11 @@ public sealed record TestTakenA
 public sealed record TestTakenB
 {
     public const string MessageType = "unittests.taken.v1";
+}
+
+public sealed record TestRenamed
+{
+    public const string MessageType = "unittests.renamed.v1";
 }
 
 public sealed record TestModuleMessage(DateTimeOffset OccurredAt);
