@@ -56,6 +56,18 @@ jobs:
       - name: Build (warnings as errors, analyzers)
         run: dotnet build PrintVerse.slnx --no-restore -warnaserror
 
+      # The build regenerates each API's OpenAPI document (src/*/*.Api/openapi/*.json). A diff or a
+      # new file means an endpoint changed without its document; the frontend client is generated
+      # from these files, so they must be committed (#139).
+      - name: OpenAPI documents are committed
+        run: |
+          git diff --exit-code -- 'src/*/*.Api/openapi/*.json'
+          untracked="$(git ls-files --others --exclude-standard -- 'src/*/*.Api/openapi/*.json')"
+          if [ -n "$untracked" ]; then
+            echo "::error::OpenAPI documents not committed: $untracked"
+            exit 1
+          fi
+
       - name: Format check
         run: dotnet format PrintVerse.slnx --no-restore --verify-no-changes
 
@@ -100,6 +112,11 @@ jobs:
 
       - name: Audit (high and above)
         run: npm audit --audit-level=high
+
+      # Regenerates the PrintX API client from the committed OpenAPI document and fails on any
+      # difference from the committed client under src/Frontend.Shared/src/api (#139).
+      - name: Generated API client is current
+        run: npm run check:api -w @printverse/frontend-shared
 
       - name: Lint (ESLint + Prettier)
         run: npm run lint --workspaces --if-present

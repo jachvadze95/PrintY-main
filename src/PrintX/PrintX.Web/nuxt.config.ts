@@ -16,6 +16,17 @@ export default defineNuxtConfig({
       keycloak: { url: 'https://localhost:18080', realm: 'printverse', clientId: 'printx-web' },
     },
   },
+  // The app calls PrintX.Api on its own origin under /api (ADR 0019), so the API needs no CORS.
+  // In development Nitro forwards /api to PrintX.Api; PRINTX_API_URL comes from the AppHost
+  // (its http endpoint). The BFF proxy route (#152) replaces this and also serves production.
+  nitro: {
+    devProxy: {
+      '/api': {
+        target: `${process.env.PRINTX_API_URL ?? 'http://localhost:5280'}/api`,
+        changeOrigin: true,
+      },
+    },
+  },
   modules: ['@nuxt/eslint', '@nuxtjs/i18n'],
   // The UI kit ships .vue and TypeScript sources; Nuxt compiles them with the app.
   build: { transpile: ['@printverse/frontend-shared'] },

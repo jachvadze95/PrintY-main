@@ -33,7 +33,7 @@ var keycloak = builder.AddKeycloak("keycloak", port: 18080)
     .WithEnvironment("PRINTY_AGENT_CLIENT_SECRET", printyAgentClientSecret);
 
 // PrintX API (#87): its own database and the Keycloak realm for token validation (ADR 0004).
-builder.AddDotnetProject("printx-api", "../PrintX/PrintX.Api/PrintX.Api.csproj")
+var printxApi = builder.AddDotnetProject("printx-api", "../PrintX/PrintX.Api/PrintX.Api.csproj")
     .WithReference(printxDb)
     .WaitFor(printxDb)
     .WithReference(keycloak)
@@ -55,6 +55,9 @@ builder.AddJavaScriptApp("printx-web", "../PrintX/PrintX.Web", "dev")
     .WithNpm(install: false)
     .WithHttpEndpoint(port: 5173, env: "PORT", isProxied: false)
     .WithEnvironment("NUXT_PUBLIC_KEYCLOAK_URL", keycloak.GetEndpoint("http"))
+    // Nitro's dev proxy forwards the app's same-origin /api calls here (nuxt.config.ts, ADR 0019).
+    // The http endpoint, so Node needs no development certificate.
+    .WithEnvironment("PRINTX_API_URL", printxApi.GetEndpoint("http"))
     .WaitFor(keycloak);
 
 // Object storage (MinIO) is not added yet: the MinIO OSS images are no longer published.
