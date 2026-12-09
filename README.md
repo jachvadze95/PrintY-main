@@ -18,6 +18,14 @@ dotnet format PrintVerse.slnx --verify-no-changes
 dotnet test --solution PrintVerse.slnx
 ```
 
+The web apps form one npm workspace at the repo root (one `package-lock.json`). They need Node 26 (`.nvmrc`); run `npm ci` once at the root, then:
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+```
+
 ## Run locally
 
 Requires the .NET 10 SDK and a running Docker engine (Docker Desktop or Podman).
@@ -49,7 +57,7 @@ The realm `printverse` is kept as code in [`deploy/keycloak/printverse-realm.jso
 
 - **Admin console**: `https://localhost:18080/admin`, user `admin`, password `keycloak-password` (see Passwords). Switch to the `printverse` realm in the top-left realm list.
 - **Add a dev user**: in the `printverse` realm open Users > Add user, set an email, then Credentials > Set password (12+ characters, not temporary), and Role mapping > Assign role for `creator`, `admin` or `operator` (every new user already has `user`). Dev users live only in your Keycloak volume; never add them to the export. Self-registration on the login page also works and gives the `user` role.
-- **Log in**: until the web apps exist (F-11), check a dev user at the account console `https://localhost:18080/realms/printverse/account`. The web apps will log in through `printx-web` and `printy-admin` on ports 5173 and 5174.
+- **Log in**: PrintX.Web runs on `http://localhost:5173` and signs in through `printx-web` (authorization code + PKCE; tokens stay in browser memory). Without the AppHost, start it with `npm run dev -w @printverse/printx-web` after `npm ci` at the root; it expects Keycloak on `https://localhost:18080` (override with `NUXT_PUBLIC_KEYCLOAK_URL`). The browser must trust the dev certificate (`dotnet dev-certs https --trust`). `/profile` needs a signed-in user. PrintY admin will use `printy-admin` on 5174. The account console `https://localhost:18080/realms/printverse/account` still works for checking a dev user.
 - **Edge agent secret**: `printy-agent` authenticates with the `printy-agent-client-secret` parameter. The export only holds the placeholder `${PRINTY_AGENT_CLIENT_SECRET}`, which Keycloak fills from that environment variable on import.
 - **Changing the realm**: Keycloak imports the file only if the realm does not exist yet, so edits to the export do not reach an existing volume. Commit the change to the export, then stop the AppHost and remove the Keycloak volume (`docker volume ls`, name contains `keycloak-data`) to re-import. This also deletes your dev users.
 
