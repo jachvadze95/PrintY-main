@@ -63,6 +63,7 @@ public sealed class PrintYApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseEnvironment(Environments.Production);
         builder.UseSetting($"ConnectionStrings:{PrintYModules.ConnectionName}", _postgres.GetConnectionString());
         builder.UseSetting("Keycloak:Authority", Issuer.Authority);
+        builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureTestServices(services =>
         {
