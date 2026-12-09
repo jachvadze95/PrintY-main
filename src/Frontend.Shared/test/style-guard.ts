@@ -32,7 +32,7 @@ const namedColours = new Set(
 // Absolute, font-relative and viewport-relative lengths. `%`, `fr` and unitless numbers are
 // layout ratios, not design values.
 const length =
-  /(?<![\w-])-?(\d*\.?\d+)(px|rem|em|ex|ch|cap|ic|lh|rlh|pt|pc|cm|mm|in|q|[sdl]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max))\b/gi
+  /(?<![\w-])(-?\d*\.?\d+)(px|rem|em|ex|ch|cap|ic|lh|rlh|pt|pc|cm|mm|in|q|[sdl]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max))\b/gi
 
 // Only the width of a border or an outline (and the outline offset) may be 1px or 2px.
 // Not border-radius or border-spacing: those take --radius-* and --space-* tokens.
@@ -62,9 +62,12 @@ export function declarations(css: string): string[] {
   return result
 }
 
-/** Words in a value outside `var(...)`, quoted strings and `url(...)`. */
+/**
+ * Words in a value outside custom property names, quoted strings and `url(...)`. A `var()`
+ * fallback stays in, so `var(--x, red)` still shows `red`.
+ */
 function words(value: string): string[] {
-  const bare = value.replace(/var\([^)]*\)|url\([^)]*\)|'[^']*'|"[^"]*"/gi, ' ').toLowerCase()
+  const bare = value.replace(/var\(\s*--[\w-]+|url\([^)]*\)|'[^']*'|"[^"]*"/gi, ' ').toLowerCase()
   return bare.match(/[a-z][a-z-]*/g) ?? []
 }
 

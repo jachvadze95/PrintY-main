@@ -48,6 +48,12 @@ describe('style guard', () => {
     ['border-radius: 2px', 'length'],
     ['border-spacing: 1px', 'length'],
     ['border-top-left-radius: 1px', 'length'],
+    ['color: var(--color-text, red)', 'colour'],
+    ['background: var(--color-bg-surface, var(--color-bg-raised, white))', 'colour'],
+    ['color: var(--color-text, #000)', 'colour'],
+    ['margin-left: -100vw', 'length'],
+    ['top: -100dvh', 'length'],
+    ['border-width: -1px', 'length'],
   ])('flags %s', (css, reason) => {
     expect(reasons(`.x { ${css}; }`).some((found) => found.startsWith(reason))).toBe(true)
   })
@@ -69,6 +75,8 @@ describe('style guard', () => {
     'min-height: 100dvh',
     'grid-template-columns: max-content 1fr',
     'color: var(--color-text-muted)',
+    'color: var(--color-text, var(--color-text-muted))',
+    'background: var(--color-red-ish, transparent)',
     'min-height: 100vh',
     'transition: color var(--motion-fast) var(--motion-easing)',
     'z-index: 10',

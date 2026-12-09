@@ -116,7 +116,9 @@ jobs:
         run: npm audit --audit-level=high
 
       # `--if-present` below would pass quietly if a workspace lost a script. Every workspace
-      # must have lint, typecheck and test; an app (a workspace with a `dev` script) also build.
+      # must have lint, typecheck and test. An app also needs build; a workspace is an app when it
+      # depends on nuxt or vite directly (PrintX.Web; PrintY admin later), not when it merely has
+      # a `dev` script, which an app could lose along with build.
       - name: Workspaces declare the checked scripts
         run: |
           node --input-type=module <<'EOF'
@@ -124,8 +126,11 @@ jobs:
           const root = JSON.parse(readFileSync('package.json', 'utf8'))
           let missing = 0
           for (const workspace of root.workspaces) {
-            const { scripts = {} } = JSON.parse(readFileSync(`${workspace}/package.json`, 'utf8'))
-            const required = ['lint', 'typecheck', 'test', ...(scripts.dev ? ['build'] : [])]
+            const manifest = JSON.parse(readFileSync(`${workspace}/package.json`, 'utf8'))
+            const { scripts = {}, dependencies = {}, devDependencies = {} } = manifest
+            const deps = { ...dependencies, ...devDependencies }
+            const isApp = 'nuxt' in deps || 'vite' in deps
+            const required = ['lint', 'typecheck', 'test', ...(isApp ? ['build'] : [])]
             for (const script of required.filter((name) => !scripts[name])) {
               console.log(`::error file=${workspace}/package.json::${workspace} has no "${script}" script`)
               missing++
