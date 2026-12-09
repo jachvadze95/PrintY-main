@@ -12,7 +12,7 @@ Options considered:
 - (b) Use vendor or third-party printer clouds. This means a dependency per vendor, possible fees, and job data on someone else's servers.
 - (c) Run our own agent at each site. It dials out to PrintY and talks to printers on the local network.
 
-The product owner chose (c) on 2026-12-09. The research behind it is in the [printer connectivity research note](https://claude.ai/artifact/5bJJFjnJxfmbmw7uJKsmBe).
+The product owner chose (c) on 2026-12-09. The findings it rests on are summarised in [a comment on #147](https://github.com/jachvadze95/PrintY-main/issues/147#issuecomment-7551537586) (the original research note is a private claude.ai page).
 
 ## Decision
 1. Each print site runs `PrintY.Agent`, our own .NET edge agent. The agent opens the connection to PrintY: it **dials out** over an authenticated, encrypted connection. A site never opens an inbound port, and PrintY never connects to a site or a printer.
@@ -44,6 +44,7 @@ These are expectations from vendor documentation, not decisions; the spike (#148
 - No port forwarding or VPN at print sites. A site needs only outbound HTTPS, which makes onboarding other owners' sites (ADR 0007) possible without network changes on their side.
 - We build and maintain four printer adapters ourselves, and must follow API changes in PrusaLink, Moonraker, OctoPrint and Bambu firmware. In return, there are no per-printer cloud fees and no vendor cloud in the job path.
 - The agent is a separately deployed process on hardware we do not control. Its version, its updates and what happens when it is offline need their own design in epic #29. PrintY must treat agent and printer status as possibly stale.
+- The platform's own farm on the homelab LAN reaches PrintY locally. Once other owners' sites dial in, the homelab's agent endpoint must be reachable from the internet; that exposure is a question for [#146](https://github.com/jachvadze95/PrintY-main/issues/146) and ADR 0020.
 - Bambu LAN mode depends on firmware and on settings the owner of the printer controls, so it may break or need user action. Opt-in keeps that off the default path.
 - The `IPrinterConnector` shape (status and telemetry, upload, start, pause, resume, cancel, progress) is confirmed by the #148 spike before the adapters are built.
 - Epic #29's scope is updated to this order and these exclusions.
