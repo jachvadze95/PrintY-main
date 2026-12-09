@@ -1,5 +1,5 @@
 using BuildingBlocks.Application.Storage;
-using BuildingBlocks.Infrastructure.Storage;
+using BuildingBlocks.Testing.Storage;
 
 namespace BuildingBlocks.UnitTests.Storage;
 
