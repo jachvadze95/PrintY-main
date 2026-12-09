@@ -88,4 +88,7 @@ internal static class CanonicalEvents
         OrderRef = _orderRef,
         Reason = "Customer cancelled before printing started.",
     };
+
+    /// <summary>Every canonical event, one per V1 event type.</summary>
+    public static IReadOnlyList<IIntegrationEvent> All => [Submitted, Accepted, Rejected, JobStatusChanged, Completed, CancelRequested];
 }

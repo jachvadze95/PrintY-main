@@ -19,8 +19,9 @@ Every significant technical decision is recorded here. Agents must follow accept
 | [0013](0013-lead-merges-low-risk-prs.md) | The lead may merge low-risk PRs | Superseded by 0015 |
 | [0014](0014-file-storage-port.md) | File storage behind a port, local disk first | Accepted; point 6 amended by 0020 |
 | [0015](0015-lead-merges-reviewed-prs.md) | The lead merges reviewed, green PRs | Proposed |
-| [0016](0016-print-order-contract-v1.md) | Print-order contract v1 between PrintX and PrintY | Proposed |
+| [0016](0016-print-order-contract-v1.md) | Print-order contract v1 between PrintX and PrintY | Accepted; extended by 0018 |
 | [0017](0017-ai-generation-strategy.md) | AI generation strategy: credits first, bring-your-own key for 3D providers only | Proposed |
+| [0018](0018-contracts-v1-wire-hardening.md) | Contracts v1 wire hardening | Proposed |
 | [0019](0019-printx-web-bff-sign-in.md) | PrintX web sign-in uses a backend for frontend | Proposed |
 | [0020](0020-homelab-hosting-until-go-live.md) | Owner's Linux homelab hosts everything until go-live; PrusaSlicer runs on the host | Proposed |
 | [0021](0021-payments-provider-open-georgia-first.md) | Payment provider stays open; Georgia is the launch market | Proposed |
