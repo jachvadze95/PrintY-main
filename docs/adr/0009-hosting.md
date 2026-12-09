@@ -1,6 +1,6 @@
 # 0009. Single VPS with Docker Compose for beta
 
-- Status: Accepted; storage clause amended by [0014](0014-file-storage-port.md)
+- Status: Accepted; storage clause amended by [0014](0014-file-storage-port.md); amended 2026-12-09 by [0020](0020-homelab-hosting-until-go-live.md): the beta host is the product owner's Linux homelab until go-live, and no image containing PrusaSlicer is pushed
 - Date: 2026-12-08
 - Issue: #1
 

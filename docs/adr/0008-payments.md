@@ -1,6 +1,6 @@
 # 0008. Stripe for payments
 
-- Status: Accepted (market availability to confirm)
+- Status: Accepted; provider choice reopened 2026-12-09 by [0021](0021-payments-provider-open-georgia-first.md)
 - Date: 2026-12-08
 - Issue: #1
 

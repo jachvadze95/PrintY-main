@@ -22,7 +22,7 @@ PrintX and PrintY share one identity provider (Keycloak) and one versioned contr
    │  Orders, Billing    (bus)  │  Reporting, Labels
    └─ Generation worker         ├─ Slicer worker
         │                       └─ PrintY.Agent (on site) ── Printers
-   AI providers, Stripe
+   AI providers, payment provider
 ```
 
 ## Bounded contexts
@@ -33,14 +33,14 @@ PrintX and PrintY share one identity provider (Keycloak) and one versioned contr
 - **Generation**: AI generation jobs via `IModelGenerator` adapters: preview then paid pass, print repair and printability checks, request cache (ADR 0017).
 - **Marketplace**: listings, search, licences, purchases of models.
 - **Orders**: print orders, quotes, customer-side status. Talks to PrintY.
-- **Billing**: payments, credits, subscriptions, creator payouts (Stripe).
+- **Billing**: payments, credits, subscriptions, creator payouts, through a payment provider behind a port (provider open, Georgia first; ADR 0021).
 
 **PrintY modules**
 - **Fleet**: organizations, sites, printers, capabilities, pools and access, live status.
 - **Materials**: filament types, spools, stock, usage.
 - **Jobs**: print job lifecycle (start, pause, resume, cancel, restart, finish, continue with updated model/filament).
 - **Scheduling**: match accepted orders to printers.
-- **Slicing**: profiles, slice requests to the slicer worker, G-code storage.
+- **Slicing**: profiles, slice requests to the slicer worker, G-code storage. The slicer worker runs on the host next to an installed PrusaSlicer, not in a published image (ADR 0020).
 - **Reporting**: dashboard, failure and full reports, costs.
 - **Labels**: QR codes for spools, jobs, parcels.
 
@@ -58,7 +58,8 @@ PrintX and PrintY share one identity provider (Keycloak) and one versioned contr
 | Real-time | SignalR |
 | Frontend | Nuxt (PrintX), Vue 3 + Vite (PrintY admin), TypeScript strict, Pinia, TresJS |
 | Tests | xUnit v3, Testcontainers, NetArchTest, Vitest, Playwright; committed JSON snapshots for contracts (ADR 0016) |
-| CI/CD | GitHub Actions, GHCR images |
+| CI/CD | GitHub Actions, GHCR images (none containing PrusaSlicer, ADR 0020) |
+| Hosting | Product owner's Linux homelab until go-live, Docker Compose (ADR 0009, 0020) |
 | Observability | OpenTelemetry, Serilog |
 
 ## Repository layout
