@@ -1,9 +1,9 @@
 # 0017. AI generation strategy: credits first, bring-your-own key for 3D providers only
 
-- Status: Proposed (records the product owner's decision on [#18](https://github.com/jachvadze95/PrintY-main/issues/18#issuecomment-7548774147), 2026-12-09; the owner sets it to Accepted)
+- Status: Proposed (accepted when the product owner merges the PR that adds it; records the product owner's decision on [#18](https://github.com/jachvadze95/PrintY-main/issues/18#issuecomment-7548774147), 2026-12-09)
 - Date: 2026-12-09
 - Issue: #128
-- Supersedes (in part): [0006](0006-ai-generation-providers.md) (its beta order: "one provider plus bring-your-own key, platform credits after beta")
+- Supersedes (in part): [0006](0006-ai-generation-providers.md) (its beta order, "one provider plus bring-your-own key, platform credits after beta", and its key scope, "their own AI subscription")
 - Related: [0008](0008-payments.md), [0014](0014-file-storage-port.md)
 
 ## Context
@@ -16,7 +16,7 @@ The owner accepted the lead's plan default on #18 (project chat, 2026-12-09). Op
 ## Decision
 1. **Platform credits are the main path.** A user can generate without any key; Generation charges credits through Billing.
 2. **BYOK is an optional power-user feature, for 3D generation providers only**: providers that have an `IModelGenerator` adapter (for example Meshy, Tripo, or a hosted Hunyuan3D endpoint on fal or Replicate). Keys for LLM providers (Claude, OpenAI and similar) are not accepted, and consumer AI subscriptions are not supported. ADR 0006's key rules stay: encrypted at rest, never logged, never returned by the API.
-3. **Preview first, paid pass second.** A request first produces one or more low-cost previews; the high-quality pass runs only on the preview the user picks. Each stage is its own generation job with its own credit price.
+3. **Preview first, paid pass second.** A request first produces one or more low-cost previews; the high-quality pass runs only on the preview the user picks. Each stage is its own generation job with its own credit price; the final-pass job references the chosen preview. One job per stage keeps a job to one provider call, one charge and one result, so the job states from ADR 0006 do not change.
 4. **Hosted provider APIs at launch.** Self-hosted Hunyuan3D or TRELLIS may come later as another adapter behind the same `IModelGenerator` port, with no change in Application or Domain. Self-hosting (GPU hosting) needs its own ADR.
 5. **Print repair and printability checks on every generated model.** Before a generated model can be saved as a model version or ordered, it passes an automatic repair step and a printability check. Both sit behind a port with a fake for tests; the tool is chosen in its own issue. A model that fails the check cannot be saved or ordered, and the user is told why.
 6. **Caching of identical requests.** A request whose normalized input (prompt text or image hash), provider, provider model, stage and parameters match an earlier one returns the stored result instead of calling the provider again. The cache is per user until a later decision allows sharing results between users; whether a cache hit costs credits is set together with the credit prices (item 8).
@@ -28,7 +28,7 @@ Everything else in ADR 0006 still holds: the `IModelGenerator` port, one adapter
 ## Consequences
 - Every user can generate on day one; BYOK becomes a smaller feature in Accounts, limited to the providers we have adapters for.
 - Credits (Billing, Stripe under ADR 0008) are now a beta dependency of Generation instead of a later step. Platform-paid generation needs per-user limits against abuse.
-- Generation gains pipeline steps (preview, final pass, repair, printability check, cache lookup), so a job has more states and takes longer; previews and the cache cut provider cost.
+- A request becomes several jobs (previews, then one final pass), and each job gains steps (cache lookup before the provider call; repair and printability check after it), so a finished model takes longer; previews and the cache cut provider cost.
 - OpenSCAD runs as an external process, which is security-sensitive under ADR 0015, and the repair and printability tools need a licence check (MIT/Apache/BSD or an ADR) when chosen.
 - Next: spike #127; then follow-up issues for credits in Billing, the two-stage job, repair and printability checks, the request cache, the prompt assistant, and BYOK keys in Accounts.
 - `docs/architecture/overview.md` and `src/PrintX/CLAUDE.md` are updated to match; ADR 0006's status line points here.
