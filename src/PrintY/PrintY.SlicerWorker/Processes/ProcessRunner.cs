@@ -41,6 +41,7 @@ public sealed class ProcessRunner(TimeProvider timeProvider, ILogger<ProcessRunn
         process.Start();
         OutputCapture? stdout = null;
         OutputCapture? stderr = null;
+        var stopFailureLogged = false;
         try
         {
             process.StandardInput.Close();
@@ -59,6 +60,7 @@ public sealed class ProcessRunner(TimeProvider timeProvider, ILogger<ProcessRunn
                 {
                     // Logged before the cancellation check, so a caller's cancellation cannot hide it.
                     ProcessLog.TreeNotStopped(logger, stopFailure, process.Id);
+                    stopFailureLogged = true;
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
@@ -78,9 +80,10 @@ public sealed class ProcessRunner(TimeProvider timeProvider, ILogger<ProcessRunn
         finally
         {
             // Whatever ended the run (including an unexpected exception), nothing it started is left running or unobserved.
+            // The kill is tried again after a failed stop, but that stop is logged once.
             stdout?.Abandon();
             stderr?.Abandon();
-            if (!HasExited(process) && TryKillTree(process) is { } killFailure)
+            if (!HasExited(process) && TryKillTree(process) is { } killFailure && !stopFailureLogged)
             {
                 ProcessLog.TreeNotStopped(logger, killFailure, process.Id);
             }

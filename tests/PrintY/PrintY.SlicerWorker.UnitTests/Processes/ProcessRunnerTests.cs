@@ -11,6 +11,7 @@ public sealed class ProcessRunnerTests : IAsyncDisposable
 {
     private const int TestTimeoutMs = 120_000;
     private const string SecretVariable = "PRINTVERSE_RUNNER_TEST_SECRET";
+    private const int MiB = 1024 * 1024;
 
     private readonly string _workingDirectory = Directory.CreateTempSubdirectory("printverse-runner-").FullName;
     private readonly FakeTimeProvider _time = new();
@@ -39,7 +40,10 @@ public sealed class ProcessRunnerTests : IAsyncDisposable
     [Fact(Timeout = TestTimeoutMs)]
     public async Task A_child_that_keeps_the_pipes_open_after_the_process_exits_does_not_hang_the_run()
     {
-        var spec = TestProcess.Spec(_workingDirectory, ["spawn-and-exit"]) with { Timeout = TimeSpan.FromDays(1) };
+        // The parent writes more than any pipe buffer before it exits, so its write ends only after the runner has read
+        // all but at most one buffer: whatever the timing, well over 1 MiB has arrived when the bounded wait gives up.
+        // The cap is above the write, so OutputTruncated can only come from the wait giving up.
+        var spec = TestProcess.Spec(_workingDirectory, ["spawn-and-exit", $"{2 * MiB}"], maxCapturedChars: 4 * MiB) with { Timeout = TimeSpan.FromDays(1) };
         var run = _runner.RunAsync(spec, TestContext.Current.CancellationToken);
         _started = await TestProcess.WaitForPidsAsync(_workingDirectory);
 
@@ -47,6 +51,8 @@ public sealed class ProcessRunnerTests : IAsyncDisposable
 
         Assert.Equal(0, outcome.ExitCode);
         Assert.False(outcome.TimedOut);
+        Assert.InRange(outcome.Stdout.Length, MiB, 2 * MiB);
+        Assert.Equal(new string('x', outcome.Stdout.Length), outcome.Stdout);
         Assert.True(outcome.OutputTruncated);
     }
 
@@ -118,6 +124,8 @@ public sealed class ProcessRunnerTests : IAsyncDisposable
         var spec = TestProcess.Spec(_workingDirectory, ["spawn-and-sleep"]);
         var run = _runner.RunAsync(spec, TestContext.Current.CancellationToken);
         var pids = _started = await TestProcess.WaitForPidsAsync(_workingDirectory);
+        Assert.Equal(2, pids.Length);
+        Assert.All(pids, tracked => Assert.NotNull(tracked.StartTime));
 
         // Only the timeout runs on fake time. The bounded waits after the kill are never advanced, so they cannot expire
         // before the OS reports the kill; a real-time limit stops a run that a surviving child keeps open.
@@ -135,6 +143,8 @@ public sealed class ProcessRunnerTests : IAsyncDisposable
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var run = _runner.RunAsync(TestProcess.Spec(_workingDirectory, ["spawn-and-sleep"]), cancellation.Token);
         var pids = _started = await TestProcess.WaitForPidsAsync(_workingDirectory);
+        Assert.Equal(2, pids.Length);
+        Assert.All(pids, tracked => Assert.NotNull(tracked.StartTime));
 
         await cancellation.CancelAsync();
 

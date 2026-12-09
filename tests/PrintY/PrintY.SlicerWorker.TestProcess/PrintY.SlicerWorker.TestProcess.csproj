@@ -2,7 +2,7 @@
 
   <!--
     Test support, not a test project: a harmless stand-in for the slicer that the real ProcessRunner starts in
-    PrintY.SlicerWorker.UnitTests (echo, env, spawn-and-sleep, flood, exit N). No real slicer, no network.
+    PrintY.SlicerWorker.UnitTests (echo, env, spawn-and-sleep, spawn-and-exit N, sleep, flood, exit N; see Program.cs). No real slicer, no network.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
