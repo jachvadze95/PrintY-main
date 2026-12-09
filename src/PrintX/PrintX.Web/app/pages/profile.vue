@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { UiPageHeader } from '@printverse/frontend-shared'
 import { useAuth } from '~/features/auth/use-auth'
 
 definePageMeta({ middleware: 'auth' })
@@ -11,7 +12,7 @@ useHead({ title: () => t('profile.title') })
 
 <template>
   <section>
-    <h1>{{ t('profile.title') }}</h1>
+    <UiPageHeader :title="t('profile.title')" />
     <p>{{ t('profile.signedInAs', { name: auth.state.name }) }}</p>
   </section>
 </template>
