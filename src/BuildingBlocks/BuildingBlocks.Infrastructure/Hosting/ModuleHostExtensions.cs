@@ -25,7 +25,7 @@ public static class ModuleHostExtensions
 
     /// <summary>
     /// ProblemDetails with a <c>code</c>, typed ID JSON, Keycloak authentication for <see cref="ModuleHost.Audience"/>,
-    /// OpenAPI, each module's services, and Wolverine: <c>AddMessagingHost</c>, the module pipeline for the host
+    /// OpenAPI with the bearer scheme on every operation that is not <c>AllowAnonymous</c>, each module's services, and Wolverine: <c>AddMessagingHost</c>, the module pipeline for the host
     /// assembly and every module's application assembly, then each module's persistence.
     /// </summary>
     /// <exception cref="InvalidOperationException">
@@ -57,7 +57,9 @@ public static class ModuleHostExtensions
         builder.Services.AddApiProblemDetails();
         builder.Services.AddStronglyTypedIdJson();
         builder.AddKeycloakAuthentication(host.Audience);
-        builder.Services.AddOpenApi();
+        builder.Services.AddOpenApi(options => options
+            .AddDocumentTransformer<BearerSecurityTransformer>()
+            .AddOperationTransformer<BearerSecurityTransformer>());
         builder.Services.AddSingleton(new ModuleCatalog(host.Modules));
 
         foreach (var module in host.Modules)
