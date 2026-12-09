@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Fleet use cases (vertical slices), their ports and the handlers of Fleet.Contracts queries. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Application\BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Fleet.Domain\Fleet.Domain.csproj" />
+    <ProjectReference Include="..\Fleet.Contracts\Fleet.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

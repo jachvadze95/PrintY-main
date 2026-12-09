@@ -39,6 +39,14 @@
     <Project Path="src/PrintY/PrintY.Api/PrintY.Api.csproj" />
     <Project Path="src/PrintY/PrintY.SlicerWorker/PrintY.SlicerWorker.csproj" />
   </Folder>
+  <Folder Name="/src/PrintY/Modules/" />
+  <Folder Name="/src/PrintY/Modules/Fleet/">
+    <Project Path="src/PrintY/Modules/Fleet/Fleet.Application/Fleet.Application.csproj" />
+    <Project Path="src/PrintY/Modules/Fleet/Fleet.Contracts/Fleet.Contracts.csproj" />
+    <Project Path="src/PrintY/Modules/Fleet/Fleet.Domain/Fleet.Domain.csproj" />
+    <Project Path="src/PrintY/Modules/Fleet/Fleet.Endpoints/Fleet.Endpoints.csproj" />
+    <Project Path="src/PrintY/Modules/Fleet/Fleet.Infrastructure/Fleet.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AppHost.UnitTests/AppHost.UnitTests.csproj" />
     <Project Path="tests/ServiceDefaults.UnitTests/ServiceDefaults.UnitTests.csproj" />
@@ -66,6 +74,7 @@
   </Folder>
   <Folder Name="/tests/PrintY/">
     <Project Path="tests/PrintY/PrintY.Api.IntegrationTests/PrintY.Api.IntegrationTests.csproj" />
+    <Project Path="tests/PrintY/PrintY.ArchitectureTests/PrintY.ArchitectureTests.csproj" />
     <Project Path="tests/PrintY/PrintY.SlicerWorker.TestProcess/PrintY.SlicerWorker.TestProcess.csproj" />
     <Project Path="tests/PrintY/PrintY.SlicerWorker.UnitTests/PrintY.SlicerWorker.UnitTests.csproj" />
   </Folder>
