@@ -14,10 +14,11 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@printverse/frontend-shared": "*",
     "@nuxtjs/i18n": "10.8.0",
+    "@printverse/frontend-shared": "*",
     "keycloak-js": "26.2.5",
     "nuxt": "4.7.1",
+    "openid-client": "6.9.1",
     "vue": "3.5.47"
   },
   "devDependencies": {
