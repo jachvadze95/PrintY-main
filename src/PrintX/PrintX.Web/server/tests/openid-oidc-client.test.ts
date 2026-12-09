@@ -164,6 +164,35 @@ describe('openid-client adapter', () => {
     })
   })
 
+  it('rejects an expired ID token', async () => {
+    const past = Math.floor(Date.now() / 1000) - 3600
+    const { oidc, pending, callback } = await signIn((nonce) =>
+      tokenResponse({ id_token: idToken({ nonce, iat: past - 300, exp: past }) }),
+    )
+
+    await expect(oidc.completeAuthorization(callback, pending)).rejects.toMatchObject({
+      kind: 'rejected',
+    })
+  })
+
+  it('rejects an ID token from another issuer', async () => {
+    const { oidc, pending, callback } = await signIn((nonce) =>
+      tokenResponse({
+        id_token: idToken({ nonce, iss: 'https://evil.example/realms/printverse' }),
+      }),
+    )
+
+    await expect(oidc.completeAuthorization(callback, pending)).rejects.toMatchObject({
+      kind: 'rejected',
+    })
+  })
+
+  it('rejects a refreshed ID token for another client', async () => {
+    const { fetch } = keycloak(() => tokenResponse({ id_token: idToken({ aud: 'printy-admin' }) }))
+
+    await expect(client(fetch).refresh('refresh-1')).rejects.toMatchObject({ kind: 'rejected' })
+  })
+
   it('refreshes with the refresh token', async () => {
     const { fetch, requests } = keycloak(() => tokenResponse({ access_token: 'access-2' }))
 
@@ -208,19 +237,41 @@ describe('openid-client adapter', () => {
     await expect(client(fetch).refresh('refresh-1')).rejects.toMatchObject({ kind: 'rejected' })
   })
 
-  it('never puts a token, code or URL in an error message', async () => {
-    const { fetch } = keycloak(() =>
-      Response.json(
-        { error: 'invalid_grant', error_description: 'refresh-1 is dead' },
-        { status: 400 },
-      ),
-    )
+  const leaky = `refresh-1 the-code ${clientSecret} ${issuer}/protocol/openid-connect/token`
 
-    const error = await client(fetch)
+  it.each([
+    [
+      'invalid_grant',
+      () => Response.json({ error: 'invalid_grant', error_description: leaky }, { status: 400 }),
+    ],
+    [
+      'another 400 error',
+      () => Response.json({ error: 'invalid_request', error_description: leaky }, { status: 400 }),
+    ],
+    ['an HTML 502', () => new Response(`<html>${leaky}</html>`, { status: 502 })],
+    [
+      'a network failure',
+      () => {
+        throw new TypeError(`fetch failed: ${leaky}`)
+      },
+    ],
+  ])('never puts a token, code, secret or URL in the message for %s', async (_, answer) => {
+    const { fetch } = keycloak(answer)
+    const forbidden = new RegExp(`refresh-1|the-code|${clientSecret}|https?:`)
+
+    const refreshError = await client(fetch)
       .refresh('refresh-1')
       .catch((caught: unknown) => caught)
+    const { oidc, pending, callback } = await signIn(() => answer())
+    const grantError = await oidc
+      .completeAuthorization(callback, pending)
+      .catch((caught: unknown) => caught)
 
-    expect(String((error as Error).message)).not.toMatch(/refresh-1|https?:|the-code/)
+    for (const error of [refreshError, grantError]) {
+      expect(error).toBeInstanceOf(OidcError)
+      expect((error as Error).message).not.toMatch(forbidden)
+      expect((error as Error).cause).toBeUndefined()
+    }
   })
 
   it('builds the end-session URL with id_token_hint and the post-logout redirect', async () => {

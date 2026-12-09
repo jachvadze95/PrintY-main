@@ -63,8 +63,9 @@ export function createOpenidOidcClient(options: OpenidOidcClientOptions): OidcCl
     const claims = response.claims()
     const tokens: OidcTokens = {
       accessToken: response.access_token,
-      // No expires_in: treat the token as due for refresh on next use.
-      accessTokenExpiresAt: issuedAt + (response.expiresIn() ?? 0) * 1000,
+      // The raw expires_in on the injected clock; openid-client's expiresIn() reads the real
+      // clock. No expires_in: treat the token as due for refresh on next use.
+      accessTokenExpiresAt: issuedAt + (response.expires_in ?? 0) * 1000,
       refreshToken: response.refresh_token,
       refreshTokenExpiresAt:
         typeof refreshExpiresIn === 'number' && refreshExpiresIn > 0
@@ -128,6 +129,14 @@ export function createOpenidOidcClient(options: OpenidOidcClientOptions): OidcCl
   }
 }
 
+/**
+ * The ID token signature is not checked: it comes straight from the token endpoint, and OIDC
+ * Core §3.1.3.7 (step 6) lets TLS server validation stand in for it. That only holds when:
+ * - the issuer is https, or loopback http, where traffic never leaves the host (enforced above);
+ * - Node's TLS verification stays on: never set NODE_TLS_REJECT_UNAUTHORIZED=0;
+ * - the server reaches Keycloak at its public https issuer URL. An internal
+ *   `http://keycloak:8080` is refused here and would also fail the `iss` check.
+ */
 function isLoopback(hostname: string): boolean {
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]'
 }
