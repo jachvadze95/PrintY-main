@@ -11,6 +11,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- OpenAPI document of the product API hosts (docs/standards/api.md), added by AddModuleHost. -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Module DbContexts on PostgreSQL (ADR 0003) with Wolverine's durable outbox/inbox in the same transaction (ADR 0012). -->
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="WolverineFx.EntityFrameworkCore" />

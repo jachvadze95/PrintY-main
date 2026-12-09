@@ -10,6 +10,7 @@ namespace BuildingBlocks.Testing.Auth;
 /// Stands in for the Keycloak <c>printverse</c> realm in host tests: an in-memory RSA signing key, OIDC metadata and JWKS
 /// served by an in-process <see cref="HttpMessageHandler"/> (no network), and access tokens shaped like Keycloak's.
 /// Token times come from the given <see cref="TimeProvider"/>; give the host the same one to drive expiry.
+/// Safe to share between parallel tests.
 /// Wire a host with <see cref="Configuration"/> and <see cref="TestTokenIssuerServiceCollectionExtensions.AddTestTokenIssuer"/>.
 /// </summary>
 public sealed class TestTokenIssuer : IDisposable
@@ -30,6 +31,11 @@ public sealed class TestTokenIssuer : IDisposable
 
         _timeProvider = timeProvider;
         Authority = authority.TrimEnd('/');
+
+        // Generate both keys now. Windows creates an RSA key on its first use, and parallel tests racing on that
+        // first use would each create their own, so some tokens were signed with a key the JWKS never publishes.
+        _signingKey.ExportParameters(includePrivateParameters: false);
+        _foreignKey.ExportParameters(includePrivateParameters: false);
     }
 
     /// <summary>The realm URL, also the <c>iss</c> of every token unless overridden.</summary>

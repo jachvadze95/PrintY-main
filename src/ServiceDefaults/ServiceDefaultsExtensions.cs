@@ -86,20 +86,23 @@ public static class ServiceDefaultsExtensions
     }
 
     /// <summary>
-    /// Maps <c>/health</c> (all checks, readiness) and <c>/alive</c> (liveness only).
-    /// Anonymous, and only in Development: exposing health details in production is decided per deployment (ADR 0009).
+    /// Maps <c>/alive</c> in every environment: anonymous, only <c>live</c>-tagged checks, and only the overall status
+    /// text (for example <c>Healthy</c>), never check names or details, so orchestrators can probe it.
+    /// Maps <c>/health</c> (all checks, readiness) only in Development: exposing health details in production is
+    /// decided per deployment (ADR 0009).
     /// </summary>
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
 
+        app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
+        {
+            Predicate = registration => registration.Tags.Contains(LiveTag),
+        }).AllowAnonymous();
+
         if (app.Environment.IsDevelopment())
         {
             app.MapHealthChecks(HealthEndpointPath).AllowAnonymous();
-            app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
-            {
-                Predicate = registration => registration.Tags.Contains(LiveTag),
-            }).AllowAnonymous();
         }
 
         return app;

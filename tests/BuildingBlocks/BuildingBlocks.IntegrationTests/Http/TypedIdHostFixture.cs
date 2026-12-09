@@ -1,4 +1,5 @@
 using BuildingBlocks.Domain.Identifiers;
+using BuildingBlocks.Infrastructure.Http;
 using BuildingBlocks.Infrastructure.Serialization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -12,7 +13,7 @@ namespace BuildingBlocks.IntegrationTests.Http;
 
 /// <summary>
 /// A minimal API host in memory with endpoints that take and return <see cref="GizmoId"/> through route, query,
-/// body and dictionary keys. It runs as Production, where a binding failure is answered with 400 rather than thrown as in Development.
+/// body and dictionary keys, with the API hosts' problem details (<c>AddApiProblemDetails</c>). It runs as Production, where a binding failure is answered with 400 rather than thrown as in Development.
 /// </summary>
 public sealed class TypedIdHostFixture : IAsyncLifetime
 {
@@ -25,11 +26,11 @@ public sealed class TypedIdHostFixture : IAsyncLifetime
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Production });
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
-        builder.Services.AddProblemDetails();
+        builder.Services.AddApiProblemDetails();
         builder.Services.AddStronglyTypedIdJson();
 
         _app = builder.Build();
-        _app.UseStatusCodePages();
+        _app.UseApiProblemDetails();
 
         _app.MapGet("/gizmos/{id}", (GizmoId id) => TypedResults.Ok(new Gizmo(id, "from route")));
         _app.MapGet("/gizmos", (GizmoId id) => TypedResults.Ok(new Gizmo(id, "from query")));
