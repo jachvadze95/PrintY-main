@@ -1,5 +1,6 @@
 using BuildingBlocks.Infrastructure.Persistence;
 using Fleet.Domain.Organizations;
+using Fleet.Domain.Printers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Fleet.Infrastructure;
@@ -13,6 +14,8 @@ public sealed class FleetDbContext(DbContextOptions<FleetDbContext> options) : D
     public DbSet<Organization> Organizations => Set<Organization>();
 
     public DbSet<Site> Sites => Set<Site>();
+
+    public DbSet<Printer> Printers => Set<Printer>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         configurationBuilder.MapStronglyTypedIds(Fleet.Domain.AssemblyReference.Assembly, Fleet.Contracts.AssemblyReference.Assembly);
