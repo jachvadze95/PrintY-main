@@ -5,6 +5,12 @@
     <PackageReference Include="NetArchTest.Rules" />
   </ItemGroup>
 
+  <!-- Source discovery and rule helpers shared with the PrintX suite. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\ArchitectureTesting\ArchitectureTesting.csproj" />
+    <Using Include="ArchitectureTesting" />
+  </ItemGroup>
+
   <!--
     Every project under src/PrintY must be referenced here: ModuleDiscoveryTests finds the modules and processes from
     the folders and fails on a project it cannot load.

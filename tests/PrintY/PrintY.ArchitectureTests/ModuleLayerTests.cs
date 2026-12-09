@@ -28,7 +28,7 @@ public sealed class ModuleLayerTests
         "FluentValidation",
     ];
 
-    public static TheoryData<string> Modules => [.. PrintYSource.Modules];
+    public static TheoryData<string> Modules => [.. ProductSource.PrintY.Modules];
 
     /// <summary>
     /// Real types that use each forbidden namespace, so a rule that stops matching fails here instead of passing
@@ -54,7 +54,7 @@ public sealed class ModuleLayerTests
     {
         var forbidden = _libraries.Concat(OwnLayers(module, "Application", "Infrastructure", "Endpoints"));
 
-        var violations = PrintYSource.TypesDependingOn([PrintYSource.Load(module, "Domain")], forbidden);
+        var violations = SourceTree.TypesDependingOn([SourceTree.Load(module, "Domain")], forbidden);
 
         Assert.True(violations.Count == 0, "Domain types with forbidden dependencies: " + string.Join(", ", violations));
     }
@@ -63,7 +63,7 @@ public sealed class ModuleLayerTests
     [MemberData(nameof(Modules))]
     public void Domain_does_not_use_another_modules_Contracts(string module)
     {
-        var violations = PrintYSource.TypesDependingOn([PrintYSource.Load(module, "Domain")], OtherModulesContracts(module));
+        var violations = SourceTree.TypesDependingOn([SourceTree.Load(module, "Domain")], OtherModulesContracts(module));
 
         Assert.True(violations.Count == 0, "Domain types using another module's Contracts: " + string.Join(", ", violations));
     }
@@ -72,7 +72,7 @@ public sealed class ModuleLayerTests
     [MemberData(nameof(Modules))]
     public void Domain_assembly_references_only_BuildingBlocks_Domain_its_own_Contracts_and_the_BCL(string module)
     {
-        var references = PrintYSource.NonFrameworkReferences(PrintYSource.Load(module, "Domain"));
+        var references = SourceTree.NonFrameworkReferences(SourceTree.Load(module, "Domain"));
 
         Assert.Empty(references.Except(DomainAllowed(module)));
     }
@@ -81,7 +81,7 @@ public sealed class ModuleLayerTests
     [MemberData(nameof(Modules))]
     public void Domain_project_references_only_BuildingBlocks_Domain_and_its_own_Contracts(string module)
     {
-        var references = PrintYSource.ProjectReferenceNames(PrintYSource.ProjectFile(module, "Domain"));
+        var references = SourceTree.ProjectReferenceNames(ProductSource.PrintY.ProjectFile(module, "Domain"));
 
         Assert.Empty(references.Except(DomainAllowed(module)));
     }
@@ -90,7 +90,7 @@ public sealed class ModuleLayerTests
     [MemberData(nameof(Modules))]
     public void Domain_project_does_not_reference_another_modules_Contracts(string module)
     {
-        var references = PrintYSource.ProjectReferenceNames(PrintYSource.ProjectFile(module, "Domain"));
+        var references = SourceTree.ProjectReferenceNames(ProductSource.PrintY.ProjectFile(module, "Domain"));
 
         Assert.Empty(ContractsOfOtherModules(references, module));
     }
@@ -101,7 +101,7 @@ public sealed class ModuleLayerTests
     {
         string[] forbidden = [.. OwnLayers(module, "Infrastructure", "Endpoints"), "Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore"];
 
-        var violations = PrintYSource.TypesDependingOn([PrintYSource.Load(module, "Application")], forbidden);
+        var violations = SourceTree.TypesDependingOn([SourceTree.Load(module, "Application")], forbidden);
 
         Assert.True(violations.Count == 0, "Application types with forbidden dependencies: " + string.Join(", ", violations));
     }
@@ -110,7 +110,7 @@ public sealed class ModuleLayerTests
     [MemberData(nameof(Modules))]
     public void Application_project_does_not_reference_its_Infrastructure_or_Endpoints(string module)
     {
-        var references = PrintYSource.ProjectReferenceNames(PrintYSource.ProjectFile(module, "Application"));
+        var references = SourceTree.ProjectReferenceNames(ProductSource.PrintY.ProjectFile(module, "Application"));
 
         Assert.Empty(references.Intersect(OwnLayers(module, "Infrastructure", "Endpoints")));
     }
@@ -119,9 +119,9 @@ public sealed class ModuleLayerTests
     [MemberData(nameof(Modules))]
     public void Contracts_uses_no_library_and_none_of_its_own_internal_layers(string module)
     {
-        var forbidden = _libraries.Concat(OwnLayers(module, PrintYSource.InternalLayers));
+        var forbidden = _libraries.Concat(OwnLayers(module, ProductSource.InternalLayers));
 
-        var violations = PrintYSource.TypesDependingOn([PrintYSource.Load(module, "Contracts")], forbidden);
+        var violations = SourceTree.TypesDependingOn([SourceTree.Load(module, "Contracts")], forbidden);
 
         Assert.True(violations.Count == 0, "Contracts types with forbidden dependencies: " + string.Join(", ", violations));
     }
@@ -130,7 +130,7 @@ public sealed class ModuleLayerTests
     [MemberData(nameof(Modules))]
     public void Contracts_assembly_references_only_BuildingBlocks_Domain_other_modules_Contracts_and_the_BCL(string module)
     {
-        var references = PrintYSource.NonFrameworkReferences(PrintYSource.Load(module, "Contracts"));
+        var references = SourceTree.NonFrameworkReferences(SourceTree.Load(module, "Contracts"));
 
         Assert.Empty(ContractsDisallowed(references, module));
     }
@@ -139,7 +139,7 @@ public sealed class ModuleLayerTests
     [MemberData(nameof(Modules))]
     public void Contracts_project_references_only_BuildingBlocks_Domain_and_other_modules_Contracts(string module)
     {
-        var references = PrintYSource.ProjectReferenceNames(PrintYSource.ProjectFile(module, "Contracts"));
+        var references = SourceTree.ProjectReferenceNames(ProductSource.PrintY.ProjectFile(module, "Contracts"));
 
         Assert.Empty(ContractsDisallowed(references, module));
     }
@@ -148,7 +148,7 @@ public sealed class ModuleLayerTests
     [MemberData(nameof(Modules))]
     public void Endpoints_does_not_use_its_Infrastructure(string module)
     {
-        var violations = PrintYSource.TypesDependingOn([PrintYSource.Load(module, "Endpoints")], [$"{module}.Infrastructure"]);
+        var violations = SourceTree.TypesDependingOn([SourceTree.Load(module, "Endpoints")], [$"{module}.Infrastructure"]);
 
         Assert.True(violations.Count == 0, "Endpoints types using Infrastructure: " + string.Join(", ", violations));
     }
@@ -157,7 +157,7 @@ public sealed class ModuleLayerTests
     [MemberData(nameof(Modules))]
     public void Endpoints_project_does_not_reference_its_Infrastructure(string module)
     {
-        var references = PrintYSource.ProjectReferenceNames(PrintYSource.ProjectFile(module, "Endpoints"));
+        var references = SourceTree.ProjectReferenceNames(ProductSource.PrintY.ProjectFile(module, "Endpoints"));
 
         Assert.DoesNotContain($"{module}.Infrastructure", references);
     }
@@ -166,7 +166,7 @@ public sealed class ModuleLayerTests
     [MemberData(nameof(Modules))]
     public void In_Infrastructure_only_the_module_class_uses_Endpoints(string module)
     {
-        var violations = PrintYSource.TypesDependingOn([PrintYSource.Load(module, "Infrastructure")], [$"{module}.Endpoints"], exempt: [$"{module}Module"]);
+        var violations = SourceTree.TypesDependingOn([SourceTree.Load(module, "Infrastructure")], [$"{module}.Endpoints"], exempt: [$"{module}Module"]);
 
         Assert.True(violations.Count == 0, "Infrastructure types using Endpoints outside the module class: " + string.Join(", ", violations));
     }
@@ -174,7 +174,7 @@ public sealed class ModuleLayerTests
     [Fact]
     public void The_Infrastructure_rule_without_its_exemption_flags_FleetModule()
     {
-        var violations = PrintYSource.TypesDependingOn([PrintYSource.Load("Fleet", "Infrastructure")], ["Fleet.Endpoints"]);
+        var violations = SourceTree.TypesDependingOn([SourceTree.Load("Fleet", "Infrastructure")], ["Fleet.Endpoints"]);
 
         Assert.Equal(["Fleet.Infrastructure.FleetModule"], violations);
     }
@@ -183,7 +183,7 @@ public sealed class ModuleLayerTests
     [MemberData(nameof(KnownDependencies))]
     public void A_forbidden_namespace_flags_a_type_that_uses_it(string forbidden, string assembly, string type)
     {
-        var violations = PrintYSource.TypesDependingOn([PrintYSource.Load(assembly)], [forbidden]);
+        var violations = SourceTree.TypesDependingOn([SourceTree.Load(assembly)], [forbidden]);
 
         Assert.Contains(type, violations);
     }
@@ -194,7 +194,7 @@ public sealed class ModuleLayerTests
         var known = KnownDependencies.Select(row => row.Data.Item1);
         string[] withoutUserYet = ["Fleet.Domain", "Fleet.Application"];
 
-        var forbidden = _libraries.Concat(OwnLayers("Fleet", PrintYSource.InternalLayers)).Distinct();
+        var forbidden = _libraries.Concat(OwnLayers("Fleet", ProductSource.InternalLayers)).Distinct();
 
         Assert.Empty(forbidden.Except(known).Except(withoutUserYet));
     }
@@ -202,9 +202,9 @@ public sealed class ModuleLayerTests
     [Fact]
     public void The_reference_rules_flag_a_project_outside_the_allowed_set()
     {
-        var infrastructureAssemblyReferences = PrintYSource.NonFrameworkReferences(PrintYSource.Load("Fleet", "Infrastructure"));
-        var applicationProjectReferences = PrintYSource.ProjectReferenceNames(PrintYSource.ProjectFile("Fleet", "Application"));
-        var infrastructureProjectReferences = PrintYSource.ProjectReferenceNames(PrintYSource.ProjectFile("Fleet", "Infrastructure"));
+        var infrastructureAssemblyReferences = SourceTree.NonFrameworkReferences(SourceTree.Load("Fleet", "Infrastructure"));
+        var applicationProjectReferences = SourceTree.ProjectReferenceNames(ProductSource.PrintY.ProjectFile("Fleet", "Application"));
+        var infrastructureProjectReferences = SourceTree.ProjectReferenceNames(ProductSource.PrintY.ProjectFile("Fleet", "Infrastructure"));
 
         Assert.Contains("Microsoft.EntityFrameworkCore", infrastructureAssemblyReferences.Except(DomainAllowed("Fleet")));
         Assert.Equal(["BuildingBlocks.Application", "Fleet.Domain"], applicationProjectReferences.Except(DomainAllowed("Fleet")));
@@ -218,7 +218,7 @@ public sealed class ModuleLayerTests
     [Fact]
     public void The_other_Contracts_rule_flags_a_reference_to_a_Contracts_that_is_not_the_modules_own()
     {
-        var references = PrintYSource.ProjectReferenceNames(PrintYSource.ProjectFile("Fleet", "Application"));
+        var references = SourceTree.ProjectReferenceNames(ProductSource.PrintY.ProjectFile("Fleet", "Application"));
 
         Assert.Equal(["Fleet.Contracts"], ContractsOfOtherModules(references, "Jobs"));
         Assert.Empty(ContractsOfOtherModules(references, "Fleet"));
@@ -233,9 +233,9 @@ public sealed class ModuleLayerTests
     [Fact]
     public void The_Contracts_reference_rules_allow_other_Contracts_and_flag_internal_layers()
     {
-        var applicationProjectReferences = PrintYSource.ProjectReferenceNames(PrintYSource.ProjectFile("Fleet", "Application"));
-        var infrastructureProjectReferences = PrintYSource.ProjectReferenceNames(PrintYSource.ProjectFile("Fleet", "Infrastructure"));
-        var infrastructureAssemblyReferences = PrintYSource.NonFrameworkReferences(PrintYSource.Load("Fleet", "Infrastructure"));
+        var applicationProjectReferences = SourceTree.ProjectReferenceNames(ProductSource.PrintY.ProjectFile("Fleet", "Application"));
+        var infrastructureProjectReferences = SourceTree.ProjectReferenceNames(ProductSource.PrintY.ProjectFile("Fleet", "Infrastructure"));
+        var infrastructureAssemblyReferences = SourceTree.NonFrameworkReferences(SourceTree.Load("Fleet", "Infrastructure"));
 
         Assert.Equal(["BuildingBlocks.Application", "Fleet.Domain"], ContractsDisallowed(applicationProjectReferences, "Jobs"));
         Assert.Equal(["BuildingBlocks.Infrastructure", "Fleet.Application", "Fleet.Endpoints"], ContractsDisallowed(infrastructureProjectReferences, "Fleet"));
@@ -250,8 +250,8 @@ public sealed class ModuleLayerTests
     [Fact]
     public void The_domain_rules_reject_another_modules_contracts()
     {
-        var asJobs = PrintYSource.TypesDependingOn([PrintYSource.Load("Fleet", "Infrastructure")], OtherModulesContracts("Jobs"));
-        var asFleet = PrintYSource.TypesDependingOn([PrintYSource.Load("Fleet", "Infrastructure")], OtherModulesContracts("Fleet"));
+        var asJobs = SourceTree.TypesDependingOn([SourceTree.Load("Fleet", "Infrastructure")], OtherModulesContracts("Jobs"));
+        var asFleet = SourceTree.TypesDependingOn([SourceTree.Load("Fleet", "Infrastructure")], OtherModulesContracts("Fleet"));
 
         Assert.Contains("Fleet.Infrastructure.FleetDbContext", asJobs);
         Assert.Empty(asFleet);
@@ -267,7 +267,7 @@ public sealed class ModuleLayerTests
     private static string[] DomainAllowed(string module) => [BuildingBlocksDomain, $"{module}.Contracts"];
 
     private static IEnumerable<string> OtherModulesContracts(string module) =>
-        PrintYSource.Modules.Where(other => other != module).Select(other => $"{other}.Contracts");
+        ProductSource.PrintY.Modules.Where(other => other != module).Select(other => $"{other}.Contracts");
 
     private static IEnumerable<string> ContractsOfOtherModules(IEnumerable<string> projectNames, string module) =>
         projectNames.Where(name => IsAnotherModulesContracts(name, module));

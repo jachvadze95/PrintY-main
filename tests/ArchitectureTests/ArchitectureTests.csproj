@@ -4,6 +4,11 @@
     <PackageReference Include="NetArchTest.Rules" />
   </ItemGroup>
 
+  <!-- The helpers the product suites share; SourceTreeTests covers them. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ArchitectureTesting\ArchitectureTesting.csproj" />
+  </ItemGroup>
+
   <!-- Every project under src/ must be referenced here: ProcessBoundaryTests finds them from the folder and fails on a missing one. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\AppHost\AppHost.csproj" />

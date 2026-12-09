@@ -54,6 +54,9 @@
   <Folder Name="/tests/ArchitectureTests/">
     <Project Path="tests/ArchitectureTests/ArchitectureTests.csproj" />
   </Folder>
+  <Folder Name="/tests/ArchitectureTesting/">
+    <Project Path="tests/ArchitectureTesting/ArchitectureTesting.csproj" />
+  </Folder>
   <Folder Name="/tests/Contracts/">
     <Project Path="tests/Contracts/Contracts.Tests/Contracts.Tests.csproj" />
   </Folder>
@@ -71,6 +74,7 @@
   </Folder>
   <Folder Name="/tests/PrintX/">
     <Project Path="tests/PrintX/PrintX.Api.IntegrationTests/PrintX.Api.IntegrationTests.csproj" />
+    <Project Path="tests/PrintX/PrintX.ArchitectureTests/PrintX.ArchitectureTests.csproj" />
   </Folder>
   <Folder Name="/tests/PrintY/">
     <Project Path="tests/PrintY/PrintY.Api.IntegrationTests/PrintY.Api.IntegrationTests.csproj" />
