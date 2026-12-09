@@ -12,6 +12,7 @@
     <Project Path="src/Contracts/Contracts/Contracts.csproj" />
   </Folder>
   <Folder Name="/src/PrintY/">
+    <Project Path="src/PrintY/PrintY.Api/PrintY.Api.csproj" />
     <Project Path="src/PrintY/PrintY.SlicerWorker/PrintY.SlicerWorker.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -37,6 +38,7 @@
     <File Path="global.json" />
   </Folder>
   <Folder Name="/tests/PrintY/">
+    <Project Path="tests/PrintY/PrintY.Api.IntegrationTests/PrintY.Api.IntegrationTests.csproj" />
     <Project Path="tests/PrintY/PrintY.SlicerWorker.TestProcess/PrintY.SlicerWorker.TestProcess.csproj" />
     <Project Path="tests/PrintY/PrintY.SlicerWorker.UnitTests/PrintY.SlicerWorker.UnitTests.csproj" />
   </Folder>

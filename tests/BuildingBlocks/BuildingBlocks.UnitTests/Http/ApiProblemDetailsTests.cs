@@ -85,6 +85,22 @@ public sealed class ApiProblemDetailsTests
     }
 
     [Fact]
+    public void Module_callback_that_sets_the_code_keeps_it()
+    {
+        using var services = new ServiceCollection()
+            .AddLogging()
+            .AddApiProblemDetails()
+            .AddProblemDetails(o => o.CustomizeProblemDetails =
+                c => c.ProblemDetails.Extensions[ErrorProblemDetailsExtensions.CodeExtension] = "Printer.Offline")
+            .BuildServiceProvider();
+        var problem = new ProblemDetails { Status = 404 };
+
+        Customize(services, problem);
+
+        Assert.Equal("Printer.Offline", problem.Extensions[ErrorProblemDetailsExtensions.CodeExtension]);
+    }
+
+    [Fact]
     public async Task Error_written_as_problem_keeps_its_own_code()
     {
         using var services = Services();
