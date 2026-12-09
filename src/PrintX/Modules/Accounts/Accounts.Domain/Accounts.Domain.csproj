@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Accounts domain (profiles, roles, own 3D generation provider keys). May reference only BuildingBlocks.Domain and Accounts.Contracts (owner decision, 2026-12-09; PrintXArchitectureTests). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Domain\BuildingBlocks.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

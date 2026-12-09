@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Catalog persistence and adapters, and CatalogModule, the module's registration in PrintX.Api. It references the
+    Endpoints project only so CatalogModule can map the module's endpoints.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Catalog.Application\Catalog.Application.csproj" />
+    <ProjectReference Include="..\Catalog.Endpoints\Catalog.Endpoints.csproj" />
+  </ItemGroup>
+
+</Project>

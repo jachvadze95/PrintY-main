@@ -13,6 +13,21 @@
     <ProjectReference Include="..\..\src\Contracts\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\src\ServiceDefaults\ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\src\PrintX\PrintX.Api\PrintX.Api.csproj" />
+    <ProjectReference Include="..\..\src\PrintX\Modules\Accounts\Accounts.Contracts\Accounts.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\PrintX\Modules\Accounts\Accounts.Domain\Accounts.Domain.csproj" />
+    <ProjectReference Include="..\..\src\PrintX\Modules\Accounts\Accounts.Application\Accounts.Application.csproj" />
+    <ProjectReference Include="..\..\src\PrintX\Modules\Accounts\Accounts.Endpoints\Accounts.Endpoints.csproj" />
+    <ProjectReference Include="..\..\src\PrintX\Modules\Accounts\Accounts.Infrastructure\Accounts.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\PrintX\Modules\Catalog\Catalog.Contracts\Catalog.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\PrintX\Modules\Catalog\Catalog.Domain\Catalog.Domain.csproj" />
+    <ProjectReference Include="..\..\src\PrintX\Modules\Catalog\Catalog.Application\Catalog.Application.csproj" />
+    <ProjectReference Include="..\..\src\PrintX\Modules\Catalog\Catalog.Endpoints\Catalog.Endpoints.csproj" />
+    <ProjectReference Include="..\..\src\PrintX\Modules\Catalog\Catalog.Infrastructure\Catalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\PrintX\Modules\Generation\Generation.Contracts\Generation.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\PrintX\Modules\Generation\Generation.Domain\Generation.Domain.csproj" />
+    <ProjectReference Include="..\..\src\PrintX\Modules\Generation\Generation.Application\Generation.Application.csproj" />
+    <ProjectReference Include="..\..\src\PrintX\Modules\Generation\Generation.Endpoints\Generation.Endpoints.csproj" />
+    <ProjectReference Include="..\..\src\PrintX\Modules\Generation\Generation.Infrastructure\Generation.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\PrintY\PrintY.Api\PrintY.Api.csproj" />
     <ProjectReference Include="..\..\src\PrintY\PrintY.SlicerWorker\PrintY.SlicerWorker.csproj" />
   </ItemGroup>

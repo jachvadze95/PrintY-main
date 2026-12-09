@@ -29,6 +29,9 @@ public sealed class PrintXApiFactory : WebApplicationFactory<Program>, IAsyncLif
 
     public TestTokenIssuer Issuer { get; }
 
+    /// <summary>The PostgreSQL container's connection string, for tests that read the database directly.</summary>
+    public string ConnectionString => _postgres.GetConnectionString();
+
     public async ValueTask InitializeAsync()
     {
         await _postgres.StartAsync();
