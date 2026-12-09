@@ -6,5 +6,9 @@ import { defineConfig } from '@hey-api/openapi-ts'
 export default defineConfig({
   input: '../PrintX/PrintX.Api/openapi/printx-api.json',
   output: { path: 'src/api/printx/generated', postProcess: [] },
-  plugins: ['@hey-api/client-fetch', '@hey-api/typescript', '@hey-api/sdk'],
+  plugins: [
+    '@hey-api/client-fetch',
+    '@hey-api/typescript',
+    { name: '@hey-api/sdk', client: false },
+  ],
 })

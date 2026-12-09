@@ -4,7 +4,7 @@ import {
   getCurrentUser,
   type PrintxApiClient,
 } from '@printverse/frontend-shared/api/printx'
-import { useNuxtApp } from '#imports'
+import { usePrintxApi } from '~/features/api/use-printx-api'
 
 /** `unauthorized`: the API answered 401, so the user must sign in again. */
 export type CurrentUserError = 'unauthorized' | 'failed'
@@ -12,8 +12,17 @@ export type CurrentUserError = 'unauthorized' | 'failed'
 /**
  * Loads the signed-in user's subject and roles from `GET /api/v1/me`. Starts at once;
  * `reload()` tries again. Pass `client` in tests; the app uses the `$printxApi` plugin.
+ * Throws when there is no client, rather than letting a call go out without one.
  */
-export function useCurrentUser(client: PrintxApiClient = useNuxtApp().$printxApi) {
+export function useCurrentUser(client?: PrintxApiClient) {
+  const found = client ?? usePrintxApi()
+  if (!found) {
+    // plugins/api.client.ts runs only in the browser; a server-rendered caller has no client.
+    throw new Error(
+      'useCurrentUser: $printxApi is missing (plugins/api.client.ts runs only in the browser).',
+    )
+  }
+  const api: PrintxApiClient = found
   const data = ref<CurrentUserResponse>()
   const pending = ref(true)
   const error = ref<CurrentUserError>()
@@ -22,7 +31,7 @@ export function useCurrentUser(client: PrintxApiClient = useNuxtApp().$printxApi
     pending.value = true
     error.value = undefined
     try {
-      const result = await getCurrentUser({ client })
+      const result = await getCurrentUser({ client: api })
       if (result.data) {
         data.value = result.data
       } else {

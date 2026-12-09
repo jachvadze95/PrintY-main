@@ -54,6 +54,8 @@ Contrast (checked): `text` 13:1 or more, `text-muted` 6.5:1 or more, `primary` 4
 
 All three are SIL Open Font License. Self-host them (no runtime Google Fonts call); the UI kit picks the loading method.
 
+The UI kit loads these weights in `src/Frontend.Shared/src/styles/fonts.css`, and `src/Frontend.Shared/test/fonts.test.ts` repeats the weights table above to check it. Change the table, `fonts.css` and the test together.
+
 Scale (`--text-*`): xs 12, sm 14, md 16, lg 18, xl 22, 2xl 28, 3xl 36, 4xl 44, 5xl 60 px. Headings use `--leading-tight` and `--tracking-display`; body uses `--leading-normal`, long text `--leading-relaxed`. Eyebrow labels: mono, xs, uppercase, `--tracking-label`, muted.
 
 | Use | Size | Font |

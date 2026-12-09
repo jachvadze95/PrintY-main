@@ -6,6 +6,8 @@ name: CI
 # - Containers: image build on PRs and push to GHCR on master (ADR 0009) arrive with the
 #   first service Dockerfile (F-07 / F-09). That job gets its own `packages: write`.
 # Legacy root projects (Identity/, PrintY.*/) are not built; they are deleted in F-14.
+# `npm audit` reads the live advisory database, so a new high advisory can turn an unrelated
+# PR red. That is intended: no high or critical finding merges (docs/standards/security.md).
 
 on:
   pull_request:
@@ -112,6 +114,25 @@ jobs:
 
       - name: Audit (high and above)
         run: npm audit --audit-level=high
+
+      # `--if-present` below would pass quietly if a workspace lost a script. Every workspace
+      # must have lint, typecheck and test; an app (a workspace with a `dev` script) also build.
+      - name: Workspaces declare the checked scripts
+        run: |
+          node --input-type=module <<'EOF'
+          import { readFileSync } from 'node:fs'
+          const root = JSON.parse(readFileSync('package.json', 'utf8'))
+          let missing = 0
+          for (const workspace of root.workspaces) {
+            const { scripts = {} } = JSON.parse(readFileSync(`${workspace}/package.json`, 'utf8'))
+            const required = ['lint', 'typecheck', 'test', ...(scripts.dev ? ['build'] : [])]
+            for (const script of required.filter((name) => !scripts[name])) {
+              console.log(`::error file=${workspace}/package.json::${workspace} has no "${script}" script`)
+              missing++
+            }
+          }
+          process.exit(missing ? 1 : 0)
+          EOF
 
       # Regenerates the PrintX API client from the committed OpenAPI document and fails on any
       # difference from the committed client under src/Frontend.Shared/src/api (#139).
