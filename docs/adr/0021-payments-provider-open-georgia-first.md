@@ -1,6 +1,6 @@
 # 0021. Payment provider stays open; Georgia is the launch market
 
-- Status: Proposed (accepted when the product owner merges the PR that adds it; records the product owner's decision in the project chat, 2026-12-09)
+- Status: Accepted (the product owner merged #145 on 2026-12-09; records the product owner's decision in the project chat, 2026-12-09)
 - Date: 2026-12-09
 - Issue: #143
 - Amends: [0008](0008-payments.md) (its choice of Stripe as the provider, which was conditional on the market)

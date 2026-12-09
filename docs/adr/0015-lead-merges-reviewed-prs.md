@@ -1,6 +1,6 @@
 # 0015. The lead merges reviewed, green PRs
 
-- Status: Proposed (accepted when the product owner merges the PR that adds it)
+- Status: Accepted (the product owner merged #60 on 2026-12-08)
 - Date: 2026-12-08
 - Issue: #59
 - Supersedes: [0013](0013-lead-merges-low-risk-prs.md)

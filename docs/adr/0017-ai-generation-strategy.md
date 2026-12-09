@@ -1,6 +1,6 @@
 # 0017. AI generation strategy: credits first, bring-your-own key for 3D providers only
 
-- Status: Proposed (accepted when the product owner merges the PR that adds it; records the product owner's decision on [#18](https://github.com/jachvadze95/PrintY-main/issues/18#issuecomment-7548774147), 2026-12-09)
+- Status: Accepted (the product owner merged #129 on 2026-12-09; records the product owner's decision on [#18](https://github.com/jachvadze95/PrintY-main/issues/18#issuecomment-7548774147), 2026-12-09)
 - Date: 2026-12-09
 - Issue: #128
 - Supersedes (in part): [0006](0006-ai-generation-providers.md) (its beta order, "one provider plus bring-your-own key, platform credits after beta", and its key scope, "their own AI subscription")

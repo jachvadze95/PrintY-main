@@ -1,6 +1,6 @@
 # 0019. PrintX web sign-in uses a backend for frontend
 
-- Status: Proposed (accepted when the product owner merges the PR that adds it; records the product owner's decision of 2026-12-09, project chat, relayed by the lead)
+- Status: Accepted (the product owner merged #153 on 2026-12-09; records the product owner's decision of 2026-12-09, project chat, relayed by the lead)
 - Date: 2026-12-09
 - Issue: #151 (implementation: #152)
 - Amends: [0004](0004-keycloak.md) (the `printx-web` client becomes confidential)
