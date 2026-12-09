@@ -186,7 +186,10 @@
           }
         }
       },
-      "OrganizationId": { },
+      "OrganizationId": {
+        "type": "string",
+        "format": "uuid"
+      },
       "OrganizationResponse": {
         "required": [
           "id",
