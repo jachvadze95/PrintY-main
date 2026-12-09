@@ -5,7 +5,7 @@ using Microsoft.Extensions.Hosting;
 namespace ServiceDefaults.UnitTests;
 
 /// <summary>
-/// Health endpoints are mapped only in Development (ADR 0009). The app is built but never started,
+/// <c>/alive</c> is mapped in every environment, the full <c>/health</c> only in Development (ADR 0009, #82). The app is built but never started,
 /// so these tests need no port, network or Docker: they read the mapped routes from the endpoint data sources.
 /// </summary>
 public sealed class DefaultEndpointsTests
@@ -13,7 +13,7 @@ public sealed class DefaultEndpointsTests
     [Theory]
     [InlineData("Production")]
     [InlineData("Staging")]
-    public async Task MapDefaultEndpoints_OutsideDevelopment_MapsNoHealthEndpoints(string environmentName)
+    public async Task MapDefaultEndpoints_OutsideDevelopment_MapsAlivenessButNotHealth(string environmentName)
     {
         await using var app = BuildApp(environmentName);
 
@@ -21,7 +21,7 @@ public sealed class DefaultEndpointsTests
 
         var routes = MappedRoutes(app);
         Assert.DoesNotContain(ServiceDefaultsExtensions.HealthEndpointPath, routes);
-        Assert.DoesNotContain(ServiceDefaultsExtensions.AlivenessEndpointPath, routes);
+        Assert.Contains(ServiceDefaultsExtensions.AlivenessEndpointPath, routes);
     }
 
     [Fact]

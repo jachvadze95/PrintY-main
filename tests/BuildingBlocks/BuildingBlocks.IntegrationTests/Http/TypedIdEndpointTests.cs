@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using BuildingBlocks.Infrastructure.Http;
 using BuildingBlocks.Infrastructure.Serialization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,7 +9,8 @@ namespace BuildingBlocks.IntegrationTests.Http;
 
 /// <summary>
 /// Typed IDs at the HTTP edge: route and query binding (IParsable) and JSON bodies and dictionary keys (one
-/// registration). Everywhere, an ID is a non-empty GUID in the "D" format; anything else is 400 ProblemDetails.
+/// registration). Everywhere, an ID is a non-empty GUID in the "D" format; anything else is 400 ProblemDetails
+/// with the code <c>Request.Invalid</c>.
 /// </summary>
 public sealed class TypedIdEndpointTests(TypedIdHostFixture fixture) : IClassFixture<TypedIdHostFixture>
 {
@@ -178,5 +180,6 @@ public sealed class TypedIdEndpointTests(TypedIdHostFixture fixture) : IClassFix
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(_ct);
         Assert.Equal(400, problem!.Status);
+        Assert.Equal(HttpErrorCodes.Invalid, problem.Extensions[ErrorProblemDetailsExtensions.CodeExtension]?.ToString());
     }
 }

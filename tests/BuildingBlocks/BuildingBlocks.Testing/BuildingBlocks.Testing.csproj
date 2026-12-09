@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Test support shared by test projects (token issuer, clock, log recorder, in-memory file storage). A library, not a test project. -->
+  <!-- Test support shared by test projects (token issuer, clock, log recorder, in-memory file storage, module host guard). A library, not a test project. -->
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <IsTestProject>false</IsTestProject>
@@ -22,6 +22,8 @@
   <ItemGroup>
     <!-- The file storage port and key rules the in-memory fake implements. -->
     <ProjectReference Include="..\..\..\src\BuildingBlocks\BuildingBlocks.Application\BuildingBlocks.Application.csproj" />
+    <!-- The module host the host guard checks (IModule, the messaging and persistence registries). -->
+    <ProjectReference Include="..\..\..\src\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

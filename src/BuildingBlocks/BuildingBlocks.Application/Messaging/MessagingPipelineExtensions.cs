@@ -33,6 +33,11 @@ public static class MessagingPipelineExtensions
 
         options.Discovery.IncludeAssembly(moduleAssembly);
         AddValidators(options.Services, moduleAssembly);
+        var registry = PipelineRegistry(options);
+        if (!registry.Assemblies.Contains(moduleAssembly))
+        {
+            registry.Assemblies.Add(moduleAssembly);
+        }
 
         if (configure is not null)
         {
@@ -62,6 +67,32 @@ public static class MessagingPipelineExtensions
         return options.Policies.OfType<MessagingPipelinePolicy>().Any();
     }
 
+    /// <summary>
+    /// The assemblies passed to <see cref="AddModulePipeline"/> for this host, in registration order and without
+    /// duplicates. A host test checks every module's application assembly is among them.
+    /// </summary>
+    public static IReadOnlyList<Assembly> ModulePipelineAssemblies(this WolverineOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return FindRegistry(options)?.Assemblies.ToList() ?? [];
+    }
+
+    private static ModulePipelineRegistry? FindRegistry(WolverineOptions options) =>
+        options.Services.FirstOrDefault(d => d.ServiceType == typeof(ModulePipelineRegistry))
+            ?.ImplementationInstance as ModulePipelineRegistry;
+
+    private static ModulePipelineRegistry PipelineRegistry(WolverineOptions options)
+    {
+        if (FindRegistry(options) is { } registry)
+        {
+            return registry;
+        }
+
+        registry = new ModulePipelineRegistry();
+        options.Services.AddSingleton(registry);
+        return registry;
+    }
+
     private static void AddValidators(IServiceCollection services, Assembly assembly)
     {
         var registrations = assembly.GetTypes()
@@ -74,5 +105,11 @@ public static class MessagingPipelineExtensions
         {
             services.TryAddEnumerable(registration);
         }
+    }
+
+    /// <summary>The assemblies registered with <see cref="AddModulePipeline"/>.</summary>
+    private sealed class ModulePipelineRegistry
+    {
+        public List<Assembly> Assemblies { get; } = [];
     }
 }

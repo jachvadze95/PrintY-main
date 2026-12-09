@@ -67,7 +67,7 @@ public static partial class ModulePersistenceExtensions
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
-        if (options.Services.Any(d => d.ServiceType == typeof(ModulePersistenceRegistry)))
+        if (options.HasMessagingHost())
         {
             throw new InvalidOperationException($"{nameof(AddMessagingHost)} is already called for this host.");
         }
@@ -150,8 +150,7 @@ public static partial class ModulePersistenceExtensions
                 nameof(schema));
         }
 
-        var registry = options.Services.FirstOrDefault(d => d.ServiceType == typeof(ModulePersistenceRegistry))
-            ?.ImplementationInstance as ModulePersistenceRegistry
+        var registry = FindRegistry(options)
             ?? throw new InvalidOperationException(
                 $"Call {nameof(AddMessagingHost)} before {nameof(AddModuleDbContext)}.");
 
@@ -173,6 +172,24 @@ public static partial class ModulePersistenceExtensions
 
         return options;
     }
+
+    /// <summary>Whether <see cref="AddMessagingHost"/> has run for this host.</summary>
+    public static bool HasMessagingHost(this WolverineOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return FindRegistry(options) is not null;
+    }
+
+    /// <summary>The schemas registered with <see cref="AddModuleDbContext{TDbContext}"/> for this host.</summary>
+    public static IReadOnlyCollection<string> ModuleSchemas(this WolverineOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return FindRegistry(options)?.Schemas.ToList() ?? [];
+    }
+
+    private static ModulePersistenceRegistry? FindRegistry(WolverineOptions options) =>
+        options.Services.FirstOrDefault(d => d.ServiceType == typeof(ModulePersistenceRegistry))
+            ?.ImplementationInstance as ModulePersistenceRegistry;
 
     private static bool IsEventConsumerIn(HandlerChain chain, Assembly moduleAssembly) =>
         chain.MessageType.GetProperty(EventIdProperty) is not null

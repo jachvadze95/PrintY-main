@@ -68,6 +68,7 @@ public sealed partial class AuthTestHost : IAsyncDisposable
         app.MapGet("/admin", () => "admin").RequireAuthorization(policy => policy.RequireRole(RealmRoles.Admin));
         app.MapGet("/is-admin", (ICurrentUser user) => user.IsInRole(RealmRoles.Admin)).RequireAuthorization();
         app.MapGet("/anonymous", () => "anyone").AllowAnonymous();
+        app.MapCurrentUserEndpoint();
         app.MapGet("/undeclared", () => "forgot to declare authorization");
         app.MapGet("/log", (ILogger<AuthTestHost> logger) =>
         {
