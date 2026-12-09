@@ -1,4 +1,6 @@
+using BuildingBlocks.Infrastructure.Persistence;
 using Fleet.Application.Organizations;
+using Fleet.Domain;
 using Fleet.Infrastructure.Organizations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +21,7 @@ public static class FleetInfrastructureExtensions
 
         services.AddScoped<IOrganizationRepository, OrganizationRepository>();
         services.AddScoped<IOrganizationReader, OrganizationReader>();
+        services.AddUniqueConstraintError(SiteConfiguration.NameUniqueIndex, FleetErrors.SiteNameTaken);
         return services;
     }
 }

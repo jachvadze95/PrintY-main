@@ -70,6 +70,39 @@ public sealed class AddSiteTests(FleetApiFactory api)
         await AssertProblemAsync(response, HttpStatusCode.Conflict, FleetErrors.SiteNameTaken.Code);
     }
 
+    /// <summary>
+    /// A request that loses a race passes the aggregate's check, then fails on the unique index. The test reaches that
+    /// state directly: a row whose normalized name matches but whose name does not, so only the index sees the clash.
+    /// </summary>
+    [Fact]
+    public async Task Adding_a_site_that_fails_on_the_unique_index_returns_409_not_500()
+    {
+        var organizationId = await CreateOrganizationAsync();
+        await api.ExecuteAsync(
+            "insert into fleet.sites (id, organization_id, name, normalized_name, created_at) values (@id, @organization, 'Raced', 'HALL A', now())",
+            ("id", Guid.CreateVersion7()),
+            ("organization", organizationId));
+
+        using var response = await AddSiteAsync(organizationId, "Hall A", api.Token(RealmRoles.PrintYAdmin));
+
+        await AssertProblemAsync(response, HttpStatusCode.Conflict, FleetErrors.SiteNameTaken.Code);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.False(string.IsNullOrEmpty(body.RootElement.GetProperty("traceId").GetString()));
+    }
+
+    [Fact]
+    public async Task Getting_an_organization_orders_its_sites_like_the_aggregate_not_by_the_database_collation()
+    {
+        var organizationId = await CreateOrganizationAsync();
+        await AddedSiteAsync(organizationId, "hall b");
+        await AddedSiteAsync(organizationId, "Hall C");
+
+        using var response = await api.SendAsync(new(HttpMethod.Get, $"{Path}/{organizationId}"), api.Token(RealmRoles.PrintYAdmin));
+
+        var organization = (await response.Content.ReadFromJsonAsync<OrganizationBody>(TestContext.Current.CancellationToken))!;
+        Assert.Equal(["Hall C", "hall b"], organization.Sites.Select(s => s.Name));
+    }
+
     [Fact]
     public async Task Adding_a_site_without_a_token_returns_401()
     {

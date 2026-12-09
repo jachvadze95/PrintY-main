@@ -24,7 +24,8 @@ public static class ModuleHostExtensions
     internal const string DocumentGenerationAuthority = "https://openapi.invalid/realms/printverse";
 
     /// <summary>
-    /// ProblemDetails with a <c>code</c>, typed ID JSON, Keycloak authentication for <see cref="ModuleHost.Audience"/>,
+    /// ProblemDetails with a <c>code</c> (a registered unique violation becomes its module's error, see
+    /// <see cref="UniqueConstraintErrorsExtensions.AddUniqueConstraintError"/>), typed ID JSON, Keycloak authentication for <see cref="ModuleHost.Audience"/>,
     /// OpenAPI with the bearer scheme on every operation that is not <c>AllowAnonymous</c> and typed IDs as uuid strings, each module's services, and Wolverine: <c>AddMessagingHost</c>, the module pipeline for the host
     /// assembly and every module's application assembly, then each module's persistence.
     /// </summary>
@@ -55,6 +56,7 @@ public static class ModuleHostExtensions
         }
 
         builder.Services.AddApiProblemDetails();
+        builder.Services.AddExceptionHandler<UniqueConstraintExceptionHandler>();
         builder.Services.AddStronglyTypedIdJson();
         builder.AddKeycloakAuthentication(host.Audience);
         builder.Services.AddOpenApi(options => options
