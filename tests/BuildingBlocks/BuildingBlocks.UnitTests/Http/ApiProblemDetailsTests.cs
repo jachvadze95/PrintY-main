@@ -53,6 +53,38 @@ public sealed class ApiProblemDetailsTests
     }
 
     [Fact]
+    public void Callback_set_after_the_host_runs_and_the_default_code_is_kept()
+    {
+        using var services = new ServiceCollection()
+            .AddLogging()
+            .AddApiProblemDetails()
+            .AddProblemDetails(o => o.CustomizeProblemDetails = c => c.ProblemDetails.Extensions["module"] = "later")
+            .BuildServiceProvider();
+        var problem = new ProblemDetails { Status = 404 };
+
+        Customize(services, problem);
+
+        Assert.Equal("later", problem.Extensions["module"]);
+        Assert.Equal(HttpErrorCodes.NotFound, problem.Extensions[ErrorProblemDetailsExtensions.CodeExtension]);
+    }
+
+    [Fact]
+    public void Callback_set_before_the_host_still_runs()
+    {
+        using var services = new ServiceCollection()
+            .AddLogging()
+            .AddProblemDetails(o => o.CustomizeProblemDetails = c => c.ProblemDetails.Extensions["module"] = "earlier")
+            .AddApiProblemDetails()
+            .BuildServiceProvider();
+        var problem = new ProblemDetails { Status = 404 };
+
+        Customize(services, problem);
+
+        Assert.Equal("earlier", problem.Extensions["module"]);
+        Assert.Equal(HttpErrorCodes.NotFound, problem.Extensions[ErrorProblemDetailsExtensions.CodeExtension]);
+    }
+
+    [Fact]
     public async Task Error_written_as_problem_keeps_its_own_code()
     {
         using var services = Services();
@@ -69,6 +101,11 @@ public sealed class ApiProblemDetailsTests
     private static void Customize(ProblemDetails problem, int responseStatus = 200)
     {
         using var services = Services();
+        Customize(services, problem, responseStatus);
+    }
+
+    private static void Customize(ServiceProvider services, ProblemDetails problem, int responseStatus = 200)
+    {
         var context = new DefaultHttpContext { RequestServices = services };
         context.Response.StatusCode = responseStatus;
         var options = services.GetRequiredService<IOptions<ProblemDetailsOptions>>().Value;

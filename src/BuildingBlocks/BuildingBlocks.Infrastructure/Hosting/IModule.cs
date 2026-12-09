@@ -19,6 +19,12 @@ public interface IModule
     Assembly ApplicationAssembly { get; }
 
     /// <summary>Registers the module's own services (options, adapters).</summary>
+    /// <remarks>
+    /// The build starts the host once to write the OpenAPI document, with placeholder settings and no database or
+    /// identity provider. Options validated at startup (<c>ValidateOnStart</c>) and hosted services must tolerate that
+    /// run: no required setting without a default or placeholder, and nothing that connects to an external resource
+    /// during startup. Otherwise <c>dotnet build</c> of the API host fails.
+    /// </remarks>
     void AddServices(IHostApplicationBuilder builder);
 
     /// <summary>

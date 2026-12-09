@@ -12,17 +12,26 @@ public static class ApiProblemDetailsExtensions
 {
     /// <summary>
     /// <c>AddProblemDetails</c> with a default <c>code</c> from <see cref="HttpErrorCodes.ForStatus"/>. A <c>code</c>
-    /// already set, for example by <see cref="ErrorProblemDetailsExtensions.ToProblem"/>, is kept.
+    /// already set, for example by <see cref="ErrorProblemDetailsExtensions.ToProblem"/> or by another
+    /// <c>CustomizeProblemDetails</c> callback, is kept. Other callbacks, set before or after this call, still run
+    /// first: the default is added after all of them.
     /// </summary>
     public static IServiceCollection AddApiProblemDetails(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        return services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+        services.AddProblemDetails();
+        services.PostConfigure<ProblemDetailsOptions>(options =>
         {
-            var status = context.ProblemDetails.Status ?? context.HttpContext.Response.StatusCode;
-            context.ProblemDetails.Extensions.TryAdd(ErrorProblemDetailsExtensions.CodeExtension, HttpErrorCodes.ForStatus(status));
+            var previous = options.CustomizeProblemDetails;
+            options.CustomizeProblemDetails = context =>
+            {
+                previous?.Invoke(context);
+                var status = context.ProblemDetails.Status ?? context.HttpContext.Response.StatusCode;
+                context.ProblemDetails.Extensions.TryAdd(ErrorProblemDetailsExtensions.CodeExtension, HttpErrorCodes.ForStatus(status));
+            };
         });
+        return services;
     }
 
     /// <summary>
