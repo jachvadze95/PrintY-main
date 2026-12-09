@@ -26,13 +26,55 @@ public sealed partial class RealmExportTests
     [Theory]
     [InlineData("user")]
     [InlineData("creator")]
-    [InlineData("admin")]
+    [InlineData("printx-admin")]
+    [InlineData("printy-admin")]
     [InlineData("operator")]
     public void Realm_role_exists(string role)
     {
         using var realm = LoadRealm();
 
         Assert.Contains(role, RealmRoleNames(realm));
+    }
+
+    // The owner split the single admin role on 2026-12-09 (#133): a PrintX admin is no longer a PrintY admin.
+    [Fact]
+    public void Single_admin_role_no_longer_exists()
+    {
+        using var realm = LoadRealm();
+
+        Assert.DoesNotContain("admin", RealmRoleNames(realm));
+    }
+
+    [Theory]
+    [InlineData("printx-admin", "Administrator of PrintX")]
+    [InlineData("printy-admin", "Administrator of PrintY")]
+    public void Admin_role_is_described_as_its_product_administrator(string role, string descriptionStart)
+    {
+        using var realm = LoadRealm();
+
+        Assert.StartsWith(descriptionStart, RealmRoleDescription(realm, role), StringComparison.Ordinal);
+    }
+
+    // A realm role and a client may share a name in Keycloak; the description says which one this is.
+    [Fact]
+    public void Printy_admin_role_description_says_it_is_not_the_client()
+    {
+        using var realm = LoadRealm();
+
+        Assert.Contains("not the client printy-admin", RealmRoleDescription(realm, "printy-admin"), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("printx-web", "printx-admin", "printy-admin")]
+    [InlineData("printy-admin", "printy-admin", "printx-admin")]
+    public void Spa_client_carries_only_its_own_product_admin_role(string clientId, string ownAdminRole, string otherAdminRole)
+    {
+        using var realm = LoadRealm();
+        var scopedRoles = ScopedRoles(realm, clientId);
+
+        Assert.Contains(ownAdminRole, scopedRoles);
+        Assert.DoesNotContain(otherAdminRole, scopedRoles);
+        Assert.DoesNotContain("admin", scopedRoles);
     }
 
     [Fact]
@@ -123,8 +165,8 @@ public sealed partial class RealmExportTests
     }
 
     [Theory]
-    [InlineData("printx-web", new[] { "admin", "creator", "user" })]
-    [InlineData("printy-admin", new[] { "admin", "operator" })]
+    [InlineData("printx-web", new[] { "creator", "printx-admin", "user" })]
+    [InlineData("printy-admin", new[] { "operator", "printy-admin" })]
     public void Spa_client_tokens_carry_only_its_product_roles(string clientId, string[] roles)
     {
         using var realm = LoadRealm();
@@ -318,6 +360,9 @@ public sealed partial class RealmExportTests
 
     private static List<string?> RealmRoleNames(JsonDocument realm) =>
         RealmRoles(realm).Select(r => r.GetProperty("name").GetString()).ToList();
+
+    private static string RealmRoleDescription(JsonDocument realm, string role) =>
+        RealmRoles(realm).Single(r => r.GetProperty("name").GetString() == role).GetProperty("description").GetString()!;
 
     private static JsonElement.ArrayEnumerator Clients(JsonDocument realm) =>
         realm.RootElement.GetProperty("clients").EnumerateArray();

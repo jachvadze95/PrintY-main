@@ -30,7 +30,7 @@ public sealed class CurrentUserEndpointTests : IAsyncLifetime
         var token = _host.Issuer.CreateToken(new TestTokenRequest(AuthTestHost.Audience)
         {
             Subject = Subject,
-            Roles = [RealmRoles.User, RealmRoles.Admin],
+            Roles = [RealmRoles.User, RealmRoles.PrintXAdmin],
             Claims = new Dictionary<string, object> { ["email"] = "someone@example.com", ["name"] = "Someone" },
         });
 
@@ -38,7 +38,7 @@ public sealed class CurrentUserEndpointTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(
-            $$"""{"subject":"{{Subject}}","roles":["{{RealmRoles.Admin}}","{{RealmRoles.User}}"]}""",
+            $$"""{"subject":"{{Subject}}","roles":["{{RealmRoles.PrintXAdmin}}","{{RealmRoles.User}}"]}""",
             await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 

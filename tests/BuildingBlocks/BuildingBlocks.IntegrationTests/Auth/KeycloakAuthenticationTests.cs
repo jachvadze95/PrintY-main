@@ -98,7 +98,7 @@ public sealed class KeycloakAuthenticationTests : IAsyncLifetime
     public async Task Token_with_a_tampered_payload_is_unauthorized()
     {
         var userToken = _host.Issuer.CreateUserToken(AuthTestHost.Audience, Subject, RealmRoles.User).Split('.');
-        var adminToken = _host.Issuer.CreateUserToken(AuthTestHost.Audience, Subject, RealmRoles.Admin).Split('.');
+        var adminToken = _host.Issuer.CreateUserToken(AuthTestHost.Audience, Subject, RealmRoles.PrintYAdmin).Split('.');
         var tampered = string.Join('.', userToken[0], adminToken[1], userToken[2]);
 
         using var response = await _host.GetAsync("/me", tampered);
@@ -167,22 +167,49 @@ public sealed class KeycloakAuthenticationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
-    public async Task Admin_passes_an_admin_only_endpoint()
+    [Theory]
+    [InlineData(RealmRoles.PrintXAdmin, "/printx-admin")]
+    [InlineData(RealmRoles.PrintYAdmin, "/printy-admin")]
+    public async Task Product_admin_passes_its_admin_only_endpoint(string adminRole, string path)
     {
-        var token = _host.Issuer.CreateUserToken(AuthTestHost.Audience, Subject, RealmRoles.User, RealmRoles.Admin);
+        var token = _host.Issuer.CreateUserToken(AuthTestHost.Audience, Subject, RealmRoles.User, adminRole);
 
-        using var response = await _host.GetAsync("/admin", token);
+        using var response = await _host.GetAsync(path, token);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    // #133: the admin role is split per product, so one product's admin is not the other's.
+    [Theory]
+    [InlineData(RealmRoles.PrintXAdmin, "/printy-admin")]
+    [InlineData(RealmRoles.PrintYAdmin, "/printx-admin")]
+    public async Task Admin_of_one_product_is_forbidden_on_the_other_products_admin_only_endpoint(string adminRole, string path)
+    {
+        var token = _host.Issuer.CreateUserToken(AuthTestHost.Audience, Subject, RealmRoles.User, adminRole);
+
+        using var response = await _host.GetAsync(path, token);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
     [Fact]
-    public async Task User_without_the_admin_role_is_forbidden_on_an_admin_only_endpoint()
+    public async Task Former_single_admin_role_is_forbidden_on_an_admin_only_endpoint()
+    {
+        var token = _host.Issuer.CreateUserToken(AuthTestHost.Audience, Subject, RealmRoles.User, "admin");
+
+        using var response = await _host.GetAsync("/printy-admin", token);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/printx-admin")]
+    [InlineData("/printy-admin")]
+    public async Task User_without_an_admin_role_is_forbidden_on_an_admin_only_endpoint(string path)
     {
         var token = _host.Issuer.CreateUserToken(AuthTestHost.Audience, Subject, RealmRoles.User);
 
-        using var response = await _host.GetAsync("/admin", token);
+        using var response = await _host.GetAsync(path, token);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -195,13 +222,13 @@ public sealed class KeycloakAuthenticationTests : IAsyncLifetime
             Roles = [RealmRoles.User],
             Claims = new Dictionary<string, object>
             {
-                ["role"] = RealmRoles.Admin,
-                ["roles"] = new[] { RealmRoles.Admin },
-                [System.Security.Claims.ClaimTypes.Role] = RealmRoles.Admin,
+                ["role"] = RealmRoles.PrintYAdmin,
+                ["roles"] = new[] { RealmRoles.PrintYAdmin },
+                [System.Security.Claims.ClaimTypes.Role] = RealmRoles.PrintYAdmin,
             },
         });
 
-        using var response = await _host.GetAsync("/admin", token);
+        using var response = await _host.GetAsync("/printy-admin", token);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -209,9 +236,9 @@ public sealed class KeycloakAuthenticationTests : IAsyncLifetime
     [Fact]
     public async Task Current_user_sees_realm_roles()
     {
-        var token = _host.Issuer.CreateUserToken(AuthTestHost.Audience, Subject, RealmRoles.Admin);
+        var token = _host.Issuer.CreateUserToken(AuthTestHost.Audience, Subject, RealmRoles.PrintYAdmin);
 
-        using var response = await _host.GetAsync("/is-admin", token);
+        using var response = await _host.GetAsync("/is-printy-admin", token);
 
         Assert.Equal("true", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }

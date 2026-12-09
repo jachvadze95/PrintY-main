@@ -57,5 +57,5 @@ public sealed class HostTests(PrintYApiFactory api)
     }
 
     private string Token() =>
-        api.Issuer.CreateUserToken(KeycloakAudiences.PrintYApi, Subject, RealmRoles.Admin);
+        api.Issuer.CreateUserToken(KeycloakAudiences.PrintYApi, Subject, RealmRoles.PrintYAdmin);
 }

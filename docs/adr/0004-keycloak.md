@@ -12,5 +12,6 @@ Keycloak (self-hosted container) is the single identity provider. One realm `pri
 
 ## Consequences
 - No auth UI or token code in our repo; APIs only validate JWTs.
-- Roles: `user`, `creator`, `admin` (PrintX); `operator`, `admin` (PrintY).
+- Roles: `user`, `creator`, `printx-admin` (PrintX); `operator`, `printy-admin` (PrintY). The realm role `printy-admin` is not the client `printy-admin`; they only share a name.
+- 2026-12-09: the owner decided to split the single `admin` realm role into `printx-admin` and `printy-admin`, so that a PrintX admin is no longer a PrintY admin. Each SPA client carries only its own product's admin role (#133).
 - The old `Identity` project and its secrets are retired (F-02, F-14).
