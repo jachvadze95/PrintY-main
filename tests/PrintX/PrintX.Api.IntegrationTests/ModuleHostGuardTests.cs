@@ -48,7 +48,12 @@ public sealed class ModuleHostGuardTests
         Assert.Contains(nameof(MessagingPipelineExtensions.AddModulePipeline), problem, StringComparison.Ordinal);
     }
 
-    /// <summary>The messaging set-up of <c>AddModuleHost</c> for <see cref="PrintXModules.All"/>, optionally skipping one call.</summary>
+    /// <summary>
+    /// The messaging set-up of <c>AddModuleHost</c> for <see cref="PrintXModules.All"/>, optionally skipping one call. A
+    /// copy of the private <c>ModuleHostExtensions.ConfigureMessaging</c> (BuildingBlocks.Infrastructure/Hosting) without
+    /// its schema check: keep the two in step. <c>Host_wired_like_AddModuleHost_passes</c> fails if the copy misses a
+    /// call the guard expects; the started host's guard test in <see cref="HostTests"/> checks the real wiring.
+    /// </summary>
     private static WolverineOptions HostOptions(string? withoutPersistence = null, string? withoutPipeline = null)
     {
         var options = new WolverineOptions()

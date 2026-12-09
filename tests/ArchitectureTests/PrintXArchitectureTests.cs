@@ -17,10 +17,11 @@ public sealed class PrintXArchitectureTests
     private static readonly string[] _layers = ["Domain", "Application", "Infrastructure", "Endpoints", Contracts];
 
     /// <summary>
-    /// What a module's Domain may use: the BCL, <c>BuildingBlocks.Domain</c> and itself. <c>Microsoft.CodeCoverage</c>
-    /// because CI collects coverage with static instrumentation, which injects a tracker type into the assemblies.
+    /// What every module's Domain may use besides itself and its own Contracts (<see cref="DomainAllowedNamespaces"/>): the
+    /// BCL and <c>BuildingBlocks.Domain</c>. <c>Microsoft.CodeCoverage</c> because CI collects coverage with static
+    /// instrumentation, which injects a tracker type into the assemblies.
     /// </summary>
-    private static readonly string[] _domainAllowedNamespaces = ["System", "BuildingBlocks.Domain", "Microsoft.CodeCoverage"];
+    private static readonly string[] _domainSharedNamespaces = ["System", "BuildingBlocks.Domain", "Microsoft.CodeCoverage"];
 
     private static readonly string _repositoryRoot = FindRepositoryRoot();
 
@@ -75,21 +76,21 @@ public sealed class PrintXArchitectureTests
 
     [Theory]
     [MemberData(nameof(Modules))]
-    public void Module_domain_project_references_only_BuildingBlocks_Domain(string module)
+    public void Module_domain_project_references_only_BuildingBlocks_Domain_and_its_own_contracts(string module)
     {
         var project = ProjectFile($"{module}.Domain");
 
-        Assert.Equal(["BuildingBlocks.Domain"], ProjectReferences(project).Select(Path.GetFileNameWithoutExtension));
+        Assert.Empty(DomainReferenceViolations(project, module));
         Assert.Empty(PackageReferences(project));
     }
 
     [Theory]
     [MemberData(nameof(Modules))]
-    public void Module_domain_types_depend_only_on_BuildingBlocks_Domain(string module)
+    public void Module_domain_types_depend_only_on_BuildingBlocks_Domain_and_its_own_contracts(string module)
     {
         var result = Types.InAssembly(Load($"{module}.Domain"))
             .Should()
-            .OnlyHaveDependenciesOn([.. _domainAllowedNamespaces, $"{module}.Domain"])
+            .OnlyHaveDependenciesOn(DomainAllowedNamespaces(module))
             .GetResult();
 
         Assert.True(result.IsSuccessful, Describe(result));
@@ -143,11 +144,44 @@ public sealed class PrintXArchitectureTests
         var result = Types.InAssembly(Load("Accounts.Infrastructure"))
             .That().HaveName("AccountsDbContext")
             .Should()
-            .OnlyHaveDependenciesOn([.. _domainAllowedNamespaces, "Accounts.Infrastructure"])
+            .OnlyHaveDependenciesOn([.. _domainSharedNamespaces, "Accounts.Infrastructure"])
             .GetResult();
 
         Assert.Equal(["Accounts.Infrastructure.AccountsDbContext"], result.FailingTypeNames ?? []);
     }
+
+    /// <summary>
+    /// Another module's Contracts stay forbidden for a Domain, although the module-boundary rules allow them for every
+    /// other layer: Accounts' Domain rules reject a type that depends on <c>Catalog.Contracts</c> and a project that
+    /// references it.
+    /// </summary>
+    [Fact]
+    public void The_domain_rules_reject_another_modules_contracts()
+    {
+        var violations = DomainReferenceViolations(ProjectFile("Catalog.Application"), "Accounts");
+        var result = Types.InAssembly(Load("Catalog.Contracts"))
+            .That().HaveName("AssemblyReference")
+            .Should()
+            .OnlyHaveDependenciesOn(DomainAllowedNamespaces("Accounts"))
+            .GetResult();
+
+        Assert.Contains("Catalog.Contracts", violations);
+        Assert.Equal(["Catalog.Contracts.AssemblyReference"], result.FailingTypeNames ?? []);
+    }
+
+    /// <summary>
+    /// Namespaces a module's Domain types may depend on: <see cref="_domainSharedNamespaces"/>, itself and its own
+    /// Contracts (owner decision, 2026-12-09: typed IDs may live in the module's Contracts). Never another module's.
+    /// </summary>
+    private static string[] DomainAllowedNamespaces(string module) =>
+        [.. _domainSharedNamespaces, $"{module}.Domain", $"{module}.{Contracts}"];
+
+    /// <summary>Project references of <paramref name="projectPath"/> outside <c>BuildingBlocks.Domain</c> and <paramref name="module"/>'s own Contracts.</summary>
+    private static IEnumerable<string> DomainReferenceViolations(string projectPath, string module) =>
+        ProjectReferences(projectPath)
+            .Select(Path.GetFileNameWithoutExtension)
+            .OfType<string>()
+            .Where(reference => reference != "BuildingBlocks.Domain" && reference != $"{module}.{Contracts}");
 
     private static IReadOnlyList<string> PrintXModules() =>
         [.. Directory.EnumerateDirectories(Path.Join(_repositoryRoot, "src", "PrintX", "Modules"))
