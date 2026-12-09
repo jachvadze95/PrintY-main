@@ -10,6 +10,7 @@ public static class FleetEndpoints
         ArgumentNullException.ThrowIfNull(endpoints);
 
         endpoints.MapOrganizationEndpoints();
+        endpoints.MapPrinterEndpoints();
         return endpoints;
     }
 }

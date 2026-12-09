@@ -1,4 +1,5 @@
 using BuildingBlocks.Domain.Results;
+using Fleet.Domain.Printers;
 
 namespace Fleet.Domain;
 
@@ -19,4 +20,25 @@ public static class FleetErrors
 
     public static readonly Error SiteNotFound = Error.NotFound(
         "Fleet.Site.NotFound", "The site does not exist.");
+
+    public static readonly Error PrinterNameInvalid = Error.Validation(
+        "Fleet.Printer.NameInvalid", $"A printer name is required and at most {Names.MaxLength} characters long.");
+
+    public static readonly Error PrinterManufacturerInvalid = Error.Validation(
+        "Fleet.Printer.ManufacturerInvalid", $"A manufacturer is required and at most {Printer.TextMaxLength} characters long.");
+
+    public static readonly Error PrinterModelInvalid = Error.Validation(
+        "Fleet.Printer.ModelInvalid", $"A model is required and at most {Printer.TextMaxLength} characters long.");
+
+    public static readonly Error PrinterSerialNumberInvalid = Error.Validation(
+        "Fleet.Printer.SerialNumberInvalid", $"A serial number is required and at most {Printer.TextMaxLength} characters long.");
+
+    public static readonly Error PrinterNozzleSizeInvalid = Error.Validation(
+        "Fleet.Printer.NozzleSizeInvalid", $"A nozzle size is greater than 0 and at most {Printer.MaxNozzleSize} mm, with at most {Printer.NozzleSizeDecimals} decimals.");
+
+    public static readonly Error PrinterSerialNumberTaken = Error.Conflict(
+        "Fleet.Printer.SerialNumberTaken", "The organization already has a printer with this serial number.");
+
+    public static readonly Error PrinterNotFound = Error.NotFound(
+        "Fleet.Printer.NotFound", "The printer does not exist.");
 }

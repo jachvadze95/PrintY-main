@@ -76,6 +76,14 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
         return (long)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
     }
 
+    /// <summary>An open connection to the test database, outside the host: to hold a transaction across a request.</summary>
+    public async Task<NpgsqlConnection> OpenConnectionAsync()
+    {
+        var connection = new NpgsqlConnection(_postgres.GetConnectionString());
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        return connection;
+    }
+
     /// <summary>Runs SQL on the test database, outside the host: to set up a state the domain would not reach.</summary>
     public async Task ExecuteAsync(string sql, params (string Name, object Value)[] parameters)
     {
