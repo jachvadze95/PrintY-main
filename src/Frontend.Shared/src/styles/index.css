@@ -4,6 +4,7 @@
  * Base rules use tokens only (docs/design/README.md).
  */
 @import '../../../../docs/design/tokens.css';
+@import './fonts.css';
 
 body {
   margin: 0;
