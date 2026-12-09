@@ -11,7 +11,7 @@ Model creation, library, marketplace and print ordering site. Built first (Phase
 | Generation | AI generation jobs via `IModelGenerator` (ADR 0006, 0017) | GenerationJob |
 | Marketplace | Listings, search, licences, model purchases | Listing, Purchase |
 | Orders | Print orders, quotes, status from PrintY | PrintOrder |
-| Billing | Payments, credits, subscriptions, payouts (Stripe, ADR 0008) | Wallet, Payment, Subscription |
+| Billing | Payments, credits, subscriptions, payouts, through a payment provider behind a port (provider open, ADR 0021) | Wallet, Payment, Subscription |
 
 ## Processes
 
