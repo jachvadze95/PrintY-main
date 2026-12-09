@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <!-- Minimal API test host in memory (no port, no network) for the typed ID binding tests. -->
+    <!-- Minimal API test host in memory (no port, no network) for the typed ID binding and authentication tests. -->
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <!-- Real PostgreSQL for the outbox and inbox tests (docs/standards/testing.md). -->
     <PackageReference Include="Testcontainers.PostgreSql" />
@@ -12,6 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\BuildingBlocks\BuildingBlocks.Application\BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\..\..\src\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\BuildingBlocks.Testing\BuildingBlocks.Testing.csproj" />
     <ProjectReference Include="..\BuildingBlocks.IntegrationTests.Gadgets\BuildingBlocks.IntegrationTests.Gadgets.csproj" />
   </ItemGroup>
 

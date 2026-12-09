@@ -21,6 +21,7 @@
   <Folder Name="/tests/BuildingBlocks/">
     <Project Path="tests/BuildingBlocks/BuildingBlocks.IntegrationTests.Gadgets/BuildingBlocks.IntegrationTests.Gadgets.csproj" />
     <Project Path="tests/BuildingBlocks/BuildingBlocks.IntegrationTests/BuildingBlocks.IntegrationTests.csproj" />
+    <Project Path="tests/BuildingBlocks/BuildingBlocks.Testing/BuildingBlocks.Testing.csproj" />
     <Project Path="tests/BuildingBlocks/BuildingBlocks.UnitTests/BuildingBlocks.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
