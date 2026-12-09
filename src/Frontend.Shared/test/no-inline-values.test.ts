@@ -1,21 +1,13 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { repoRoot } from './repo-paths'
+import { componentRoots, repoRoot, vueFiles } from './repo-paths'
 import { findViolations, styleBlocks } from './style-guard'
 
 // Components take colours, fonts and sizes from the design tokens only
 // (docs/standards/frontend.md, docs/design/README.md).
 
-const roots = ['src/Frontend.Shared/src/ui', 'src/PrintX/PrintX.Web/app']
-
-function vueFiles(root: string): string[] {
-  return readdirSync(join(repoRoot, root), { recursive: true, encoding: 'utf8' })
-    .filter((file) => file.endsWith('.vue'))
-    .map((file) => join(root, file).replaceAll('\\', '/'))
-}
-
-const files = roots.flatMap(vueFiles)
+const files = componentRoots.flatMap(vueFiles)
 const sheets: [string, string][] = [
   ...files.flatMap((file) =>
     styleBlocks(readFileSync(join(repoRoot, file), 'utf8')).map((css): [string, string] => [
