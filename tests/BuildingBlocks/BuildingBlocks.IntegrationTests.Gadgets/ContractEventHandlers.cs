@@ -7,10 +7,28 @@ namespace BuildingBlocks.IntegrationTests.Gadgets;
 public static class ContractEventLog
 {
     public static ConcurrentQueue<(string Module, object Message)> Received { get; } = new();
+
+    /// <summary>Events whose failing gadgets handler has been "fixed": it handles them instead of throwing.</summary>
+    public static ConcurrentDictionary<Guid, bool> Repaired { get; } = new();
 }
 
 public static class GadgetsPrintJobStatusChangedHandler
 {
     /// <summary>The gadgets side of an integration event's fan-out; the widgets module has the other handler.</summary>
     public static void Handle(PrintJobStatusChanged message) => ContractEventLog.Received.Enqueue(("gadgets", message));
+}
+
+public static class GadgetsPrintOrderRejectedHandler
+{
+    /// <summary>A handler that always fails until its event is repaired, for the dead-letter tests (#182).</summary>
+    public static void Handle(PrintOrderRejected message)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        if (!ContractEventLog.Repaired.ContainsKey(message.EventId))
+        {
+            throw new InvalidOperationException($"Gadgets cannot handle rejection {message.EventId} yet.");
+        }
+
+        ContractEventLog.Received.Enqueue(("gadgets", message));
+    }
 }
