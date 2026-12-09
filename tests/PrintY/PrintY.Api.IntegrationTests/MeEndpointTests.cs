@@ -20,13 +20,13 @@ public sealed class MeEndpointTests(PrintYApiFactory api)
     }
 
     [Fact]
-    public async Task PrintX_api_token_gives_401()
+    public async Task PrintX_api_token_gives_401_problem_with_code()
     {
         var token = api.Issuer.CreateUserToken(KeycloakAudiences.PrintXApi, Subject, RealmRoles.User);
 
         using var response = await api.GetAsync(CurrentUserEndpoint.Path, token);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        await ProblemAssert.HasCodeAsync(response, HttpStatusCode.Unauthorized, HttpErrorCodes.Unauthenticated);
     }
 
     [Fact]
