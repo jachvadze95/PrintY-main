@@ -375,3 +375,10 @@ FodyWeavers.xsd
 .nuxt/
 .output/
 src/**/coverage/
+
+# Secrets and local overrides: never committed (docs/standards/security.md, #2)
+.env
+.env.*
+!.env.example
+appsettings.*.Local.json
+*.jwk
