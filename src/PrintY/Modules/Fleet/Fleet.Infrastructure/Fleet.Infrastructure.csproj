@@ -6,6 +6,11 @@
     map the module's endpoints (enforced by PrintY.ArchitectureTests).
   -->
   <ItemGroup>
+    <!-- dotnet ef migrations add (FleetDesignTimeDbContextFactory); design time only, not shipped. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\Fleet.Application\Fleet.Application.csproj" />
     <ProjectReference Include="..\Fleet.Endpoints\Fleet.Endpoints.csproj" />

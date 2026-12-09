@@ -78,4 +78,9 @@
     <Project Path="tests/PrintY/PrintY.SlicerWorker.TestProcess/PrintY.SlicerWorker.TestProcess.csproj" />
     <Project Path="tests/PrintY/PrintY.SlicerWorker.UnitTests/PrintY.SlicerWorker.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/tests/PrintY/Modules/" />
+  <Folder Name="/tests/PrintY/Modules/Fleet/">
+    <Project Path="tests/PrintY/Modules/Fleet/Fleet.IntegrationTests/Fleet.IntegrationTests.csproj" />
+    <Project Path="tests/PrintY/Modules/Fleet/Fleet.UnitTests/Fleet.UnitTests.csproj" />
+  </Folder>
 </Solution>

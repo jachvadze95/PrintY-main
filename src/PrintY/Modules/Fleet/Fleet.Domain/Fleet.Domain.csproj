@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Fleet domain (organizations, sites, printers; ADR 0007). References only BuildingBlocks.Domain (docs/standards/coding.md, rule 3). -->
+  <!-- Fleet domain (organizations, sites, printers; ADR 0007). References only BuildingBlocks.Domain and its own Contracts, where its typed IDs live (owner decision 2026-12-09, #136). -->
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Domain\BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\Fleet.Contracts\Fleet.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

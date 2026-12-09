@@ -14,6 +14,8 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="6.68.0" />
     <PackageVersion Include="WolverineFx.Postgresql" Version="6.68.0" />
+    <!-- Design time only (dotnet ef migrations add, tool in dotnet-tools.json); same version as the EF Core that Wolverine resolves. -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
   </ItemGroup>
 
   <ItemGroup>
