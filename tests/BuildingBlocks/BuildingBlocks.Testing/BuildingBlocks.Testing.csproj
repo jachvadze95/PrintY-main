@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Test support shared by host integration tests (token issuer, clock, log recorder). A library, not a test project. -->
+  <!-- Test support shared by test projects (token issuer, clock, log recorder, in-memory file storage). A library, not a test project. -->
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <IsTestProject>false</IsTestProject>
@@ -17,6 +17,11 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <!-- Signs test tokens (IdentityModel) and points JwtBearerOptions at the in-process metadata and JWKS. -->
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The file storage port and key rules the in-memory fake implements. -->
+    <ProjectReference Include="..\..\..\src\BuildingBlocks\BuildingBlocks.Application\BuildingBlocks.Application.csproj" />
   </ItemGroup>
 
 </Project>

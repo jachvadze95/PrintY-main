@@ -65,8 +65,11 @@ public static class FileStorageKey
     }
 
     /// <summary>
-    /// Checks a listing prefix. Empty lists everything; otherwise it is a key, optionally ending with
-    /// <c>/</c>, whose last segment may be partial (e.g. <c>catalog/models/0193</c>).
+    /// Checks a listing prefix. Empty lists everything. Otherwise every segment before the last <c>/</c> must be a
+    /// valid key segment, and the part after it (the partial last segment, e.g. <c>0193</c> in
+    /// <c>catalog/models/0193</c>, or <c>v1.</c> or <c>con</c>) may be empty or the start of a valid segment: only
+    /// allowed characters, not starting with <c>.</c>, at most <see cref="MaxSegmentLength"/> characters. It may end
+    /// with <c>.</c> or be a device-name stem, because it is only matched against keys and never used as a path.
     /// </summary>
     public static Result ValidatePrefix(string? prefix)
     {
@@ -80,7 +83,43 @@ public static class FileStorageKey
             return Result.Success();
         }
 
-        return Validate(prefix.EndsWith(Separator) ? prefix[..^1] : prefix);
+        if (prefix.Length > MaxLength)
+        {
+            return FileStorageErrors.InvalidKey($"it is longer than {MaxLength} characters.");
+        }
+
+        var folderEnd = prefix.LastIndexOf(Separator);
+        if (folderEnd >= 0)
+        {
+            var folders = Validate(prefix[..folderEnd]);
+            if (folders.IsFailure)
+            {
+                return folders;
+            }
+        }
+
+        var partialSegment = ValidatePartialSegment(prefix[(folderEnd + 1)..]);
+        return partialSegment is null ? Result.Success() : FileStorageErrors.InvalidKey(partialSegment);
+    }
+
+    private static string? ValidatePartialSegment(string partial)
+    {
+        if (partial.AsSpan().ContainsAnyExcept(_allowedChars))
+        {
+            return "only lower-case letters, digits, '.', '-', '_' and '/' are allowed.";
+        }
+
+        if (partial.Length > MaxSegmentLength)
+        {
+            return $"a segment is longer than {MaxSegmentLength} characters.";
+        }
+
+        if (partial.StartsWith('.'))
+        {
+            return "a segment starts with '.' (this includes '.' and '..').";
+        }
+
+        return null;
     }
 
     private static string? ValidateSegment(string segment)

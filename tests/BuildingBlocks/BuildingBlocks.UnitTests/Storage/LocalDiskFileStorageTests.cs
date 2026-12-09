@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using BuildingBlocks.Application.Storage;
 using BuildingBlocks.Infrastructure.Storage;
 
@@ -8,6 +9,7 @@ public sealed class LocalDiskFileStorageTests : FileStorageContractTests, IDispo
 {
     private readonly DirectoryInfo _sandbox = Directory.CreateTempSubdirectory("printverse-storage-");
     private readonly string _root;
+    private readonly List<string> _links = [];
 
     public LocalDiskFileStorageTests()
     {
@@ -17,7 +19,12 @@ public sealed class LocalDiskFileStorageTests : FileStorageContractTests, IDispo
 
     protected override IFileStorage Storage { get; }
 
-    public void Dispose() => _sandbox.Delete(recursive: true);
+    public void Dispose()
+    {
+        // Links first: on Windows, a recursive delete that reaches a junction after its target fails with access denied.
+        _links.ForEach(DeleteDirectoryLink);
+        _sandbox.Delete(recursive: true);
+    }
 
     [Fact]
     public async Task A_key_is_stored_at_the_matching_path_under_the_root()
@@ -116,6 +123,23 @@ public sealed class LocalDiskFileStorageTests : FileStorageContractTests, IDispo
     }
 
     [Fact]
+    public async Task Deleting_through_a_folder_link_inside_the_root_removes_no_folder_outside_the_root()
+    {
+        var outside = Path.Combine(_sandbox.FullName, "outside");
+        Directory.CreateDirectory(Path.Combine(outside, "a"));
+        Directory.CreateDirectory(_root);
+        CreateDirectoryLink(Path.Combine(_root, "link"), outside);
+        await SaveTextAsync("link/a/b.bin", "x");
+
+        var deleted = await Storage.DeleteAsync("link/a/b.bin", Ct);
+
+        Assert.True(deleted.IsSuccess);
+        Assert.False(File.Exists(Path.Combine(outside, "a", "b.bin")));
+        Assert.True(Directory.Exists(Path.Combine(outside, "a")));
+        Assert.True(Directory.Exists(Path.Combine(_root, "link")));
+    }
+
+    [Fact]
     public async Task A_key_can_be_deleted_while_a_reader_has_it_open()
     {
         await SaveTextAsync("a/v1.stl", "original");
@@ -135,6 +159,51 @@ public sealed class LocalDiskFileStorageTests : FileStorageContractTests, IDispo
     [Fact]
     public void A_filesystem_root_is_rejected() =>
         Assert.Throws<ArgumentException>(() => new LocalDiskFileStorage(Path.GetPathRoot(Path.GetTempPath())!));
+
+    /// <summary>
+    /// A symbolic link on Linux and macOS; a junction on Windows, where symbolic links need elevation or developer
+    /// mode and .NET has no API for junctions. Fails the test rather than skipping it when the link cannot be made.
+    /// </summary>
+    private void CreateDirectoryLink(string linkPath, string targetPath)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.CreateSymbolicLink(linkPath, targetPath);
+            _links.Add(linkPath);
+            return;
+        }
+
+        var startInfo = new ProcessStartInfo("cmd.exe")
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+        startInfo.ArgumentList.Add("/c");
+        startInfo.ArgumentList.Add("mklink");
+        startInfo.ArgumentList.Add("/J");
+        startInfo.ArgumentList.Add(linkPath);
+        startInfo.ArgumentList.Add(targetPath);
+        using var mklink = Process.Start(startInfo)!;
+        var error = mklink.StandardError.ReadToEnd();
+        mklink.WaitForExit();
+        Assert.True(mklink.ExitCode == 0, $"mklink /J failed ({mklink.ExitCode}): {error}");
+        _links.Add(linkPath);
+        Assert.True(File.GetAttributes(linkPath).HasFlag(FileAttributes.ReparsePoint), "The junction was not created.");
+    }
+
+    // Removes the link itself, never the target: a junction is a directory entry, a symbolic link is unlinked.
+    private static void DeleteDirectoryLink(string linkPath)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.Delete(linkPath);
+        }
+        else
+        {
+            File.Delete(linkPath);
+        }
+    }
 
     private sealed class FailingStream : MemoryStream
     {

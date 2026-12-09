@@ -12,7 +12,8 @@ namespace BuildingBlocks.Infrastructure.Storage;
 /// <para>
 /// Symbolic links and junctions: the API never creates them, and listing does not follow them. Links that
 /// already exist inside the root are followed by save, open, exists and delete, so the root must be writable
-/// only by the service; anything placed inside it by an operator is an operator concern.
+/// only by the service; anything placed inside it by an operator is an operator concern. A delete through a link
+/// removes the file but leaves every folder in place, so it never removes a folder outside the root.
 /// </para>
 /// </summary>
 public sealed class LocalDiskFileStorage : IFileStorage
@@ -192,26 +193,54 @@ public sealed class LocalDiskFileStorage : IFileStorage
 
     /// <summary>
     /// Removes the folders above <paramref name="path"/> that are now empty, up to but not including the root,
-    /// so a freed folder name can be used as a key again (as in <see cref="InMemoryFileStorage"/>).
-    /// Stops quietly at the first folder that is not empty, is a link, or is in use by a concurrent save.
+    /// so a freed folder name can be used as a key again (as the in-memory fake does).
+    /// Skipped entirely when any folder between the key and the root is a symbolic link or junction: the folders
+    /// below it may lie outside the root. Stops quietly at the first folder that is not empty or is in use by a
+    /// concurrent save.
     /// </summary>
     private void PruneEmptyFolders(string path)
     {
-        for (var folder = Path.GetDirectoryName(path); folder is not null && IsUnderRoot(folder); folder = Path.GetDirectoryName(folder))
+        var folders = FoldersBetweenKeyAndRoot(path);
+        if (folders.Any(IsLink))
+        {
+            return;
+        }
+
+        foreach (var folder in folders)
         {
             try
             {
-                if (File.GetAttributes(folder).HasFlag(FileAttributes.ReparsePoint))
-                {
-                    return;
-                }
-
                 Directory.Delete(folder, recursive: false);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 return;
             }
+        }
+    }
+
+    // Deepest first, e.g. "{root}/a/b" then "{root}/a" for key "a/b/c.bin".
+    private List<string> FoldersBetweenKeyAndRoot(string path)
+    {
+        var folders = new List<string>();
+        for (var folder = Path.GetDirectoryName(path); folder is not null && IsUnderRoot(folder); folder = Path.GetDirectoryName(folder))
+        {
+            folders.Add(folder);
+        }
+
+        return folders;
+    }
+
+    private static bool IsLink(string folder)
+    {
+        try
+        {
+            return File.GetAttributes(folder).HasFlag(FileAttributes.ReparsePoint);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            // A missing folder is not a link; deleting it later fails quietly.
+            return false;
         }
     }
 

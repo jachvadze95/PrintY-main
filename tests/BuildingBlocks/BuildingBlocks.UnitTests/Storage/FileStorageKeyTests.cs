@@ -82,6 +82,11 @@ public sealed class FileStorageKeyTests
     [InlineData("catalog")]
     [InlineData("catalog/")]
     [InlineData("catalog/models/0193")]
+    [InlineData("v1.")]
+    [InlineData("catalog/models/0193/v1.")]
+    [InlineData("con")]
+    [InlineData("catalog/con")]
+    [InlineData("catalog/v1..")]
     public void Valid_prefixes_are_accepted(string prefix) =>
         Assert.True(FileStorageKey.ValidatePrefix(prefix).IsSuccess);
 
@@ -92,6 +97,25 @@ public sealed class FileStorageKeyTests
     [InlineData("catalog/../")]
     [InlineData("catalog//")]
     [InlineData("c:/")]
+    [InlineData(".")]
+    [InlineData("..")]
+    [InlineData("catalog/..")]
+    [InlineData("catalog/.")]
+    [InlineData("catalog/.upload-")]
+    [InlineData("catalog\\v1")]
+    [InlineData("catalog\\")]
+    [InlineData("catalog/c:")]
+    [InlineData("Catalog")]
+    [InlineData("catalog/con/")]
+    [InlineData("catalog/v1./")]
     public void Invalid_prefixes_are_rejected(string prefix) =>
         Assert.Equal("FileStorage.InvalidKey", FileStorageKey.ValidatePrefix(prefix).Error.Code);
+
+    [Fact]
+    public void A_prefix_whose_partial_segment_is_longer_than_a_segment_is_rejected() =>
+        Assert.True(FileStorageKey.ValidatePrefix("catalog/" + new string('a', FileStorageKey.MaxSegmentLength + 1)).IsFailure);
+
+    [Fact]
+    public void A_prefix_longer_than_a_key_is_rejected() =>
+        Assert.True(FileStorageKey.ValidatePrefix(new string('a', FileStorageKey.MaxLength + 1)).IsFailure);
 }

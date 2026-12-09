@@ -2,11 +2,12 @@ using System.Collections.Concurrent;
 using BuildingBlocks.Application.Storage;
 using BuildingBlocks.Domain.Results;
 
-namespace BuildingBlocks.Infrastructure.Storage;
+namespace BuildingBlocks.Testing.Storage;
 
 /// <summary>
 /// In-memory fake of <see cref="IFileStorage"/> for tests (ADR 0014). Applies the same key rules and
-/// failures as the real adapters. Not selectable through <c>FileStorage:Provider</c>; tests register it directly.
+/// failures as the real adapters; the shared contract tests in <c>BuildingBlocks.UnitTests</c> keep it faithful.
+/// Lives in test support only, so production assemblies cannot select it; tests register it directly.
 /// </summary>
 public sealed class InMemoryFileStorage : IFileStorage
 {

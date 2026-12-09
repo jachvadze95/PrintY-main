@@ -110,6 +110,28 @@ public abstract class FileStorageContractTests
     }
 
     [Fact]
+    public async Task List_matches_a_partial_last_segment_ending_with_a_dot()
+    {
+        await SaveTextAsync("catalog/models/0193/v1.stl", "x");
+        await SaveTextAsync("catalog/models/0193/v12.stl", "x");
+
+        var result = await Storage.ListAsync("catalog/models/0193/v1.", Ct);
+
+        Assert.Equal(["catalog/models/0193/v1.stl"], result.Value);
+    }
+
+    [Fact]
+    public async Task List_matches_a_partial_segment_that_is_a_device_name_stem()
+    {
+        await SaveTextAsync("console/connected.txt", "x");
+        await SaveTextAsync("catalog/v1.stl", "x");
+
+        var result = await Storage.ListAsync("con", Ct);
+
+        Assert.Equal(["console/connected.txt"], result.Value);
+    }
+
+    [Fact]
     public async Task List_with_an_empty_prefix_returns_every_key()
     {
         await SaveTextAsync("b.bin", "x");
@@ -200,6 +222,10 @@ public abstract class FileStorageContractTests
     [InlineData("/")]
     [InlineData("c:/")]
     [InlineData("catalog/../../")]
+    [InlineData("..")]
+    [InlineData("catalog/..")]
+    [InlineData("catalog\\..")]
+    [InlineData("catalog\\")]
     public async Task List_rejects_traversal_prefixes(string prefix)
     {
         var result = await Storage.ListAsync(prefix, Ct);
