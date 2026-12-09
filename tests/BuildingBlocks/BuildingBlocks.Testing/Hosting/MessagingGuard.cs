@@ -85,8 +85,9 @@ public static class MessagingGuard
     }
 
     /// <summary>
-    /// The broker routing of a product API (ADR 0016): each integration event goes to the host's topic exchange with its
-    /// <c>MessageType</c> as the routing key, and nowhere else; every other message the host handles stays local.
+    /// The broker routing of a product API (ADR 0016): each integration event the host produces goes to its topic
+    /// exchange with its <c>MessageType</c> as the routing key, and nowhere else; an event the other product produces
+    /// has no broker route, and every other message the host handles stays local.
     /// </summary>
     public static IReadOnlyList<string> CheckBroker(IWolverineRuntime runtime, IEnumerable<Type> integrationEvents, IntegrationEventBroker broker)
     {
@@ -96,13 +97,27 @@ public static class MessagingGuard
 
         var problems = new List<string>();
         var events = integrationEvents.ToHashSet();
-        foreach (var type in events)
+        var produced = events.Where(type => broker.Produces.Contains(type.ToMessageTypeName())).ToHashSet();
+        if (produced.Count != broker.Produces.Count)
+        {
+            problems.Add($"The host registers {produced.Count} of the {broker.Produces.Count} events it produces.");
+        }
+
+        foreach (var type in produced)
         {
             var expected = $"rabbitmq://exchange/{broker.PublishExchange} with routing key {type.ToMessageTypeName()}";
             var routes = Routes(runtime, type);
             if (routes.Count != 1 || routes[0] != expected)
             {
                 problems.Add($"{type.FullName} is routed to [{string.Join(", ", routes)}], not only to {expected}.");
+            }
+        }
+
+        foreach (var type in events.Except(produced))
+        {
+            if (Routes(runtime, type).FirstOrDefault(route => !route.StartsWith("local://", StringComparison.Ordinal)) is { } route)
+            {
+                problems.Add($"{type.FullName} is produced by the other product but is routed to {route}.");
             }
         }
 

@@ -9,6 +9,7 @@ using Contracts.PrintOrders.V1;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using RabbitMQ.Client;
+using RabbitMQ.Client.Exceptions;
 using Wolverine;
 using Wolverine.Persistence.Durability;
 
@@ -39,16 +40,47 @@ public sealed class IntegrationEventBrokerTests(BrokerHostsFixture fixture) : IC
         await AssertDeliveredAsync(fixture.PrintY, IntegrationEventBroker.PrintY, fixture.PrintX, message, message.EventId, handlers: 2);
     }
 
+    /// <summary>
+    /// Re-declaring with <c>durable: true</c> succeeds only when the existing queue or exchange is durable, with the same
+    /// arguments: RabbitMQ closes the channel with PRECONDITION_FAILED on a mismatch (ADR 0016: durable queues, each with
+    /// a dead-letter queue).
+    /// </summary>
     [Fact]
-    public async Task Each_intake_queue_and_its_dead_letter_queue_exist_on_the_broker()
+    public async Task Each_exchange_intake_queue_and_dead_letter_queue_is_durable()
     {
         await using var connection = await ConnectAsync();
-        foreach (var queue in new[] { IntegrationEventBroker.PrintX, IntegrationEventBroker.PrintY }.SelectMany(b => new[] { b.IntakeQueue, b.DeadLetterQueue }))
+        foreach (var broker in new[] { IntegrationEventBroker.PrintX, IntegrationEventBroker.PrintY })
         {
             await using var channel = await connection.CreateChannelAsync(cancellationToken: _ct);
-            var declared = await channel.QueueDeclarePassiveAsync(queue, _ct);
-            Assert.Equal(queue, declared.QueueName);
+            await channel.ExchangeDeclareAsync(broker.PublishExchange, ExchangeType.Topic, durable: true, autoDelete: false, cancellationToken: _ct);
+            // The arguments must match too. The intake queue dead-letters through the exchange named like its dead-letter
+            // queue; Wolverine declares that queue with its own default dead-letter exchange.
+            var intakeArguments = new Dictionary<string, object?> { ["x-dead-letter-exchange"] = broker.DeadLetterQueue };
+            var deadLetterArguments = new Dictionary<string, object?> { ["x-dead-letter-exchange"] = "wolverine-dead-letter-queue" };
+            foreach (var (queue, arguments) in new[] { (broker.IntakeQueue, intakeArguments), (broker.DeadLetterQueue, deadLetterArguments) })
+            {
+                var declared = await channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false, arguments, cancellationToken: _ct);
+                Assert.Equal(queue, declared.QueueName);
+            }
         }
+    }
+
+    /// <summary>
+    /// Each intake queue binds only the events the other product produces (ADR 0016's owners): a mandatory publish of
+    /// any other event to that exchange has no queue and comes back.
+    /// </summary>
+    [Theory]
+    [InlineData("printx.print-orders", "printorders.accepted.v1")]
+    [InlineData("printx.print-orders", "printorders.job-status-changed.v1")]
+    [InlineData("printy.print-orders", "printorders.submitted.v1")]
+    [InlineData("printy.print-orders", "printorders.cancel-requested.v1")]
+    public async Task An_event_the_exchange_owner_does_not_produce_is_bound_to_no_queue(string exchange, string messageType)
+    {
+        await using var connection = await ConnectAsync();
+        await using var channel = await connection.CreateChannelAsync(new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true), _ct);
+
+        await Assert.ThrowsAsync<PublishReturnException>(
+            async () => await channel.BasicPublishAsync(exchange, messageType, mandatory: true, new BasicProperties(), "{}"u8.ToArray(), _ct));
     }
 
     [Fact]
