@@ -37,6 +37,22 @@ public sealed class IntegrationEventMessagingTests(ContractEventsHostFixture fix
         Assert.True(Serializer().UsesIntegrationJson(type));
     }
 
+    /// <summary>
+    /// Byte for byte, not only as JSON trees (#179 review, O2): the serializer's copy of the options writes what
+    /// <see cref="IntegrationJson.Options"/> writes, including escaping and property order.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Events))]
+    public void Every_event_is_written_exactly_as_IntegrationJson_writes_it(string eventType)
+    {
+        var type = ContractEventsHostFixture.Events.Single(t => t.FullName == eventType);
+        var message = System.Text.Json.JsonSerializer.Deserialize(SampleJson(type.ToMessageTypeName()), type, IntegrationJson.Options)!;
+        var expected = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(message, type, IntegrationJson.Options);
+
+        Assert.Equal(expected, Serializer().WriteMessage(message));
+        Assert.Equal(expected, Serializer().Write(new Envelope(message)));
+    }
+
     [Fact]
     public void The_host_default_serializer_is_the_module_message_serializer()
     {

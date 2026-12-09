@@ -5,6 +5,8 @@
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <!-- Real PostgreSQL for the outbox and inbox tests (docs/standards/testing.md). -->
     <PackageReference Include="Testcontainers.PostgreSql" />
+    <!-- Real RabbitMQ for the outbox-to-broker-to-inbox tests (ADR 0016). -->
+    <PackageReference Include="Testcontainers.RabbitMq" />
     <!-- Compiles Wolverine's generated handler code at runtime. -->
     <PackageReference Include="WolverineFx.RuntimeCompilation" />
   </ItemGroup>

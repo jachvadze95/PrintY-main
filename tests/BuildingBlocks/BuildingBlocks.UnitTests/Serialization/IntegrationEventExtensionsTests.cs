@@ -1,4 +1,6 @@
+using System.Reflection;
 using System.Text;
+using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Infrastructure.Persistence;
 using BuildingBlocks.Infrastructure.Serialization;
 using Wolverine;
@@ -61,6 +63,61 @@ public sealed class IntegrationEventExtensionsTests
     }
 
     [Fact]
+    public void A_type_registered_again_under_another_name_fails_naming_both()
+    {
+        // AddIntegrationEvents reads the name from a constant, so only a direct registration can rename a type.
+        var register = typeof(IntegrationEventNaming).GetMethod("Register", BindingFlags.NonPublic | BindingFlags.Static)!;
+        void Register(string name) =>
+            register.Invoke(null, BindingFlags.DoNotWrapExceptions, null, [new Dictionary<Type, string> { [typeof(TestRenamed)] = name }], null);
+        Register(TestRenamed.MessageType);
+
+        var error = Assert.Throws<InvalidOperationException>(() => Register("unittests.renamed.v2"));
+
+        Assert.Contains($"already registered in this process as '{TestRenamed.MessageType}'", error.Message, StringComparison.Ordinal);
+        Assert.Contains("'unittests.renamed.v2'", error.Message, StringComparison.Ordinal);
+        Assert.Equal(TestRenamed.MessageType, typeof(TestRenamed).ToMessageTypeName());
+    }
+
+    [Fact]
+    public void An_event_installed_before_another_host_names_it_keeps_its_MessageType()
+    {
+        IntegrationEventNaming.Install(typeof(TestInstalledEarly));
+        _ = typeof(TestInstalledEarly).ToMessageTypeName(); // another host's handler discovery
+
+        Host().AddIntegrationEvents([typeof(TestInstalledEarly)]);
+
+        Assert.Equal(TestInstalledEarly.MessageType, typeof(TestInstalledEarly).ToMessageTypeName());
+    }
+
+    [Fact]
+    public void An_event_another_host_named_before_it_was_registered_fails_and_points_to_Install()
+    {
+        // The assembly fixture has inserted the strategy already, so Wolverine caches this default name for good.
+        _ = typeof(TestNamedLate).ToMessageTypeName();
+
+        var error = Assert.Throws<InvalidOperationException>(() => Host().AddIntegrationEvents([typeof(TestNamedLate)]));
+
+        Assert.Contains($"not '{TestNamedLate.MessageType}'", error.Message, StringComparison.Ordinal);
+        Assert.Contains("IntegrationEventNaming.Install", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Installing_a_type_without_a_MessageType_constant_fails()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => IntegrationEventNaming.Install(typeof(TestUnnamedEvent)));
+
+        Assert.Contains(nameof(TestUnnamedEvent), error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Adding_the_broker_before_the_integration_events_fails()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Host().AddIntegrationEventBroker("amqp://localhost", IntegrationEventBroker.PrintY));
+
+        Assert.Contains(nameof(IntegrationEventExtensions.AddIntegrationEvents), error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Registering_before_the_messaging_host_fails()
     {
         Assert.Throws<InvalidOperationException>(() => new WolverineOptions().AddIntegrationEvents([typeof(TestOrderPlaced)]));
@@ -118,6 +175,21 @@ public sealed record TestTakenA
 public sealed record TestTakenB
 {
     public const string MessageType = "unittests.taken.v1";
+}
+
+public sealed record TestInstalledEarly
+{
+    public const string MessageType = "unittests.installed-early.v1";
+}
+
+public sealed record TestNamedLate
+{
+    public const string MessageType = "unittests.named-late.v1";
+}
+
+public sealed record TestRenamed
+{
+    public const string MessageType = "unittests.renamed.v1";
 }
 
 public sealed record TestModuleMessage(DateTimeOffset OccurredAt);
