@@ -2,7 +2,9 @@ using BuildingBlocks.Application.Security;
 using BuildingBlocks.Domain.Results;
 using BuildingBlocks.Infrastructure.Http;
 using Fleet.Application.Features.Organizations.CreateOrganization;
+using Fleet.Application.Features.Organizations.GetOrganization;
 using Fleet.Application.Organizations;
+using Fleet.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -31,6 +33,12 @@ public static class OrganizationEndpoints
             .WithSummary("Creates an organization.")
             .ProducesValidationProblem();
 
+        group.MapGet("/{organizationId}", GetAsync)
+            .WithName("GetOrganization")
+            .WithSummary("An organization.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         return group;
     }
 
@@ -40,6 +48,16 @@ public static class OrganizationEndpoints
         var result = await bus.InvokeAsync<Result<OrganizationResponse>>(new CreateOrganizationCommand(request.Name), cancellationToken);
         return result.Match<Results<Created<OrganizationResponse>, ProblemHttpResult>>(
             organization => TypedResults.Created($"{Prefix}/{organization.Id.Value}", organization),
+            error => error.ToProblem());
+    }
+
+    /// <summary>An organization the caller may not see is not found (404, not 403), so its existence does not leak.</summary>
+    internal static async Task<Results<Ok<OrganizationResponse>, ProblemHttpResult>> GetAsync(
+        OrganizationId organizationId, IMessageBus bus, CancellationToken cancellationToken)
+    {
+        var result = await bus.InvokeAsync<Result<OrganizationResponse>>(new GetOrganizationQuery(organizationId), cancellationToken);
+        return result.Match<Results<Ok<OrganizationResponse>, ProblemHttpResult>>(
+            organization => TypedResults.Ok(organization),
             error => error.ToProblem());
     }
 }

@@ -52,6 +52,16 @@ public sealed class StronglyTypedIdSchemaTransformerTests
     }
 
     [Fact]
+    public async Task A_nullable_typed_id_query_parameter_is_a_nullable_uuid_string()
+    {
+        var document = await GenerateDocumentAsync();
+
+        var parameter = Assert.Single(document.Paths["/api/v1/gadgets"].Operations![HttpMethod.Get].Parameters!);
+        Assert.Equal(JsonSchemaType.String | JsonSchemaType.Null, parameter.Schema!.Type);
+        Assert.Equal("uuid", parameter.Schema.Format);
+    }
+
+    [Fact]
     public async Task A_schema_that_is_not_a_typed_id_keeps_its_properties()
     {
         var document = await GenerateDocumentAsync();
@@ -74,6 +84,7 @@ public sealed class StronglyTypedIdSchemaTransformerTests
 
         await using var app = builder.Build();
         app.MapGet("/api/v1/gadgets/{id}", (GadgetId id) => TypedResults.Ok(new GadgetResponse(id, WidgetId.New(), "gadget")));
+        app.MapGet("/api/v1/gadgets", (GadgetId? owner) => TypedResults.Ok());
 
         // Starting the host would wire the endpoints into routing; this host is never started, so wire them here.
         app.UseRouting();
