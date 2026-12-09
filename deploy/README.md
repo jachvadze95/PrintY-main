@@ -9,4 +9,4 @@ No secrets here; they come from the environment.
 
 ## Secrets on the beta host
 
-The beta host (the owner's Linux homelab machine) gets every secret from environment variables in a `.env` file next to the Compose file, created on the host, owned by the deploying user and `chmod 600`. `.env` and `.env.*` are git-ignored and excluded from Docker build contexts; never commit one, and never copy a value from git history into it. Compose references each secret as `${NAME:?}`. Naming, layering and what to do on a leak: `docs/standards/security.md`, "Secrets policy".
+The beta host (ADR 0009; the owner's Linux homelab machine, per ADR 0020, pending in #145) gets every secret from environment variables in a `.env` file next to the Compose file, created on the host, owned by the deploying user and `chmod 600`. `.env` and `.env.*` are git-ignored and excluded from Docker build contexts; never commit one, and never copy a value from git history into it. Keep it out of unencrypted backups and dotfile sync. Compose references each secret as `${NAME:?}`. Naming, layering and what to do on a leak: `docs/standards/security.md`, "Secrets policy".
