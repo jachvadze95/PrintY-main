@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using BuildingBlocks.Application.Security;
@@ -98,7 +99,7 @@ public sealed class AddPrinterTests(FleetApiFactory api)
         }
 
         var request = api.AddPrinterAsync(siteId, PrinterApi.Printer("CZPX1234"), api.Token(RealmRoles.PrintYAdmin));
-        await WaitUntilAnInsertWaitsOnALockAsync(racer.ProcessID, cancellationToken);
+        await WaitUntilASessionIsBlockedByAsync(racer.ProcessID, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         using var response = await request;
 
@@ -127,18 +128,29 @@ public sealed class AddPrinterTests(FleetApiFactory api)
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
-    private async Task WaitUntilAnInsertWaitsOnALockAsync(int racerProcessId, CancellationToken cancellationToken)
+    /// <summary>
+    /// Waits until a session is blocked by the racer's own transaction (<c>pg_blocking_pids</c>): only the request's
+    /// insert on the racer's uncommitted serial can be, so another test's lock wait cannot satisfy it.
+    /// </summary>
+    private async Task WaitUntilASessionIsBlockedByAsync(int racerProcessId, CancellationToken cancellationToken)
     {
+        var timeout = TimeSpan.FromSeconds(30);
         await using var monitor = await api.OpenConnectionAsync();
-        await using var waiting = new NpgsqlCommand(
-            "select count(*) from pg_stat_activity where pid <> @racer and wait_event_type = 'Lock' and query ilike 'insert into fleet.printers%'",
+        await using var blocked = new NpgsqlCommand(
+            "select count(*) from pg_stat_activity where @racer = any(pg_blocking_pids(pid))",
             monitor);
-        waiting.Parameters.AddWithValue("racer", racerProcessId);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(30));
-        while ((long)(await waiting.ExecuteScalarAsync(timeout.Token))! == 0)
+        blocked.Parameters.AddWithValue("racer", racerProcessId);
+        var waited = Stopwatch.StartNew();
+        while ((long)(await blocked.ExecuteScalarAsync(cancellationToken))! == 0)
         {
-            await Task.Delay(TimeSpan.FromMilliseconds(20), timeout.Token);
+            if (waited.Elapsed > timeout)
+            {
+                Assert.Fail(
+                    $"No session was blocked by the racing transaction (pid {racerProcessId}) within {timeout.TotalSeconds} s: "
+                    + "the request's insert never waited on the unique serial index, so the race was not reproduced.");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(20), cancellationToken);
         }
     }
 
