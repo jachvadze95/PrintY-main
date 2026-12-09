@@ -1,6 +1,6 @@
 # 0014. File storage behind a port, local disk first
 
-- Status: Proposed (accepted when the product owner merges the PR that adds it)
+- Status: Accepted; point 6 (beta storage volume) amended by [0020](0020-homelab-hosting-until-go-live.md)
 - Date: 2026-12-08
 - Issue: #54
 - Amends: [0009](0009-hosting.md) (its "S3-compatible storage" clause)
