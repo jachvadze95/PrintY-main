@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Generation use cases: one vertical slice per folder in Features/ (docs/standards/coding.md, rule 4). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Application\BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Generation.Contracts\Generation.Contracts.csproj" />
+    <ProjectReference Include="..\Generation.Domain\Generation.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

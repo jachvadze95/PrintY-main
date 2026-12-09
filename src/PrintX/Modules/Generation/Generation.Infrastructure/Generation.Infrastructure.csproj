@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Generation persistence and adapters, and GenerationModule, the module's registration in PrintX.Api. It references the
+    Endpoints project only so GenerationModule can map the module's endpoints.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Generation.Application\Generation.Application.csproj" />
+    <ProjectReference Include="..\Generation.Endpoints\Generation.Endpoints.csproj" />
+  </ItemGroup>
+
+</Project>

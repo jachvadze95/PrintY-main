@@ -14,6 +14,27 @@
   <Folder Name="/src/PrintX/">
     <Project Path="src/PrintX/PrintX.Api/PrintX.Api.csproj" />
   </Folder>
+  <Folder Name="/src/PrintX/Modules/Accounts/">
+    <Project Path="src/PrintX/Modules/Accounts/Accounts.Application/Accounts.Application.csproj" />
+    <Project Path="src/PrintX/Modules/Accounts/Accounts.Contracts/Accounts.Contracts.csproj" />
+    <Project Path="src/PrintX/Modules/Accounts/Accounts.Domain/Accounts.Domain.csproj" />
+    <Project Path="src/PrintX/Modules/Accounts/Accounts.Endpoints/Accounts.Endpoints.csproj" />
+    <Project Path="src/PrintX/Modules/Accounts/Accounts.Infrastructure/Accounts.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/PrintX/Modules/Catalog/">
+    <Project Path="src/PrintX/Modules/Catalog/Catalog.Application/Catalog.Application.csproj" />
+    <Project Path="src/PrintX/Modules/Catalog/Catalog.Contracts/Catalog.Contracts.csproj" />
+    <Project Path="src/PrintX/Modules/Catalog/Catalog.Domain/Catalog.Domain.csproj" />
+    <Project Path="src/PrintX/Modules/Catalog/Catalog.Endpoints/Catalog.Endpoints.csproj" />
+    <Project Path="src/PrintX/Modules/Catalog/Catalog.Infrastructure/Catalog.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/PrintX/Modules/Generation/">
+    <Project Path="src/PrintX/Modules/Generation/Generation.Application/Generation.Application.csproj" />
+    <Project Path="src/PrintX/Modules/Generation/Generation.Contracts/Generation.Contracts.csproj" />
+    <Project Path="src/PrintX/Modules/Generation/Generation.Domain/Generation.Domain.csproj" />
+    <Project Path="src/PrintX/Modules/Generation/Generation.Endpoints/Generation.Endpoints.csproj" />
+    <Project Path="src/PrintX/Modules/Generation/Generation.Infrastructure/Generation.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/PrintY/">
     <Project Path="src/PrintY/PrintY.Api/PrintY.Api.csproj" />
     <Project Path="src/PrintY/PrintY.SlicerWorker/PrintY.SlicerWorker.csproj" />
