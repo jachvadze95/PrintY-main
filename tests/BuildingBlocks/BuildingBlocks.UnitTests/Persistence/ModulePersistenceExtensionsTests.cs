@@ -2,6 +2,8 @@ using BuildingBlocks.Application.Messaging;
 using BuildingBlocks.Infrastructure.Persistence;
 using BuildingBlocks.UnitTests.Identifiers;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Wolverine;
@@ -116,6 +118,55 @@ public sealed class ModulePersistenceExtensionsTests
     {
         Assert.Empty(new WolverineOptions().ModuleDbContextTypes());
     }
+
+    [Fact]
+    public void The_migration_runner_is_the_first_hosted_service_so_it_runs_before_Wolverine_starts()
+    {
+        using var host = BuildModuleHost(migrateOnStartup: null);
+
+        var hostedServices = host.Services.GetServices<IHostedService>().Select(service => service.GetType()).ToList();
+
+        Assert.Equal(MigrationRunnerName, hostedServices[0].Name);
+        Assert.Contains(hostedServices, type => type.Namespace?.StartsWith("Wolverine", StringComparison.Ordinal) == true);
+    }
+
+    [Fact]
+    public async Task The_migration_runner_opens_no_connection_when_MigrateOnStartup_is_off()
+    {
+        using var host = BuildModuleHost(migrateOnStartup: "false");
+
+        await MigrationRunner(host).StartAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>The control for the test above: with the flag on, the same runner does connect, and fails on the unreachable database.</summary>
+    [Fact]
+    public async Task The_migration_runner_connects_when_MigrateOnStartup_is_on()
+    {
+        using var host = BuildModuleHost(migrateOnStartup: "true");
+
+        await Assert.ThrowsAnyAsync<Exception>(() => MigrationRunner(host).StartAsync(TestContext.Current.CancellationToken));
+    }
+
+    private const string MigrationRunnerName = "ModuleMigrationRunner";
+
+    /// <summary>A module host that is built, never started, on a database that does not resolve.</summary>
+    private static IHost BuildModuleHost(string? migrateOnStartup)
+    {
+        const string Unreachable = "Host=unreachable.invalid;Database=test;Timeout=1";
+        var builder = Host.CreateApplicationBuilder();
+        builder.Logging.ClearProviders();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Database:MigrateOnStartup"] = migrateOnStartup });
+        builder.UseWolverine(opts =>
+        {
+            opts.AddMessagingHost(Unreachable);
+            opts.AddModulePipeline(typeof(FirstDbContext).Assembly);
+            opts.AddModuleDbContext<FirstDbContext>(Unreachable, "catalog", typeof(FirstDbContext).Assembly);
+        });
+        return builder.Build();
+    }
+
+    private static IHostedService MigrationRunner(IHost host) =>
+        host.Services.GetServices<IHostedService>().Single(service => service.GetType().Name == MigrationRunnerName);
 
     private sealed class FirstDbContext(DbContextOptions<FirstDbContext> options) : DbContext(options);
 

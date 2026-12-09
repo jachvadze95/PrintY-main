@@ -57,7 +57,19 @@ public sealed class ModuleMigrationRunnerTests : IAsyncLifetime
         Assert.False(await TableExistsAsync(connectionString, "ledger.entries"));
     }
 
-    private async Task RunHostAsync(string connectionString, string? migrateOnStartup)
+    [Fact]
+    public async Task A_failing_migration_stops_host_startup()
+    {
+        var connectionString = await CreateDatabaseAsync("migrate_broken");
+
+        await Assert.ThrowsAsync<PostgresException>(() => RunHostAsync<BrokenDbContext>(connectionString, "true", BrokenDbContext.Schema));
+    }
+
+    private Task RunHostAsync(string connectionString, string? migrateOnStartup) =>
+        RunHostAsync<LedgerDbContext>(connectionString, migrateOnStartup, LedgerDbContext.Schema);
+
+    private async Task RunHostAsync<TDbContext>(string connectionString, string? migrateOnStartup, string schema)
+        where TDbContext : DbContext
     {
         var builder = Host.CreateApplicationBuilder();
         builder.Logging.ClearProviders();
@@ -66,8 +78,8 @@ public sealed class ModuleMigrationRunnerTests : IAsyncLifetime
         {
             opts.Durability.Mode = DurabilityMode.Solo;
             opts.AddMessagingHost(connectionString);
-            opts.AddModulePipeline(typeof(LedgerDbContext).Assembly);
-            opts.AddModuleDbContext<LedgerDbContext>(connectionString, LedgerDbContext.Schema, typeof(LedgerDbContext).Assembly);
+            opts.AddModulePipeline(typeof(TDbContext).Assembly);
+            opts.AddModuleDbContext<TDbContext>(connectionString, schema, typeof(TDbContext).Assembly);
         });
 
         using var host = builder.Build();
@@ -121,4 +133,23 @@ public sealed class CreateEntries : Migration
             columns: table => new { id = table.Column<Guid>(type: "uuid", nullable: false) },
             constraints: table => table.PrimaryKey("pk_entries", entry => entry.id));
     }
+}
+
+/// <summary>A module DbContext whose only migration runs invalid SQL.</summary>
+public sealed class BrokenDbContext(DbContextOptions<BrokenDbContext> options) : DbContext(options)
+{
+    public const string Schema = "broken";
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
+        optionsBuilder.ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.PendingModelChangesWarning));
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.HasDefaultSchema(Schema);
+}
+
+[DbContext(typeof(BrokenDbContext))]
+[Migration("20261209000000_Broken")]
+public sealed class Broken : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder) =>
+        migrationBuilder.Sql("select * from no_such_table");
 }

@@ -7,6 +7,7 @@ using JasperFx.CodeGeneration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Wolverine;
 using Wolverine.Configuration;
@@ -42,7 +43,8 @@ public static partial class ModulePersistenceExtensions
     /// writes strongly typed IDs as bare GUID strings, as HTTP does. Host startup fails if no module
     /// calls <see cref="MessagingPipelineExtensions.AddModulePipeline"/>, which would silently ignore
     /// <see cref="RequiresAuthorizationAttribute"/> and validators. Also adds the startup migration runner of the
-    /// module DbContexts, which runs only when <c>Database:MigrateOnStartup</c> is true (<see cref="ModuleDbContextTypes"/>).
+    /// module DbContexts, which runs only when <c>Database:MigrateOnStartup</c> is true (<see cref="ModuleDbContextTypes"/>), as the
+    /// first hosted service, so the migrations finish before messaging starts.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -77,11 +79,14 @@ public static partial class ModulePersistenceExtensions
 
         var registry = new ModulePersistenceRegistry();
         options.Services.AddSingleton(registry);
-        options.Services.AddHostedService(services => new ModuleMigrationRunner(
+
+        // First of all hosted services: hosted services start in registration order, so the migrations finish before
+        // Wolverine's runtime starts its listeners and recovers persisted messages whose handlers use the tables.
+        options.Services.Insert(0, ServiceDescriptor.Singleton<IHostedService>(services => new ModuleMigrationRunner(
             services,
             services.GetRequiredService<IConfiguration>(),
             registry.DbContexts,
-            services.GetRequiredService<ILogger<ModuleMigrationRunner>>()));
+            services.GetRequiredService<ILogger<ModuleMigrationRunner>>())));
         options.MultipleHandlerBehavior = MultipleHandlerBehavior.Separated;
         options.UseSystemTextJsonForSerialization(json => json.AddStronglyTypedIdConverters());
         options.PersistMessagesWithPostgresql(connectionString, HostSchema);

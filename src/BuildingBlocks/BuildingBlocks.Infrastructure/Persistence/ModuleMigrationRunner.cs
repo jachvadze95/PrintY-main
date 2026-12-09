@@ -8,7 +8,9 @@ namespace BuildingBlocks.Infrastructure.Persistence;
 
 /// <summary>
 /// Applies the EF Core migrations of every module DbContext (<see cref="ModulePersistenceExtensions.AddModuleDbContext{TDbContext}"/>)
-/// at startup, only when <see cref="SettingKey"/> is true: locally through the AppHost and in integration tests. The
+/// at startup, only when <see cref="SettingKey"/> is true: locally through the AppHost and in integration tests. It is
+/// the host's first hosted service, so the migrations finish before Wolverine starts listening or recovers persisted
+/// messages, and a failing migration stops startup. The
 /// default is false, so the build-time OpenAPI run and Production never connect here; how Production applies
 /// migrations is decided with the deploy work. Two instances starting together could race on a migration, which is
 /// accepted on one host (ADR 0009).
