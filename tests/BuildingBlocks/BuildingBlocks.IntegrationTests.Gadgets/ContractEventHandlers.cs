@@ -10,6 +10,9 @@ public static class ContractEventLog
 
     /// <summary>Events whose failing gadgets handler has been "fixed": it handles them instead of throwing.</summary>
     public static ConcurrentDictionary<Guid, bool> Repaired { get; } = new();
+
+    /// <summary>How many times the failing gadgets handler ran for each event, retries included.</summary>
+    public static ConcurrentDictionary<Guid, int> Attempts { get; } = new();
 }
 
 public static class GadgetsPrintJobStatusChangedHandler
@@ -24,6 +27,7 @@ public static class GadgetsPrintOrderRejectedHandler
     public static void Handle(PrintOrderRejected message)
     {
         ArgumentNullException.ThrowIfNull(message);
+        ContractEventLog.Attempts.AddOrUpdate(message.EventId, 1, (_, attempts) => attempts + 1);
         if (!ContractEventLog.Repaired.ContainsKey(message.EventId))
         {
             throw new InvalidOperationException($"Gadgets cannot handle rejection {message.EventId} yet.");
