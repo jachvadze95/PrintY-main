@@ -370,3 +370,8 @@ FodyWeavers.xsd
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+# Nuxt and Vitest output (npm workspace, #91)
+.nuxt/
+.output/
+src/**/coverage/

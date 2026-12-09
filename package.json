@@ -1,0 +1,16 @@
+{
+  "name": "printverse",
+  "private": true,
+  "description": "npm workspace for the PrintVerse web apps",
+  "workspaces": [
+    "src/PrintX/PrintX.Web"
+  ],
+  "scripts": {
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=26.13 <27"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "@printverse/printx-web",
+  "private": true,
+  "type": "module",
+  "//": "typescript stays on ~6.0.3: vue-tsc does not work with TypeScript 7 yet (vuejs/language-tools#6156). Lift the pin when vue-tsc supports 7.1.",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "vue-tsc -b --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@nuxtjs/i18n": "10.8.0",
+    "nuxt": "4.7.1",
+    "vue": "3.5.47"
+  },
+  "devDependencies": {
+    "@nuxt/eslint": "1.17.0",
+    "@nuxt/test-utils": "4.4.0",
+    "@vue/test-utils": "2.6.0",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.2.0",
+    "happy-dom": "21.0.4",
+    "prettier": "3.10.2",
+    "typescript": "~6.0.3",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.4.1"
+  }
+}
