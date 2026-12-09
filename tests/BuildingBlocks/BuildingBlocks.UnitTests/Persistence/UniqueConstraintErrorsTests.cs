@@ -17,7 +17,7 @@ public sealed class UniqueConstraintErrorsTests
     {
         var exception = new DbUpdateException("Saving failed.", Violation(PostgresErrorCodes.UniqueViolation, Index));
 
-        Assert.Equal(_nameTaken, _errors.Find(exception));
+        Assert.Equal(new UniqueConstraintViolation(Index, _nameTaken), _errors.Find(exception));
     }
 
     [Fact]

@@ -14,23 +14,26 @@ public sealed class UniqueConstraintErrors
     public Dictionary<string, Error> ByConstraint { get; } = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// The registered error of a PostgreSQL unique violation in <paramref name="exception"/> or its inner exceptions
-    /// (EF Core wraps it in a <c>DbUpdateException</c>), or <see langword="null"/>.
+    /// The registered violation of a PostgreSQL unique constraint in <paramref name="exception"/> or its inner
+    /// exceptions (EF Core wraps it in a <c>DbUpdateException</c>), or <see langword="null"/>.
     /// </summary>
-    public Error? Find(Exception? exception)
+    public UniqueConstraintViolation? Find(Exception? exception)
     {
         for (var current = exception; current is not null; current = current.InnerException)
         {
             if (current is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: { } name }
                 && ByConstraint.TryGetValue(name, out var error))
             {
-                return error;
+                return new UniqueConstraintViolation(name, error);
             }
         }
 
         return null;
     }
 }
+
+/// <summary>A unique violation of a registered constraint, and the domain error that answers it.</summary>
+public sealed record UniqueConstraintViolation(string ConstraintName, Error Error);
 
 public static class UniqueConstraintErrorsExtensions
 {

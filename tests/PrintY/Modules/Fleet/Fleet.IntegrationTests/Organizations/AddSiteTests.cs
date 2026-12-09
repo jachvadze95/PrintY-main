@@ -86,6 +86,8 @@ public sealed class AddSiteTests(FleetApiFactory api)
         using var response = await AddSiteAsync(organizationId, "Hall A", api.Token(RealmRoles.PrintYAdmin));
 
         await AssertProblemAsync(response, HttpStatusCode.Conflict, FleetErrors.SiteNameTaken.Code);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.False(string.IsNullOrEmpty(body.RootElement.GetProperty("traceId").GetString()));
     }
 
     [Fact]
