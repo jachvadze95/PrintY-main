@@ -13,7 +13,9 @@ namespace BuildingBlocks.Infrastructure.Storage;
 /// Symbolic links and junctions: the API never creates them, and listing does not follow them. Links that
 /// already exist inside the root are followed by save, open, exists and delete, so the root must be writable
 /// only by the service; anything placed inside it by an operator is an operator concern. A delete through a link
-/// removes the file but leaves every folder in place, so it never removes a folder outside the root.
+/// removes the file but leaves every folder in place, so it never removes a folder outside the root. Links are
+/// checked before the folders are removed, not atomically with it: a link created inside the root by another writer
+/// between the two steps is out of scope, because only the service writes to the root.
 /// </para>
 /// </summary>
 public sealed class LocalDiskFileStorage : IFileStorage
@@ -241,6 +243,11 @@ public sealed class LocalDiskFileStorage : IFileStorage
         {
             // A missing folder is not a link; deleting it later fails quietly.
             return false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Cannot tell whether it is a link, so count it as one: cleanup is skipped and the delete still succeeds.
+            return true;
         }
     }
 

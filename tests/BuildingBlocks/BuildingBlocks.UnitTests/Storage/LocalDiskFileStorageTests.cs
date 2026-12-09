@@ -22,8 +22,14 @@ public sealed class LocalDiskFileStorageTests : FileStorageContractTests, IDispo
     public void Dispose()
     {
         // Links first: on Windows, a recursive delete that reaches a junction after its target fails with access denied.
-        _links.ForEach(DeleteDirectoryLink);
-        _sandbox.Delete(recursive: true);
+        try
+        {
+            _links.ForEach(DeleteDirectoryLink);
+        }
+        finally
+        {
+            _sandbox.Delete(recursive: true);
+        }
     }
 
     [Fact]
@@ -173,9 +179,9 @@ public sealed class LocalDiskFileStorageTests : FileStorageContractTests, IDispo
             return;
         }
 
+        // Only stderr is redirected (one line at most, read after exit); stdout goes to the test host's console.
         var startInfo = new ProcessStartInfo("cmd.exe")
         {
-            RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
         };
@@ -185,8 +191,14 @@ public sealed class LocalDiskFileStorageTests : FileStorageContractTests, IDispo
         startInfo.ArgumentList.Add(linkPath);
         startInfo.ArgumentList.Add(targetPath);
         using var mklink = Process.Start(startInfo)!;
+        var exited = mklink.WaitForExit(TimeSpan.FromSeconds(30));
+        if (!exited)
+        {
+            mklink.Kill(entireProcessTree: true);
+        }
+
+        Assert.True(exited, "mklink /J did not finish within 30 seconds.");
         var error = mklink.StandardError.ReadToEnd();
-        mklink.WaitForExit();
         Assert.True(mklink.ExitCode == 0, $"mklink /J failed ({mklink.ExitCode}): {error}");
         _links.Add(linkPath);
         Assert.True(File.GetAttributes(linkPath).HasFlag(FileAttributes.ReparsePoint), "The junction was not created.");
