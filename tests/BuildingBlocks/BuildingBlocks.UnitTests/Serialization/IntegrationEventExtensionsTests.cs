@@ -118,6 +118,47 @@ public sealed class IntegrationEventExtensionsTests
     }
 
     [Fact]
+    public void A_broker_whose_lists_give_each_registered_event_one_owner_is_accepted()
+    {
+        var options = Host().AddIntegrationEvents([typeof(TestOrderPlaced), typeof(TestOrderShipped)]);
+
+        options.AddIntegrationEventBroker("amqp://localhost", Broker(produces: [TestOrderPlaced.MessageType], consumes: [TestOrderShipped.MessageType]));
+    }
+
+    [Fact]
+    public void A_registered_event_in_neither_broker_list_fails()
+    {
+        var options = Host().AddIntegrationEvents([typeof(TestOrderPlaced), typeof(TestOrderShipped)]);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => options.AddIntegrationEventBroker("amqp://localhost", Broker(produces: [TestOrderPlaced.MessageType], consumes: [])));
+
+        Assert.Contains($"('{TestOrderShipped.MessageType}') is in neither", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_registered_event_in_both_broker_lists_fails()
+    {
+        var options = Host().AddIntegrationEvents([typeof(TestOrderPlaced)]);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => options.AddIntegrationEventBroker("amqp://localhost", Broker(produces: [TestOrderPlaced.MessageType], consumes: [TestOrderPlaced.MessageType])));
+
+        Assert.Contains($"('{TestOrderPlaced.MessageType}') is in both", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_broker_listing_an_unregistered_MessageType_fails()
+    {
+        var options = Host().AddIntegrationEvents([typeof(TestOrderPlaced)]);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => options.AddIntegrationEventBroker("amqp://localhost", Broker(produces: [TestOrderPlaced.MessageType], consumes: ["unittests.ghost.v1"])));
+
+        Assert.Contains("'unittests.ghost.v1'", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Registering_before_the_messaging_host_fails()
     {
         Assert.Throws<InvalidOperationException>(() => new WolverineOptions().AddIntegrationEvents([typeof(TestOrderPlaced)]));
@@ -136,6 +177,9 @@ public sealed class IntegrationEventExtensionsTests
         Assert.Equal("""{"occurredAt":"2026-12-08T12:00:00+00:00"}""", integration);
         Assert.Equal("""{"occurredAt":"2026-12-08T16:00:00+04:00"}""", module);
     }
+
+    private static IntegrationEventBroker Broker(string[] produces, string[] consumes) =>
+        new("unittests.out", "unittests.intake", "unittests.in", produces, consumes);
 
     private static WolverineOptions Host()
     {
