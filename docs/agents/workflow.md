@@ -39,7 +39,7 @@ Extra rules:
 ## Budgets and stop rules
 
 - No limit on agent runs per day; at most 3 PRs waiting on the owner at once.
-- At most 2 send-back rounds per PR, then the lead escalates to the owner with a proposal.
+- At most 2 send-back rounds per PR, then the lead escalates to the owner with a proposal. Changes the owner requests on a PR do not count against these rounds.
 - Scheduled checks are cheap (`gh` queries only) when nothing changed and back off over time.
 - The day ends only on `/end-day` (or the owner saying stop).
 
