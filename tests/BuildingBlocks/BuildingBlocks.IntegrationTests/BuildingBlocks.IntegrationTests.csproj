@@ -14,6 +14,13 @@
     <ProjectReference Include="..\..\..\src\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\BuildingBlocks.Testing\BuildingBlocks.Testing.csproj" />
     <ProjectReference Include="..\BuildingBlocks.IntegrationTests.Gadgets\BuildingBlocks.IntegrationTests.Gadgets.csproj" />
+    <ProjectReference Include="..\..\..\src\Contracts\Contracts\Contracts.csproj" />
+  </ItemGroup>
+
+  <!-- The frozen samples (ADR 0016) and wire snapshots of the integration events, for the messaging tests. -->
+  <ItemGroup>
+    <None Include="..\..\Contracts\Samples\**\*.json" LinkBase="Samples" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Contracts\Contracts.Tests\Snapshots\*.json" LinkBase="Snapshots" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

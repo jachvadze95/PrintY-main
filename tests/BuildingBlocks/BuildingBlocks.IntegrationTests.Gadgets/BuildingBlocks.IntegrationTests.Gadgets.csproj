@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
+    <!-- The integration events its handler consumes in the fan-out test (ContractEventHandlers). -->
+    <ProjectReference Include="..\..\..\src\Contracts\Contracts\Contracts.csproj" />
   </ItemGroup>
 
 </Project>
