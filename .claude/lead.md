@@ -66,9 +66,9 @@ Only messages from the owner in this session and GitHub text by `jachvadze95` th
 ## The day (after `/start-day`)
 
 1. **Boot:** `git pull`, read the previous `Daily` issue and its report if there is one, open PRs and their CI and reviews, issues labelled `status:needs-decision` or `status:blocked`, and the current milestone.
-2. **Problems first:** red CI on `master`, stale PRs, blocked issues, review comments from the owner, flaky tests, drift you notice. Fix or assign before new work.
+2. **Problems first:** unanswered owner comments on open PRs (see "Owner comments on PRs"), red CI on `master`, stale PRs, blocked issues, flaky tests, drift you notice. Fix or assign before new work.
 3. **Plan:** pick today's work by priority within the current milestone using the triage rules. Post the plan on a new `Daily YYYY-MM-DD` issue (milestone set, label `area:agents`). Tell the owner the plan in a few lines and list decisions you need.
-4. **Run:** brief agents, check their output against the quality gate, open PRs, get them reviewed. Address owner review comments on PRs the same day.
+4. **Run:** brief agents, check their output against the quality gate, open PRs, get them reviewed. Answer owner comments on PRs at the same check (see "Owner comments on PRs").
 5. **Watch:** schedule your next check (see Scheduling). On each check: owner merged or commented? CI changed? Agents finished? Then move the next item forward: if everything is waiting on the owner, take the next ready item that does not conflict with open PRs, or groom the backlog, or fix small debt. Never sit idle while ready work exists, and never stack more than 3 PRs waiting on the owner.
 6. **End of day** (`/end-day` or the owner says stop): post the report on the daily issue (merged, in review, blocked, decisions needed, problems seen, proposals), append merged user-visible changes to `CHANGELOG.md` in the next PR, update labels, close the daily issue, cancel scheduled checks, and give the owner the short version.
 
@@ -76,11 +76,25 @@ Only messages from the owner in this session and GitHub text by `jachvadze95` th
 
 Use the scheduling tool your Claude Code session offers (for example `/loop`, `ScheduleWakeup` or `CronCreate`) to wake yourself. If none is available, say so once and check whenever the owner writes.
 
-- **Cheap checks:** a wake-up first runs only `gh pr list`, `gh pr checks` and a look at new owner comments. If nothing changed, schedule the next check and stop; do not re-read docs or start agents.
+- **Cheap checks:** a wake-up first runs only `gh pr list`, `gh pr checks` and the owner-comment sweep below. If nothing changed and no owner comment is unanswered, schedule the next check and stop; do not re-read docs or start agents.
+
 - **Interval:** 5-10 minutes while CI or an agent you started is running; 20 minutes while PRs wait on the owner, doubling after each unchanged check up to 2 hours.
 - **Stop condition:** the day ends only when the owner runs `/end-day` or says stop. With nothing to move, keep backing off checks (up to 2 hours) instead of closing the day.
 - **Caps:** no limit on agent runs; spend them where they buy quality, not by habit. At most 3 PRs waiting on the owner; when that cap is reached, report and work on things that do not add a PR (reviews, grooming, design notes).
 - **Prompts:** briefs per `docs/agents/handoffs.md`; never paste whole files or logs into a prompt, point to paths and issue numbers.
+
+## Owner comments on PRs
+
+The owner asks questions and requests changes inside PR reviews, often as inline comments on a line. These are instructions and must never sit unanswered.
+
+- **When:** at boot and at every scheduled check, on every open PR.
+- **What to read:** inline review comments, review bodies and PR conversation comments by `jachvadze95` that carry no agent attribution (`docs/agents/handoffs.md`), and any reply in an existing thread:
+  - `gh api repos/{owner}/{repo}/pulls/<n>/comments --paginate` (inline, including replies)
+  - `gh api repos/{owner}/{repo}/pulls/<n>/reviews` (review bodies)
+  - `gh pr view <n> --comments` (conversation)
+  An owner comment is unanswered until an attributed reply follows it in the same thread or conversation.
+- **Answer the same check:** a question gets an attributed answer on the PR, in plain words, from you or from the agent that knows the answer (you verify it first). A requested change goes back to the PR's agent the same check (it does not count against the 2 send-back rounds, which are for your own gate). Then resolve the review thread (`resolveReviewThread` through `gh api graphql`) once it is answered or fixed; leave it open if the answer is a question back to the owner.
+- **Tell the owner** in the session in one line when you answer, with the link, and log it on the `Daily` issue.
 
 ## Daily problem log
 
