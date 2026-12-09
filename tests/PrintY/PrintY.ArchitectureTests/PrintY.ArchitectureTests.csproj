@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- PrintY architecture suite (docs/standards/testing.md: one suite per product; architect's design note on #83, section 6). -->
+  <ItemGroup>
+    <PackageReference Include="NetArchTest.Rules" />
+  </ItemGroup>
+
+  <!--
+    Every project under src/PrintY must be referenced here: ModuleDiscoveryTests finds the modules and processes from
+    the folders and fails on a project it cannot load.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\PrintY\PrintY.Api\PrintY.Api.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintY\PrintY.SlicerWorker\PrintY.SlicerWorker.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintY\Modules\Fleet\Fleet.Domain\Fleet.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintY\Modules\Fleet\Fleet.Application\Fleet.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintY\Modules\Fleet\Fleet.Infrastructure\Fleet.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintY\Modules\Fleet\Fleet.Endpoints\Fleet.Endpoints.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintY\Modules\Fleet\Fleet.Contracts\Fleet.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Fleet persistence (FleetDbContext in schema fleet), the adapters of the Application ports, and FleetModule, the
+    module's composition root in PrintY.Api's module list. It references the Endpoints project only so FleetModule can
+    map the module's endpoints (enforced by PrintY.ArchitectureTests).
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Fleet.Application\Fleet.Application.csproj" />
+    <ProjectReference Include="..\Fleet.Endpoints\Fleet.Endpoints.csproj" />
+  </ItemGroup>
+
+</Project>
