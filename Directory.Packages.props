@@ -22,16 +22,21 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- OpenAPI (docs/standards/api.md): the built-in document generator. -->
+    <!-- OpenAPI (docs/standards/api.md): the built-in document generator, and writing the document at build. -->
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Aspire (local orchestration, src/AppHost). Keycloak hosting is only published as preview. -->
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <!-- AddDotnetProject: .NET project resources (AddProject is obsolete in Aspire 17). -->
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Keycloak" Version="17.0.1-preview.1.26602.2" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="17.0.1" />
+    <!-- Builds the AppHost model in tests without starting containers (tests/AppHost.UnitTests). -->
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.1" />
   </ItemGroup>
 
   <ItemGroup>
@@ -54,6 +59,8 @@
     <!-- Tests -->
     <!-- In-memory HTTP server for endpoint tests; same major as the Microsoft.AspNetCore.App shared framework (net10.0). -->
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
+    <!-- WebApplicationFactory<Program>: the real API host in memory for its integration tests. -->
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
     <!-- FakeTimeProvider for deterministic timeout tests (docs/standards/testing.md). -->
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.1" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />

@@ -8,7 +8,7 @@ var postgres = builder.AddPostgres("postgres")
     .WithDataVolume();
 
 postgres.AddDatabase("printx-db", databaseName: "printx");
-postgres.AddDatabase("printy-db", databaseName: "printy");
+var printyDb = postgres.AddDatabase("printy-db", databaseName: "printy");
 
 // ADR 0012: Wolverine over RabbitMQ between modules and between PrintX and PrintY.
 builder.AddRabbitMQ("rabbitmq")
@@ -27,10 +27,18 @@ var printyAgentClientSecret = builder.AddParameter(
 
 // Fixed host port so the token issuer URL stays stable across restarts.
 // 18080, not 8080: 8080 is the default port of many local tools and services and often taken.
-builder.AddKeycloak("keycloak", port: 18080)
+var keycloak = builder.AddKeycloak("keycloak", port: 18080)
     .WithDataVolume()
     .WithRealmImport("../../deploy/keycloak")
     .WithEnvironment("PRINTY_AGENT_CLIENT_SECRET", printyAgentClientSecret);
+
+// PrintY API (#82): its own database and the Keycloak realm for token validation (ADR 0004).
+// The keycloak reference gives it services:keycloak:http:0, from which it builds the realm URL.
+builder.AddDotnetProject("printy-api", "../PrintY/PrintY.Api/PrintY.Api.csproj")
+    .WithReference(printyDb)
+    .WaitFor(printyDb)
+    .WithReference(keycloak)
+    .WaitFor(keycloak);
 
 // Object storage (MinIO) is not added yet: the MinIO OSS images are no longer published.
 // The replacement S3-compatible store is pending an owner decision on #7.

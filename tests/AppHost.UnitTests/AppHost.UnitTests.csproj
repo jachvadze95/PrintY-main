@@ -1,11 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Checks for the local orchestration assets that need no Docker: the Keycloak realm export
-    imported by src/AppHost (deploy/keycloak) is copied next to the tests and parsed.
+    Checks for the local orchestration that need no Docker: the Keycloak realm export imported by src/AppHost
+    (deploy/keycloak) is copied next to the tests and parsed, and the AppHost model is built but never started.
   -->
   <ItemGroup>
     <None Include="..\..\deploy\keycloak\printverse-realm.json" Link="Keycloak\printverse-realm.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Builds the AppHost model in process to assert its resources, references and waits. -->
+    <PackageReference Include="Aspire.Hosting.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AppHost\AppHost.csproj" />
   </ItemGroup>
 
 </Project>
