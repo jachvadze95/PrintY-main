@@ -6,7 +6,7 @@ Source of truth for how PrintX and PrintY are built. Approved 2026-12-08 ([plan 
 
 | Product | Purpose | Users |
 | --- | --- | --- |
-| **PrintX** | Create, upload, organise, view, sell and buy 3D models. AI generation (user's own AI key or platform credits). Order prints. | Makers, buyers, creators, admins |
+| **PrintX** | Create, upload, organise, view, sell and buy 3D models. AI generation (platform credits; optional own key for a 3D generation provider, ADR 0017). Order prints. | Makers, buyers, creators, admins |
 | **PrintY** | Administer 3D printing: printers, sites, materials, print jobs, scheduling, slicing, printer integrations, reports. | Farm operators, admins, edge agents |
 
 PrintX and PrintY share one identity provider (Keycloak) and one versioned contract on the message bus. Neither reads the other's database.
@@ -28,9 +28,9 @@ PrintX and PrintY share one identity provider (Keycloak) and one versioned contr
 ## Bounded contexts
 
 **PrintX modules**
-- **Accounts**: profile, roles, preferences, user's AI provider keys (encrypted).
+- **Accounts**: profile, roles, preferences, user's own 3D generation provider keys (optional, encrypted; ADR 0017).
 - **Catalog**: models, versions, files (STL/3MF/OBJ/GLB), thumbnails, folders, tags.
-- **Generation**: AI generation jobs via `IModelGenerator` adapters.
+- **Generation**: AI generation jobs via `IModelGenerator` adapters: preview then paid pass, print repair and printability checks, request cache (ADR 0017).
 - **Marketplace**: listings, search, licences, purchases of models.
 - **Orders**: print orders, quotes, customer-side status. Talks to PrintY.
 - **Billing**: payments, credits, subscriptions, creator payouts (Stripe).

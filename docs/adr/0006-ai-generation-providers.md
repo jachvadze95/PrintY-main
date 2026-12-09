@@ -1,6 +1,6 @@
 # 0006. AI generation through provider adapters
 
-- Status: Accepted
+- Status: Accepted; beta order and key scope superseded by [0017](0017-ai-generation-strategy.md)
 - Date: 2026-12-08
 - Issue: #1
 

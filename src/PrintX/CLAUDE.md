@@ -6,9 +6,9 @@ Model creation, library, marketplace and print ordering site. Built first (Phase
 
 | Module | Owns | Key aggregates |
 | --- | --- | --- |
-| Accounts | Profile, roles, AI provider keys (encrypted) | UserProfile, ProviderKey |
+| Accounts | Profile, roles, own 3D generation provider keys (encrypted, ADR 0017) | UserProfile, ProviderKey |
 | Catalog | Models, versions, files, thumbnails, folders, tags | Model, ModelVersion, Folder |
-| Generation | AI generation jobs via `IModelGenerator` (ADR 0006) | GenerationJob |
+| Generation | AI generation jobs via `IModelGenerator` (ADR 0006, 0017) | GenerationJob |
 | Marketplace | Listings, search, licences, model purchases | Listing, Purchase |
 | Orders | Print orders, quotes, status from PrintY | PrintOrder |
 | Billing | Payments, credits, subscriptions, payouts (Stripe, ADR 0008) | Wallet, Payment, Subscription |
@@ -22,7 +22,7 @@ Model creation, library, marketplace and print ordering site. Built first (Phase
 ## Key flows
 
 - Upload: client gets a pre-signed upload URL from Catalog, uploads to storage, Catalog validates and creates a ModelVersion, thumbnail job runs.
-- Generate: user submits prompt or image, Generation creates a job (charges credits or uses own key), worker calls provider, result becomes a ModelVersion, status pushed by SignalR.
+- Generate: user submits prompt or image; Generation runs staged jobs: a 2D concept image (free daily quota, then credits; platform keys), a 3D preview and the final pass (credits, or the user's own 3D provider key); the user picks a result before each next stage; the final result passes print repair and printability checks before it becomes a ModelVersion; status pushed by SignalR (ADR 0017).
 - Order print: see `docs/architecture/print-order-flow.md`.
 
 ## Roles
