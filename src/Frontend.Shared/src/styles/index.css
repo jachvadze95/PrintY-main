@@ -1,0 +1,30 @@
+/*
+ * Design tokens and base rules for every app that uses the UI kit.
+ * The tokens are imported from docs/design/tokens.css, never copied, so they cannot drift.
+ * Base rules use tokens only (docs/design/README.md).
+ */
+@import '../../../../docs/design/tokens.css';
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  line-height: var(--leading-normal);
+  background-color: var(--color-bg-ground);
+  color: var(--color-text);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-display);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}

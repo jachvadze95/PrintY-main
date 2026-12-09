@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { UiPageHeader } from '@printverse/frontend-shared'
+
 const { t } = useI18n()
 
 useHead({ title: () => t('app.name') })
@@ -6,7 +8,7 @@ useHead({ title: () => t('app.name') })
 
 <template>
   <section>
-    <h1>{{ t('home.title') }}</h1>
+    <UiPageHeader :title="t('home.title')" />
     <p>{{ t('home.intro') }}</p>
   </section>
 </template>

@@ -21,15 +21,20 @@ const { t } = useI18n()
 
 .layout__main {
   flex: 1;
-  padding: 1.5rem;
+  padding: var(--space-6);
 }
 
-.skip-link {
+/* Visually hidden until focused, but still read and reachable by keyboard. */
+.skip-link:not(:focus) {
   position: absolute;
-  left: -10000px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
 }
 
 .skip-link:focus {
-  position: static;
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--color-bg-surface);
+  color: var(--color-primary);
 }
 </style>

@@ -17,6 +17,10 @@ export default defineNuxtConfig({
     },
   },
   modules: ['@nuxt/eslint', '@nuxtjs/i18n'],
+  // The UI kit ships .vue and TypeScript sources; Nuxt compiles them with the app.
+  build: { transpile: ['@printverse/frontend-shared'] },
+  // Design tokens (docs/design/tokens.css) and the kit's base rules, loaded once for every page.
+  css: ['@printverse/frontend-shared/styles.css'],
   i18n: {
     defaultLocale: 'en',
     strategy: 'no_prefix',
