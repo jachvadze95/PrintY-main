@@ -1,7 +1,8 @@
 name: CI
 
 # Not yet included, added together with the first thing they would check:
-# - Frontend: ESLint, vue-tsc --noEmit, Vitest (npm cache) arrive with the first frontend (F-11).
+# - Frontend E2E: Playwright (#93) joins the frontend job once the sign-in moves to the
+#   backend for frontend (ADR 0019); see the note on #93.
 # - Containers: image build on PRs and push to GHCR on master (ADR 0009) arrive with the
 #   first service Dockerfile (F-07 / F-09). That job gets its own `packages: write`.
 # Legacy root projects (Identity/, PrintY.*/) are not built; they are deleted in F-14.
@@ -73,6 +74,46 @@ jobs:
           path: TestResults/
           if-no-files-found: warn
           retention-days: 14
+
+  frontend:
+    name: Frontend lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Always runs (no path filter): branch protection is not available, so a skipped job
+    # would read the same as a passing one. Every step runs across all npm workspaces with
+    # --if-present, so a new workspace (src/Frontend.Shared, #138) is picked up without edits here.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node (.nvmrc) with npm cache
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install (npm ci, root workspace)
+        run: npm ci
+
+      - name: Audit (high and above)
+        run: npm audit --audit-level=high
+
+      - name: Lint (ESLint + Prettier)
+        run: npm run lint --workspaces --if-present
+
+      - name: Type check (vue-tsc)
+        run: npm run typecheck --workspaces --if-present
+
+      - name: Test (Vitest)
+        run: npm run test --workspaces --if-present
+
+      # nuxt build prints a css.devSourcemap deprecation warning from a Nuxt module, not the
+      # app config (#108). It is a warning only and does not fail the job until the module is updated.
+      - name: Build (nuxt build)
+        run: npm run build --workspaces --if-present
 
   secret-scan:
     name: Secret scan (gitleaks)
