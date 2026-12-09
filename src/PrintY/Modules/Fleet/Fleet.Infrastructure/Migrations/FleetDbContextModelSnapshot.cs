@@ -43,6 +43,54 @@ namespace Fleet.Infrastructure.Migrations
 
                     b.ToTable("organizations", "fleet");
                 });
+
+            modelBuilder.Entity("Fleet.Domain.Organizations.Site", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("normalized_name");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId", "NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("sites", "fleet");
+                });
+
+            modelBuilder.Entity("Fleet.Domain.Organizations.Site", b =>
+                {
+                    b.HasOne("Fleet.Domain.Organizations.Organization", null)
+                        .WithMany("Sites")
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Fleet.Domain.Organizations.Organization", b =>
+                {
+                    b.Navigation("Sites");
+                });
 #pragma warning restore 612, 618
         }
     }

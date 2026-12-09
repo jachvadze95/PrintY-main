@@ -1,6 +1,7 @@
 using BuildingBlocks.Application.Security;
 using BuildingBlocks.Domain.Results;
 using BuildingBlocks.Infrastructure.Http;
+using Fleet.Application.Features.Organizations.AddSite;
 using Fleet.Application.Features.Organizations.CreateOrganization;
 using Fleet.Application.Features.Organizations.GetOrganization;
 using Fleet.Application.Organizations;
@@ -39,6 +40,13 @@ public static class OrganizationEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        group.MapPost("/{organizationId}/sites", AddSiteAsync)
+            .WithName("AddSite")
+            .WithSummary("Adds a site to an organization; its name is unique within the organization, ignoring case.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         return group;
     }
 
@@ -60,7 +68,23 @@ public static class OrganizationEndpoints
             organization => TypedResults.Ok(organization),
             error => error.ToProblem());
     }
+
+    /// <summary>
+    /// The <c>Location</c> is the organization, whose response lists the new site: there is no site endpoint before
+    /// Y1. An organization the caller may not see is not found (404, not 403).
+    /// </summary>
+    internal static async Task<Results<Created<SiteResponse>, ProblemHttpResult>> AddSiteAsync(
+        OrganizationId organizationId, AddSiteRequest request, IMessageBus bus, CancellationToken cancellationToken)
+    {
+        var result = await bus.InvokeAsync<Result<SiteResponse>>(new AddSiteCommand(organizationId, request.Name), cancellationToken);
+        return result.Match<Results<Created<SiteResponse>, ProblemHttpResult>>(
+            site => TypedResults.Created($"{Prefix}/{organizationId.Value}", site),
+            error => error.ToProblem());
+    }
 }
+
+/// <summary>The body of <c>POST /api/v1/organizations/{organizationId}/sites</c>.</summary>
+public sealed record AddSiteRequest(string Name);
 
 /// <summary>The body of <c>POST /api/v1/organizations</c>.</summary>
 public sealed record CreateOrganizationRequest(string Name);
