@@ -7,7 +7,7 @@ Every significant technical decision is recorded here. Agents must follow accept
 | [0001](0001-monorepo.md) | One monorepo for PrintX and PrintY | Accepted |
 | [0002](0002-dotnet-and-vue.md) | .NET 10 backend, Vue 3 / Nuxt frontend | Accepted |
 | [0003](0003-postgresql.md) | PostgreSQL, one schema per module | Accepted |
-| [0004](0004-keycloak.md) | Keycloak for identity | Accepted; `printx-web` client type amended by 0021 |
+| [0004](0004-keycloak.md) | Keycloak for identity | Accepted; `printx-web` client type amended by 0019 |
 | [0005](0005-common-library.md) | Archive the Common repo | Accepted |
 | [0006](0006-ai-generation-providers.md) | AI generation through provider adapters | Accepted; beta order and key scope superseded by 0017 |
 | [0007](0007-printer-ownership.md) | Multi-owner printer network | Accepted |
@@ -21,7 +21,7 @@ Every significant technical decision is recorded here. Agents must follow accept
 | [0015](0015-lead-merges-reviewed-prs.md) | The lead merges reviewed, green PRs | Proposed |
 | [0016](0016-print-order-contract-v1.md) | Print-order contract v1 between PrintX and PrintY | Proposed |
 | [0017](0017-ai-generation-strategy.md) | AI generation strategy: credits first, bring-your-own key for 3D providers only | Proposed |
-| [0021](0021-printx-web-bff-sign-in.md) | PrintX web sign-in uses a backend for frontend | Proposed |
+| [0019](0019-printx-web-bff-sign-in.md) | PrintX web sign-in uses a backend for frontend | Proposed |
 
 ADRs 0001-0010 record the defaults of the approved plan (2026-12-08). The product owner can still override any of them in issue #1.
 
