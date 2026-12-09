@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using Wolverine;
 
 namespace BuildingBlocks.UnitTests.Persistence;
@@ -138,21 +139,21 @@ public sealed class ModulePersistenceExtensionsTests
         await MigrationRunner(host).StartAsync(TestContext.Current.CancellationToken);
     }
 
-    /// <summary>The control for the test above: with the flag on, the same runner does connect, and fails on the unreachable database.</summary>
+    /// <summary>The control for the test above: with the flag on, the same runner tries to connect, and the connection is refused.</summary>
     [Fact]
     public async Task The_migration_runner_connects_when_MigrateOnStartup_is_on()
     {
         using var host = BuildModuleHost(migrateOnStartup: "true");
 
-        await Assert.ThrowsAnyAsync<Exception>(() => MigrationRunner(host).StartAsync(TestContext.Current.CancellationToken));
+        await Assert.ThrowsAnyAsync<NpgsqlException>(() => MigrationRunner(host).StartAsync(TestContext.Current.CancellationToken));
     }
 
     private const string MigrationRunnerName = "ModuleMigrationRunner";
 
-    /// <summary>A module host that is built, never started, on a database that does not resolve.</summary>
+    /// <summary>A module host that is built, never started, on a local port that refuses connections (no network).</summary>
     private static IHost BuildModuleHost(string? migrateOnStartup)
     {
-        const string Unreachable = "Host=unreachable.invalid;Database=test;Timeout=1";
+        const string Unreachable = "Host=127.0.0.1;Port=1;Database=test;Timeout=1";
         var builder = Host.CreateApplicationBuilder();
         builder.Logging.ClearProviders();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Database:MigrateOnStartup"] = migrateOnStartup });
