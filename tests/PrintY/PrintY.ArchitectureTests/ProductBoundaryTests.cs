@@ -8,15 +8,15 @@ namespace PrintY.ArchitectureTests;
 public sealed class ProductBoundaryTests
 {
     public static TheoryData<string> PrintYAssemblies =>
-        [.. PrintYSource.Modules.SelectMany(module => PrintYSource.Layers.Select(layer => $"{module}.{layer}")), .. PrintYSource.Processes];
+        [.. ProductSource.PrintY.ModuleProjects, .. ProductSource.PrintY.Processes];
 
     /// <summary>PrintX's namespaces: <c>PrintX.*</c> for its processes and each PrintX module's root namespace.</summary>
-    private static IReadOnlyList<string> PrintXNamespaces => ["PrintX", .. PrintYSource.PrintXModules];
+    private static IReadOnlyList<string> PrintXNamespaces => ["PrintX", .. ProductSource.PrintX.Modules];
 
     [Fact]
     public void PrintY_projects_do_not_reference_PrintX_projects()
     {
-        var violations = PrintYSource.ProjectFiles(PrintYSource.PrintYDirectory).SelectMany(ReferencesIntoPrintX).ToList();
+        var violations = SourceTree.ProjectFiles(ProductSource.PrintY.ProductDirectory).SelectMany(ReferencesIntoPrintX).ToList();
 
         Assert.True(violations.Count == 0, "PrintY projects referencing PrintX:\n" + string.Join('\n', violations));
     }
@@ -25,7 +25,7 @@ public sealed class ProductBoundaryTests
     [MemberData(nameof(PrintYAssemblies))]
     public void A_PrintY_assembly_does_not_depend_on_PrintX(string assembly)
     {
-        var violations = PrintYSource.TypesDependingOn([PrintYSource.Load(assembly)], PrintXNamespaces);
+        var violations = SourceTree.TypesDependingOn([SourceTree.Load(assembly)], PrintXNamespaces);
 
         Assert.True(violations.Count == 0, "Types using PrintX: " + string.Join(", ", violations));
     }
@@ -33,13 +33,13 @@ public sealed class ProductBoundaryTests
     [Fact]
     public void A_module_name_is_not_used_in_both_products()
     {
-        Assert.Empty(PrintYSource.Modules.Intersect(PrintYSource.PrintXModules));
+        Assert.Empty(ProductSource.PrintY.Modules.Intersect(ProductSource.PrintX.Modules));
     }
 
     [Fact]
     public void The_project_rule_flags_a_reference_into_PrintX()
     {
-        var printXTests = Path.Join(PrintYSource.RepositoryRoot, "tests", "PrintX", "PrintX.Api.IntegrationTests", "PrintX.Api.IntegrationTests.csproj");
+        var printXTests = Path.Join(SourceTree.RepositoryRoot, "tests", "PrintX", "PrintX.Api.IntegrationTests", "PrintX.Api.IntegrationTests.csproj");
 
         var violations = ReferencesIntoPrintX(printXTests);
 
@@ -50,13 +50,13 @@ public sealed class ProductBoundaryTests
     [Fact]
     public void The_type_rule_flags_a_use_of_a_products_namespace()
     {
-        var violations = PrintYSource.TypesDependingOn([PrintYSource.Load("PrintY.Api")], ["PrintY"]);
+        var violations = SourceTree.TypesDependingOn([SourceTree.Load("PrintY.Api")], ["PrintY"]);
 
         Assert.Contains("Program", violations);
     }
 
     private static IEnumerable<string> ReferencesIntoPrintX(string project) =>
-        PrintYSource.ProjectReferences(project)
-            .Where(reference => reference.StartsWith(PrintYSource.PrintXDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            .Select(reference => $"{PrintYSource.ProjectName(project)} -> {PrintYSource.ProjectName(reference)}");
+        SourceTree.ProjectReferences(project)
+            .Where(reference => reference.StartsWith(ProductSource.PrintX.ProductDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            .Select(reference => $"{SourceTree.ProjectName(project)} -> {SourceTree.ProjectName(reference)}");
 }
