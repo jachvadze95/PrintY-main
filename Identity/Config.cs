@@ -53,7 +53,7 @@ namespace Identity
             new Client
             {
                 ClientId = "webapi_gateway",
-                ClientSecrets = { new Secret("hanuuyurebsheteslo@192837465".Sha256()) },
+                ClientSecrets = { new Secret("".Sha256()) },
                 AllowedGrantTypes = GrantTypes.ClientCredentials,
                 AllowedScopes = { "webapi.read", "webapi.write" }
             }

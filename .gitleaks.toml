@@ -29,11 +29,12 @@ regex = '''"d"\s*:\s*"([A-Za-z0-9_-]{32,})"'''
 secretGroup = 1
 keywords = ["\"d\""]
 
-# Legacy leaks that are already in history. They are being rotated in #2 (rotate first;
-# rewriting history does not un-leak) and the folders are deleted in F-14.
+# Legacy leaks that are already in history. They were removed from the tree in #2, are dead
+# forever (never reused) and are rotated by the owner; rewriting history does not un-leak.
 # Allowlisted only where commit AND path both match, so any new commit, including one
-# that touches these same files, is still scanned. Do not add entries here without
-# an issue reference.
+# that touches these same files, is still scanned (`gitleaks git`, also with --pre-commit --staged).
+# `gitleaks dir` has no commit and so skips these four paths: scan with `gitleaks git` instead.
+# Do not add entries here without an issue reference.
 [[allowlists]]
 description = "Legacy secrets committed before 2026, rotation tracked in #2"
 condition = "AND"
