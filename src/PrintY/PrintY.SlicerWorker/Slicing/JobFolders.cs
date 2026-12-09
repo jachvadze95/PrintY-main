@@ -30,19 +30,45 @@ public sealed class JobFolders(IOptions<SlicerOptions> options, ILogger<JobFolde
         }
     }
 
-    /// <summary>Deletes job folders left behind by a crash. Call before the worker takes work.</summary>
+    /// <summary>
+    /// Deletes job folders left behind by a crash. Call before the worker takes work. A GUID-named entry that is a link
+    /// (symlink or junction) was not created by the worker, so it is left in place and logged, never followed.
+    /// </summary>
     public int PurgeStale()
     {
-        var stale = Directory
-            .EnumerateDirectories(options.Value.WorkRoot)
-            .Where(folder => Guid.TryParseExact(Path.GetFileName(folder), FolderNameFormat, out _))
-            .ToList();
-
-        foreach (var folder in stale)
+        var purged = 0;
+        foreach (var entry in new DirectoryInfo(options.Value.WorkRoot).EnumerateDirectories())
         {
-            Delete(folder);
+            switch (Classify(entry.Name, entry.LinkTarget is not null))
+            {
+                case PurgeDecision.Delete:
+                    Delete(entry.FullName);
+                    purged++;
+                    break;
+                case PurgeDecision.SkipLink:
+                    SlicerLog.JobFolderLinkSkipped(logger, entry.FullName);
+                    break;
+            }
         }
 
-        return stale.Count;
+        return purged;
     }
+
+    /// <summary>What the purge does with a top-level entry of the work root: only a real GUID-named folder is deleted.</summary>
+    public static PurgeDecision Classify(string name, bool isLink) =>
+        !Guid.TryParseExact(name, FolderNameFormat, out _) ? PurgeDecision.Keep
+        : isLink ? PurgeDecision.SkipLink
+        : PurgeDecision.Delete;
+}
+
+public enum PurgeDecision
+{
+    /// <summary>Not a job folder name.</summary>
+    Keep,
+
+    /// <summary>A job folder name, but a link: left in place and logged.</summary>
+    SkipLink,
+
+    /// <summary>A job folder: deleted with its contents.</summary>
+    Delete,
 }

@@ -252,6 +252,25 @@ public sealed class PrusaSlicerTests : IDisposable
 
         Assert.Equal(SlicerErrors.OutputTooLarge(SlicerHarness.MaxOutputBytes), result.Error);
         Assert.Null(await _harness.ReadStoredAsync(SlicerHarness.OutputKey));
+        Assert.Empty(_harness.JobFoldersLeft);
+    }
+
+    // A process left running after the slicer exited keeps writing: the store reads only the checked length.
+    [Fact]
+    public async Task Output_that_grows_after_the_size_check_is_stored_only_up_to_the_checked_length()
+    {
+        await _harness.StoreModelAsync(100);
+        var written = _harness.Runner.OutputToWrite!;
+        _harness.HookedStorage.BeforeSave = () => File.AppendAllBytes(
+            Path.Join(_harness.Runner.LastCall.WorkingDirectory, PrusaSlicer.OutputFileName),
+            new byte[SlicerHarness.MaxOutputBytes]);
+
+        var result = await _harness.Slicer.SliceAsync(SlicerHarness.ValidRequest, Ct);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(written.Length, result.Value.OutputBytes);
+        Assert.Equal(written, await _harness.ReadStoredAsync(SlicerHarness.OutputKey));
+        Assert.Empty(_harness.JobFoldersLeft);
     }
 
     [Fact]

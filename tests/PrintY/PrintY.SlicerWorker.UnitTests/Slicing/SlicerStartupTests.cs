@@ -33,4 +33,17 @@ public sealed class SlicerStartupTests : IDisposable
         Assert.Equal(1, purged);
         Assert.Equal([other], _harness.JobFoldersLeft);
     }
+
+    [Theory]
+    [InlineData("0193a1b2c3d47e8f9a0b1c2d3e4f5a6b", false, PurgeDecision.Delete)]
+    [InlineData("0193a1b2c3d47e8f9a0b1c2d3e4f5a6b", true, PurgeDecision.SkipLink)]
+    [InlineData("keep-me", false, PurgeDecision.Keep)]
+    [InlineData("keep-me", true, PurgeDecision.Keep)]
+    [InlineData("0193a1b2-c3d4-7e8f-9a0b-1c2d3e4f5a6b", false, PurgeDecision.Keep)]
+    [InlineData("0193A1B2C3D47E8F9A0B1C2D3E4F5A6B.old", false, PurgeDecision.Keep)]
+    [InlineData("", false, PurgeDecision.Keep)]
+    public void Only_a_real_job_folder_is_deleted_and_a_link_is_never_followed(string name, bool isLink, PurgeDecision expected)
+    {
+        Assert.Equal(expected, JobFolders.Classify(name, isLink));
+    }
 }

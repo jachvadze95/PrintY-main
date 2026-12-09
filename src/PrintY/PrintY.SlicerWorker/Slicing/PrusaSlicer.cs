@@ -124,18 +124,22 @@ public sealed class PrusaSlicer(
             return SlicerErrors.OutputMissing();
         }
 
-        if (output.Length > maxBytes)
+        var checkedLength = output.Length;
+        if (checkedLength > maxBytes)
         {
             return SlicerErrors.OutputTooLarge(maxBytes);
         }
 
-        await using var content = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, CopyBufferBytes, useAsync: true);
+        // A process left running after the slicer exited could still write to the file, so the read stops at the
+        // checked length and the limit holds. ReadWrite sharing lets the file open even while such a writer holds it.
+        await using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, CopyBufferBytes, useAsync: true);
+        await using var content = new BoundedReadStream(file, checkedLength);
         var saved = await storage.SaveAsync(key, content, cancellationToken);
         if (saved.IsFailure)
         {
             return saved.Error;
         }
 
-        return new SliceResult(key, output.Length);
+        return new SliceResult(key, content.BytesRead);
     }
 }

@@ -36,7 +36,8 @@ public sealed class SlicerHarness : IDisposable
         var options = Microsoft.Extensions.Options.Options.Create(Options);
         JobFolders = new JobFolders(options, NullLogger<JobFolders>.Instance);
         Profiles = new ProfileCatalog(options);
-        Slicer = new PrusaSlicer(Storage, Runner, Profiles, JobFolders, options, NullLogger<PrusaSlicer>.Instance);
+        HookedStorage = new HookedFileStorage(Storage);
+        Slicer = new PrusaSlicer(HookedStorage, Runner, Profiles, JobFolders, options, NullLogger<PrusaSlicer>.Instance);
     }
 
     public string Root { get; }
@@ -46,6 +47,9 @@ public sealed class SlicerHarness : IDisposable
     public string ProfilePath { get; }
 
     public InMemoryFileStorage Storage { get; } = new();
+
+    /// <summary>What the slicer saves through: <see cref="Storage"/> with a hook before each save.</summary>
+    public HookedFileStorage HookedStorage { get; }
 
     public FakeProcessRunner Runner { get; } = new();
 
