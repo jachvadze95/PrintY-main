@@ -143,3 +143,31 @@ jobs:
       # Known legacy leaks are allowlisted by exact commit and path only (#2).
       - name: Scan git history
         run: gitleaks git --redact --verbose --no-banner --config .gitleaks.toml .
+
+  # ADR 0016 / 0018: released contract samples are frozen. A PR may add files under
+  # tests/Contracts/Samples/, never modify, rename or delete one. --no-renames turns a rename
+  # into a delete plus an add, so the delete is caught. The three-dot diff compares with the
+  # merge base, so a file added and then edited within the same PR still counts as an addition.
+  frozen-samples:
+    name: Frozen contract samples unchanged
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that no existing sample changed
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed="$(git diff --no-renames --diff-filter=DMT --name-status "origin/$BASE_REF...HEAD" -- tests/Contracts/Samples/)"
+          if [ -n "$changed" ]; then
+            echo "::error::Frozen samples are never edited, renamed or deleted; add a new file instead (ADR 0016, ADR 0018)."
+            echo "$changed"
+            exit 1
+          fi
+          echo "No existing file under tests/Contracts/Samples/ was modified, renamed or deleted."

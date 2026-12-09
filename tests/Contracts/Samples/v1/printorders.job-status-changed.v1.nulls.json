@@ -1,0 +1,11 @@
+{
+  "eventId": "019afe00-0000-7000-8000-000000000004",
+  "occurredAt": "2026-12-08T12:00:00+00:00",
+  "orderRef": "019afe00-0000-7000-8000-00000000a001",
+  "jobRef": "019afe00-0000-7000-8000-00000000c001",
+  "itemRef": "019afe00-0000-7000-8000-00000000b001",
+  "status": "Printing",
+  "progressPercent": null,
+  "printerDisplayName": null,
+  "sequence": 5
+}

@@ -1,6 +1,6 @@
 # 0016. Print-order contract v1 between PrintX and PrintY
 
-- Status: Proposed (accepted when the product owner merges the PR that adds it; the design was approved on #12, 2026-12-08)
+- Status: Accepted (the product owner merged #102 on 2026-12-09); extended by [0018](0018-contracts-v1-wire-hardening.md)
 - Date: 2026-12-08
 - Issue: #12
 - Related: [0007](0007-printer-ownership.md), [0011](0011-modular-monolith.md), [0012](0012-messaging-and-libraries.md), [0014](0014-file-storage-port.md)
