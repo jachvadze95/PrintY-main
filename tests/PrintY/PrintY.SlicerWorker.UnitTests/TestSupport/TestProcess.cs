@@ -27,7 +27,9 @@ public static class TestProcess
 
     /// <summary>
     /// Waits for the PIDs written by the <c>spawn-and-*</c> modes and records each process's start time, so a later
-    /// check or kill never touches an unrelated process that reused the PID.
+    /// check or kill never touches an unrelated process that reused the PID. The helper writes only PIDs of processes
+    /// that are still running by design when the file is read (never the <c>spawn-and-exit</c> parent), so a recorded
+    /// start time always belongs to the process the helper started.
     /// </summary>
     public static async Task<TrackedProcess[]> WaitForPidsAsync(string workingDirectory)
     {
@@ -115,7 +117,7 @@ public static class TestProcess
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception)
         {
-            // Already gone (the spawn-and-exit parent): there is nothing to check or kill later.
+            // Gone or unreadable, which no listed process should be: a test that relies on it asserts the start time.
             return new TrackedProcess(pid, null);
         }
     }
@@ -167,5 +169,5 @@ public static class TestProcess
     }
 }
 
-/// <summary>A process a test started, identified by PID and start time; <see cref="StartTime"/> is null if it had already exited.</summary>
+/// <summary>A process a test started, identified by PID and start time; <see cref="StartTime"/> is null if it could not be read.</summary>
 public sealed record TrackedProcess(int Id, DateTime? StartTime);
