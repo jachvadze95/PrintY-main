@@ -4,7 +4,8 @@ namespace PrintY.ArchitectureTests;
 /// The layers inside a module (docs/standards/coding.md, rule 3, with the owner's decision of 2026-12-09 on #83: a
 /// module's Domain may use its own Contracts, where its typed IDs live, and no other module's). Domain uses only
 /// <c>BuildingBlocks.Domain</c> and its own Contracts; Application uses neither its Infrastructure nor its Endpoints,
-/// EF Core nor ASP.NET Core; Contracts uses only <c>BuildingBlocks.Domain</c> and the BCL; Endpoints does not use
+/// EF Core nor ASP.NET Core; Contracts uses only <c>BuildingBlocks.Domain</c>, other modules' Contracts and the BCL
+/// (docs/standards/coding.md, rule 1), never a module's internal layers; Endpoints does not use
 /// Infrastructure, and in Infrastructure only <c>&lt;Module&gt;Module</c>, the composition root, uses Endpoints.
 /// </summary>
 public sealed class ModuleLayerTests
@@ -116,7 +117,7 @@ public sealed class ModuleLayerTests
 
     [Theory]
     [MemberData(nameof(Modules))]
-    public void Contracts_uses_only_BuildingBlocks_Domain_and_the_BCL(string module)
+    public void Contracts_uses_no_library_and_none_of_its_own_internal_layers(string module)
     {
         var forbidden = _libraries.Concat(OwnLayers(module, PrintYSource.InternalLayers));
 
@@ -127,20 +128,20 @@ public sealed class ModuleLayerTests
 
     [Theory]
     [MemberData(nameof(Modules))]
-    public void Contracts_assembly_references_only_BuildingBlocks_Domain_and_the_BCL(string module)
+    public void Contracts_assembly_references_only_BuildingBlocks_Domain_other_modules_Contracts_and_the_BCL(string module)
     {
         var references = PrintYSource.NonFrameworkReferences(PrintYSource.Load(module, "Contracts"));
 
-        Assert.Empty(references.Except([BuildingBlocksDomain]));
+        Assert.Empty(ContractsDisallowed(references, module));
     }
 
     [Theory]
     [MemberData(nameof(Modules))]
-    public void Contracts_project_references_only_BuildingBlocks_Domain(string module)
+    public void Contracts_project_references_only_BuildingBlocks_Domain_and_other_modules_Contracts(string module)
     {
         var references = PrintYSource.ProjectReferenceNames(PrintYSource.ProjectFile(module, "Contracts"));
 
-        Assert.Empty(references.Except([BuildingBlocksDomain]));
+        Assert.Empty(ContractsDisallowed(references, module));
     }
 
     [Theory]
@@ -224,13 +225,52 @@ public sealed class ModuleLayerTests
         Assert.DoesNotContain("Fleet.Contracts", DomainAllowed("Jobs"));
     }
 
+    /// <summary>
+    /// Seen as another module's Contracts, Fleet.Application's references to <c>BuildingBlocks.Application</c> and
+    /// <c>Fleet.Domain</c> are flagged and its reference to <c>Fleet.Contracts</c> is allowed; Fleet.Infrastructure's
+    /// references to Fleet's internal layers are flagged as Fleet's own Contracts' references too.
+    /// </summary>
+    [Fact]
+    public void The_Contracts_reference_rules_allow_other_Contracts_and_flag_internal_layers()
+    {
+        var applicationProjectReferences = PrintYSource.ProjectReferenceNames(PrintYSource.ProjectFile("Fleet", "Application"));
+        var infrastructureProjectReferences = PrintYSource.ProjectReferenceNames(PrintYSource.ProjectFile("Fleet", "Infrastructure"));
+        var infrastructureAssemblyReferences = PrintYSource.NonFrameworkReferences(PrintYSource.Load("Fleet", "Infrastructure"));
+
+        Assert.Equal(["BuildingBlocks.Application", "Fleet.Domain"], ContractsDisallowed(applicationProjectReferences, "Jobs"));
+        Assert.Equal(["BuildingBlocks.Infrastructure", "Fleet.Application", "Fleet.Endpoints"], ContractsDisallowed(infrastructureProjectReferences, "Fleet"));
+        Assert.Contains("Fleet.Application", ContractsDisallowed(infrastructureAssemblyReferences, "Fleet"));
+        Assert.DoesNotContain("Fleet.Contracts", ContractsDisallowed(infrastructureAssemblyReferences, "Jobs"));
+    }
+
+    /// <summary>
+    /// The Domain type rule for another module's Contracts fires today: seen as a Jobs Domain, FleetDbContext's use of
+    /// <c>Fleet.Contracts</c> is flagged, while Fleet's own Domain rule allows it.
+    /// </summary>
+    [Fact]
+    public void The_domain_rules_reject_another_modules_contracts()
+    {
+        var asJobs = PrintYSource.TypesDependingOn([PrintYSource.Load("Fleet", "Infrastructure")], OtherModulesContracts("Jobs"));
+        var asFleet = PrintYSource.TypesDependingOn([PrintYSource.Load("Fleet", "Infrastructure")], OtherModulesContracts("Fleet"));
+
+        Assert.Contains("Fleet.Infrastructure.FleetDbContext", asJobs);
+        Assert.Empty(asFleet);
+    }
+
+    /// <summary>References a module's Contracts may not have: anything but <c>BuildingBlocks.Domain</c> and another module's Contracts.</summary>
+    private static IReadOnlyList<string> ContractsDisallowed(IEnumerable<string> references, string module) =>
+        [.. references.Where(name => name != BuildingBlocksDomain && !IsAnotherModulesContracts(name, module))];
+
+    private static bool IsAnotherModulesContracts(string name, string module) =>
+        name.EndsWith(".Contracts", StringComparison.Ordinal) && name != $"{module}.Contracts";
+
     private static string[] DomainAllowed(string module) => [BuildingBlocksDomain, $"{module}.Contracts"];
 
     private static IEnumerable<string> OtherModulesContracts(string module) =>
         PrintYSource.Modules.Where(other => other != module).Select(other => $"{other}.Contracts");
 
     private static IEnumerable<string> ContractsOfOtherModules(IEnumerable<string> projectNames, string module) =>
-        projectNames.Where(name => name.EndsWith(".Contracts", StringComparison.Ordinal) && name != $"{module}.Contracts");
+        projectNames.Where(name => IsAnotherModulesContracts(name, module));
 
     private static IEnumerable<string> OwnLayers(string module, params IEnumerable<string> layers) =>
         layers.Select(layer => $"{module}.{layer}");
