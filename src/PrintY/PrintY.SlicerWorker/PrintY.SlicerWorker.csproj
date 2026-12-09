@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <!--
+    Runs the slicer CLI in its own process and container (ADR 0011, issue #95). No inbound HTTP.
+    In Y5 (#28) it becomes a Wolverine node that receives SliceRequested from the Slicing module.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Worker-only ban on top of build/BannedSymbols.txt: no Console, output goes to ILogger. -->
+    <AdditionalFiles Include="BannedSymbols.Worker.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\ServiceDefaults\ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>

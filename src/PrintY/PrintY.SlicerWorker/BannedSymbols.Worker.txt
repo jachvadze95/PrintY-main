@@ -1,0 +1,1 @@
+T:System.Console;Write through ILogger, never Console (docs/standards/coding.md)
