@@ -3,15 +3,13 @@ updates:
   - package-ecosystem: nuget
     directory: /
     # Legacy pre-2026 projects are reference-only and deleted in F-14 (#14).
-    # NOTE: this list does NOT stop nuget PRs for them today (see #79). The
-    # nuget updater discovers projects itself on a clone of the repo: it opens
-    # every .sln/.slnx in `directory` (here PrintY.sln, which lists Identity/
-    # and PrintY.*/ projects) and never reads exclude-paths. Kept so the
-    # intent is recorded and takes effect if Dependabot adds nuget support.
+    # The nuget updater ignores exclude-paths (see #79) and finds projects
+    # through the .sln/.slnx files in `directory`. The legacy PrintY.sln was
+    # removed in #94, so only PrintVerse.slnx is found and these legacy
+    # projects drop out. The list stays to record the intent.
     exclude-paths:
       - "Identity/**"
       - "PrintY.*/**"
-      - "PrintY.sln"
     schedule:
       interval: weekly
     commit-message:

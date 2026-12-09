@@ -4,7 +4,7 @@ name: CI
 # - Frontend: ESLint, vue-tsc --noEmit, Vitest (npm cache) arrive with the first frontend (F-11).
 # - Containers: image build on PRs and push to GHCR on master (ADR 0009) arrive with the
 #   first service Dockerfile (F-07 / F-09). That job gets its own `packages: write`.
-# Legacy root projects (PrintY.sln, Identity/, PrintY.*/) are not built; they are deleted in F-14.
+# Legacy root projects (Identity/, PrintY.*/) are not built; they are deleted in F-14.
 
 on:
   pull_request:

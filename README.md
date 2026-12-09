@@ -57,4 +57,4 @@ CI does not start the AppHost; it only builds it, so no test needs Docker for it
 
 Shared settings: `Directory.Build.props` (compiler and analyzers), `Directory.Packages.props` (package versions), `.editorconfig` (style).
 
-Root folders `Identity/` and `PrintY.*` (with `PrintY.sln`) are legacy code kept for reference until F-14.
+Root folders `Identity/` and `PrintY.*` are legacy code kept for reference until F-14 (their solution file `PrintY.sln` was removed in #94).
