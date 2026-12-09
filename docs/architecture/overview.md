@@ -53,7 +53,7 @@ PrintX and PrintY share one identity provider (Keycloak) and one versioned contr
 | Database | PostgreSQL, EF Core, schema per module |
 | Handlers + messaging | Wolverine, RabbitMQ, transactional outbox (ADR 0012) |
 | Validation / mapping | FluentValidation / Mapperly |
-| Identity | Keycloak, OIDC + PKCE |
+| Identity | Keycloak, OIDC + PKCE; PrintX.Web signs in through its Nuxt server as a backend for frontend, and the browser holds only a session cookie (ADR 0021) |
 | Files | `IFileStorage` port; local disk adapter now, other providers later (ADR 0014) |
 | Real-time | SignalR |
 | Frontend | Nuxt (PrintX), Vue 3 + Vite (PrintY admin), TypeScript strict, Pinia, TresJS |

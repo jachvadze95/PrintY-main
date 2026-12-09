@@ -1,6 +1,6 @@
 # 0004. Keycloak for identity
 
-- Status: Accepted
+- Status: Accepted; the `printx-web` client type amended by [0021](0021-printx-web-bff-sign-in.md) (2026-12-09: confidential client behind the PrintX.Web backend for frontend)
 - Date: 2026-12-08
 - Issue: #1
 
