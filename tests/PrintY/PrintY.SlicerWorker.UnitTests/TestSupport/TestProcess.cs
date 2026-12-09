@@ -29,7 +29,8 @@ public static class TestProcess
     /// Waits for the PIDs written by the <c>spawn-and-*</c> modes and records each process's start time, so a later
     /// check or kill never touches an unrelated process that reused the PID. The helper writes only PIDs of processes
     /// that are still running by design when the file is read (never the <c>spawn-and-exit</c> parent), so a recorded
-    /// start time always belongs to the process the helper started.
+    /// start time always belongs to the process the helper started. A start time that cannot be read fails the test
+    /// here, so no test can leave a process it cannot identify, and therefore cannot kill or check, silently running.
     /// </summary>
     public static async Task<TrackedProcess[]> WaitForPidsAsync(string workingDirectory)
     {
@@ -41,7 +42,13 @@ public static class TestProcess
         }
 
         var text = await File.ReadAllTextAsync(path, limit.Token);
-        return [.. text.Split(' ').Select(pid => Track(int.Parse(pid, CultureInfo.InvariantCulture)))];
+        TrackedProcess[] tracked = [.. text.Split(' ').Select(pid => Track(int.Parse(pid, CultureInfo.InvariantCulture)))];
+        if (tracked.FirstOrDefault(process => process.StartTime is null) is { } unreadable)
+        {
+            throw new InvalidOperationException($"The start time of process {unreadable.Id}, which runs by design, could not be read.");
+        }
+
+        return tracked;
     }
 
     /// <summary>
@@ -117,7 +124,7 @@ public static class TestProcess
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception)
         {
-            // Gone or unreadable, which no listed process should be: a test that relies on it asserts the start time.
+            // Gone or unreadable, which no listed process should be: WaitForPidsAsync fails on it.
             return new TrackedProcess(pid, null);
         }
     }

@@ -124,6 +124,7 @@ public sealed class ProcessRunnerTests : IAsyncDisposable
         var spec = TestProcess.Spec(_workingDirectory, ["spawn-and-sleep"]);
         var run = _runner.RunAsync(spec, TestContext.Current.CancellationToken);
         var pids = _started = await TestProcess.WaitForPidsAsync(_workingDirectory);
+        Assert.Equal(2, pids.Length);
         Assert.All(pids, tracked => Assert.NotNull(tracked.StartTime));
 
         // Only the timeout runs on fake time. The bounded waits after the kill are never advanced, so they cannot expire
@@ -142,6 +143,7 @@ public sealed class ProcessRunnerTests : IAsyncDisposable
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var run = _runner.RunAsync(TestProcess.Spec(_workingDirectory, ["spawn-and-sleep"]), cancellation.Token);
         var pids = _started = await TestProcess.WaitForPidsAsync(_workingDirectory);
+        Assert.Equal(2, pids.Length);
         Assert.All(pids, tracked => Assert.NotNull(tracked.StartTime));
 
         await cancellation.CancelAsync();
