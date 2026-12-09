@@ -15,7 +15,7 @@ Model creation, library, marketplace and print ordering site. Built first (Phase
 
 ## Processes
 
-- `PrintX.Api`: hosts all modules.
+- `PrintX.Api`: hosts all modules. Its OpenAPI document is written at build to `src/PrintX/PrintX.Api/openapi/printx-api.json` and committed; the TypeScript client in `src/Frontend.Shared` is generated from that file (#92), never from a running host.
 - `PrintX.GenerationWorker`: runs generation jobs against providers.
 - `PrintX.Web`: Nuxt app (public pages SSR, app pages client-side).
 
