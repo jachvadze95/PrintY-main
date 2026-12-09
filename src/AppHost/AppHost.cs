@@ -47,6 +47,16 @@ builder.AddDotnetProject("printy-api", "../PrintY/PrintY.Api/PrintY.Api.csproj")
     .WithReference(keycloak)
     .WaitFor(keycloak);
 
+// PrintX web app (#91): Nuxt dev server with npm. It must listen on 5173, the redirect URI and web
+// origin of the printx-web client in the realm export (AppHost.UnitTests checks both match).
+// isProxied: false lets Nuxt bind the port itself, which keeps Vite's HMR websocket direct.
+// No automatic install: the app is an npm workspace member, so run `npm ci` once at the repo root.
+builder.AddJavaScriptApp("printx-web", "../PrintX/PrintX.Web", "dev")
+    .WithNpm(install: false)
+    .WithHttpEndpoint(port: 5173, env: "PORT", isProxied: false)
+    .WithEnvironment("NUXT_PUBLIC_KEYCLOAK_URL", keycloak.GetEndpoint("http"))
+    .WaitFor(keycloak);
+
 // Object storage (MinIO) is not added yet: the MinIO OSS images are no longer published.
 // The replacement S3-compatible store is pending an owner decision on #7.
 builder.Build().Run();

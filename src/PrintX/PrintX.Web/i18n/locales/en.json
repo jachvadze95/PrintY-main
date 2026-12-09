@@ -5,10 +5,19 @@
     "homeLink": "PrintX home"
   },
   "nav": {
-    "label": "Main"
+    "label": "Main",
+    "profile": "Profile"
   },
   "home": {
     "title": "Create, share and print 3D models",
     "intro": "PrintX is where you make 3D models with AI or by hand, organise your library, and order prints."
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "profile": {
+    "title": "Your profile",
+    "signedInAs": "Signed in as {name}."
   }
 }
