@@ -2,6 +2,7 @@
   "name": "printverse",
   "private": true,
   "description": "npm workspace for the PrintVerse web apps",
+  "//": "overrides.tar: tar 7.x has high advisories (GHSA-mpg7-vg3p-wc3m and others). @mapbox/node-pre-gyp pins ^7 under nuxt > nitropack > @vercel/nft; build-time only, not shipped in .output. Drop the override when @vercel/nft or node-pre-gyp move to tar 8.",
   "workspaces": [
     "src/PrintX/PrintX.Web"
   ],
@@ -12,5 +13,8 @@
   },
   "engines": {
     "node": ">=26.13 <27"
+  },
+  "overrides": {
+    "tar": "8.1.5"
   }
 }

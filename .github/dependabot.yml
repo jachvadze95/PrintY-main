@@ -37,3 +37,20 @@ updates:
     commit-message:
       prefix: "ci(deps)"
     labels: ["type:chore", "area:infra"]
+
+  - package-ecosystem: npm
+    # Root npm workspace (#91): one lockfile for every web app.
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    labels: ["type:chore", "area:frontend"]
+    ignore:
+      # vue-tsc does not work with TypeScript 7 yet (vuejs/language-tools#6156).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+    groups:
+      # vue is pinned exactly next to nuxt, so they move together with vue-tsc.
+      nuxt-vue:
+        patterns: ["nuxt", "vue", "vue-tsc"]
