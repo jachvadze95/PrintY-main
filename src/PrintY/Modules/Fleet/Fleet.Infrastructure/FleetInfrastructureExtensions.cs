@@ -18,6 +18,7 @@ public static class FleetInfrastructureExtensions
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddScoped<IOrganizationRepository, OrganizationRepository>();
+        services.AddScoped<IOrganizationReader, OrganizationReader>();
         return services;
     }
 }
