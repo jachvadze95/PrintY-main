@@ -64,3 +64,6 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+
+# Generated API clients (openapi-ts, npm run generate:api): collapsed in diffs, never hand-edited.
+src/Frontend.Shared/src/api/*/generated/** linguist-generated=true
