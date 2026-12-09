@@ -8,7 +8,7 @@
 - No direct `fetch`/`axios` in components. All calls through the generated client.
 - Auth via OIDC (Keycloak) with PKCE; tokens never in `localStorage` (use in-memory + refresh via the OIDC library).
 - 3D: TresJS / three.js components isolated in `features/viewer/`.
-- Styling: the UI kit's tokens; no inline colours.
+- Styling: the UI kit's tokens, defined in [docs/design](../design/README.md) (light and dark themes); no inline colours, font names or pixel spacing in components.
 - Accessibility: every interactive element keyboard reachable, labelled; Playwright checks with axe on key pages.
 - Lint and format: ESLint flat config + Prettier; `vue-tsc --noEmit` in CI.
 - i18n-ready: all user-facing strings through the i18n layer from the start (English first).
