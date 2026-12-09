@@ -53,6 +53,8 @@
   </Folder>
   <Folder Name="/tests/ArchitectureTests/">
     <Project Path="tests/ArchitectureTests/ArchitectureTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/ArchitectureTesting/">
     <Project Path="tests/ArchitectureTesting/ArchitectureTesting.csproj" />
   </Folder>
   <Folder Name="/tests/Contracts/">

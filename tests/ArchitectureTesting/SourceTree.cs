@@ -15,11 +15,15 @@ public static class SourceTree
 
     public static string ProjectName(string projectFile) => Path.GetFileNameWithoutExtension(projectFile);
 
-    /// <summary>Every project file under <paramref name="directory"/>, outside build output and <c>node_modules</c>, in ordinal order.</summary>
+    /// <summary>
+    /// Every project file under <paramref name="directory"/>, outside build output and <c>node_modules</c>, in ordinal
+    /// order. Only the path below <paramref name="directory"/> is matched, so a clone inside a folder named <c>bin</c>
+    /// still finds its projects.
+    /// </summary>
     public static IReadOnlyList<string> ProjectFiles(string directory) =>
     [
         .. Directory.EnumerateFiles(directory, "*.csproj", SearchOption.AllDirectories)
-            .Where(path => !IsUnder(path, "obj") && !IsUnder(path, "bin") && !IsUnder(path, "node_modules"))
+            .Where(path => !IsInSkippedFolder(Path.GetRelativePath(directory, path)))
             .Order(StringComparer.Ordinal),
     ];
 
@@ -104,8 +108,11 @@ public static class SourceTree
         return "Violating types: " + string.Join(", ", result.FailingTypeNames ?? []);
     }
 
-    private static bool IsUnder(string path, string folder) =>
-        path.Contains($"{Path.DirectorySeparatorChar}{folder}{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
+    /// <summary>Whether a folder of <paramref name="relativePath"/> is build output (<c>bin</c>, <c>obj</c>) or <c>node_modules</c>.</summary>
+    private static bool IsInSkippedFolder(string relativePath) =>
+        (Path.GetDirectoryName(relativePath) ?? "")
+            .Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries)
+            .Any(folder => folder is "bin" or "obj" or "node_modules");
 
     private static IEnumerable<string> Items(string projectFile, string itemName) =>
         XDocument.Load(projectFile)
