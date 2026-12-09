@@ -7,7 +7,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 var postgres = builder.AddPostgres("postgres")
     .WithDataVolume();
 
-postgres.AddDatabase("printx-db", databaseName: "printx");
+var printxDb = postgres.AddDatabase("printx-db", databaseName: "printx");
 var printyDb = postgres.AddDatabase("printy-db", databaseName: "printy");
 
 // ADR 0012: Wolverine over RabbitMQ between modules and between PrintX and PrintY.
@@ -31,6 +31,13 @@ var keycloak = builder.AddKeycloak("keycloak", port: 18080)
     .WithDataVolume()
     .WithRealmImport("../../deploy/keycloak")
     .WithEnvironment("PRINTY_AGENT_CLIENT_SECRET", printyAgentClientSecret);
+
+// PrintX API (#87): its own database and the Keycloak realm for token validation (ADR 0004).
+builder.AddDotnetProject("printx-api", "../PrintX/PrintX.Api/PrintX.Api.csproj")
+    .WithReference(printxDb)
+    .WaitFor(printxDb)
+    .WithReference(keycloak)
+    .WaitFor(keycloak);
 
 // PrintY API (#82): its own database and the Keycloak realm for token validation (ADR 0004).
 // The keycloak reference gives it services:keycloak:http:0, from which it builds the realm URL.

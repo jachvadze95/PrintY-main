@@ -11,6 +11,9 @@
   <Folder Name="/src/Contracts/">
     <Project Path="src/Contracts/Contracts/Contracts.csproj" />
   </Folder>
+  <Folder Name="/src/PrintX/">
+    <Project Path="src/PrintX/PrintX.Api/PrintX.Api.csproj" />
+  </Folder>
   <Folder Name="/src/PrintY/">
     <Project Path="src/PrintY/PrintY.Api/PrintY.Api.csproj" />
     <Project Path="src/PrintY/PrintY.SlicerWorker/PrintY.SlicerWorker.csproj" />
@@ -36,6 +39,9 @@
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
     <File Path="global.json" />
+  </Folder>
+  <Folder Name="/tests/PrintX/">
+    <Project Path="tests/PrintX/PrintX.Api.IntegrationTests/PrintX.Api.IntegrationTests.csproj" />
   </Folder>
   <Folder Name="/tests/PrintY/">
     <Project Path="tests/PrintY/PrintY.Api.IntegrationTests/PrintY.Api.IntegrationTests.csproj" />
