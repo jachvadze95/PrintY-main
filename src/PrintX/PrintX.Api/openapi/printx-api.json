@@ -33,7 +33,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       }
     }
   },
@@ -94,6 +99,14 @@
             ]
           }
         }
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "A Keycloak access token for this API's audience.",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
       }
     }
   },
