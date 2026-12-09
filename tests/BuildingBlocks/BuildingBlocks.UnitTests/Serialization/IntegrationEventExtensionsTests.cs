@@ -79,6 +79,37 @@ public sealed class IntegrationEventExtensionsTests
     }
 
     [Fact]
+    public void An_event_installed_before_another_host_names_it_keeps_its_MessageType()
+    {
+        IntegrationEventNaming.Install(typeof(TestInstalledEarly));
+        _ = typeof(TestInstalledEarly).ToMessageTypeName(); // another host's handler discovery
+
+        Host().AddIntegrationEvents([typeof(TestInstalledEarly)]);
+
+        Assert.Equal(TestInstalledEarly.MessageType, typeof(TestInstalledEarly).ToMessageTypeName());
+    }
+
+    [Fact]
+    public void An_event_another_host_named_before_it_was_registered_fails_and_points_to_Install()
+    {
+        // The assembly fixture has inserted the strategy already, so Wolverine caches this default name for good.
+        _ = typeof(TestNamedLate).ToMessageTypeName();
+
+        var error = Assert.Throws<InvalidOperationException>(() => Host().AddIntegrationEvents([typeof(TestNamedLate)]));
+
+        Assert.Contains($"not '{TestNamedLate.MessageType}'", error.Message, StringComparison.Ordinal);
+        Assert.Contains("IntegrationEventNaming.Install", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Installing_a_type_without_a_MessageType_constant_fails()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => IntegrationEventNaming.Install(typeof(TestUnnamedEvent)));
+
+        Assert.Contains(nameof(TestUnnamedEvent), error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Adding_the_broker_before_the_integration_events_fails()
     {
         var error = Assert.Throws<InvalidOperationException>(() => Host().AddIntegrationEventBroker("amqp://localhost", IntegrationEventBroker.PrintY));
@@ -144,6 +175,16 @@ public sealed record TestTakenA
 public sealed record TestTakenB
 {
     public const string MessageType = "unittests.taken.v1";
+}
+
+public sealed record TestInstalledEarly
+{
+    public const string MessageType = "unittests.installed-early.v1";
+}
+
+public sealed record TestNamedLate
+{
+    public const string MessageType = "unittests.named-late.v1";
 }
 
 public sealed record TestRenamed
