@@ -1,0 +1,14 @@
+{
+  "app": {
+    "name": "PrintX",
+    "skipToContent": "Skip to main content",
+    "homeLink": "PrintX home"
+  },
+  "nav": {
+    "label": "Main"
+  },
+  "home": {
+    "title": "Create, share and print 3D models",
+    "intro": "PrintX is where you make 3D models with AI or by hand, organise your library, and order prints."
+  }
+}
