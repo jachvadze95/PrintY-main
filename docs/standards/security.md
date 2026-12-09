@@ -4,12 +4,12 @@
 - **Leaked secret**: dead forever. Rotate first, then remove from the tree. See [When a secret leaks](#when-a-secret-leaks).
 - **Auth**: every endpoint explicit (`RequireAuthorization` / `AllowAnonymous`). Authorization by policy, checked in the handler for resource ownership (a user can only touch their own models, orders, printers).
 - **Input**: validate every request with FluentValidation. File uploads: size limit, extension + magic-byte check, stored under a generated key, never the user's filename.
-- **Processes**: external tools (slicer) are started with `ProcessStartInfo.ArgumentList`, never a concatenated argument string, inside an isolated worker container.
+- **Processes**: external tools (slicer) run in the slicer worker, a separate process, and are started with `ProcessStartInfo.ArgumentList`, never a concatenated argument string. How the worker is isolated on the host is decided in ADR 0020; a slicer container image is used only in CI, for tests.
 - **User API keys** (AI providers): encrypted at rest with ASP.NET Data Protection, never logged, never returned after saving (only the last 4 characters).
 - **Edge agents**: authenticate with per-agent client credentials; connection is outbound from site to PrintY only.
 - **Dependencies**: Dependabot on; no package with known high/critical CVEs merged.
 - **Logging**: no tokens, keys, passwords or personal data in logs.
-- **Payments**: card data only in Stripe; webhooks verified by signature.
+- **Payments**: card data only in the payment provider's hosted checkout, behind the payment port (ADR 0008, 0021); never stored or logged by us. Webhooks verified by signature.
 
 ## Secrets policy
 
