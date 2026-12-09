@@ -22,6 +22,7 @@ Every significant technical decision is recorded here. Agents must follow accept
 | [0016](0016-print-order-contract-v1.md) | Print-order contract v1 between PrintX and PrintY | Proposed |
 | [0017](0017-ai-generation-strategy.md) | AI generation strategy: credits first, bring-your-own key for 3D providers only | Proposed |
 | [0019](0019-printx-web-bff-sign-in.md) | PrintX web sign-in uses a backend for frontend | Proposed |
+| [0022](0022-printer-connectivity-edge-agent.md) | Printer connectivity through an outbound .NET edge agent and printer connectors | Proposed |
 
 ADRs 0001-0010 record the defaults of the approved plan (2026-12-08). The product owner can still override any of them in issue #1.
 
