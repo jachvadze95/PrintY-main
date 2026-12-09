@@ -9,7 +9,7 @@ namespace Fleet.Infrastructure.Organizations;
 public sealed class OrganizationRepository(FleetDbContext db) : IOrganizationRepository
 {
     public Task<Organization?> GetAsync(OrganizationId id, CancellationToken cancellationToken) =>
-        db.Organizations.SingleOrDefaultAsync(o => o.Id == id, cancellationToken);
+        db.Organizations.Include(o => o.Sites).SingleOrDefaultAsync(o => o.Id == id, cancellationToken);
 
     public void Add(Organization organization) => db.Organizations.Add(organization);
 }
