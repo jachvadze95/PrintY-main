@@ -5,7 +5,7 @@
 | Unit | xUnit v3 | Every domain rule and handler branch |
 | Integration | xUnit + WebApplicationFactory + Testcontainers (PostgreSQL, RabbitMQ) | Every endpoint: at least the happy path and one failure |
 | Architecture | NetArchTest | Module boundaries and dependency direction (one suite per product) |
-| Contract | Verify snapshots | Every event in `src/Contracts` |
+| Contract | Committed JSON snapshot + frozen samples (ADR 0016) | Every event in `src/Contracts` |
 | Frontend unit | Vitest + Vue Test Utils | Composables and non-trivial components |
 | E2E | Playwright | Critical journeys (sign up, upload, generate, order, job reaches printer) |
 
