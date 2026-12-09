@@ -92,6 +92,7 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
             services.ConfigureWolverine(options =>
             {
                 options.Discovery.IncludeType(typeof(Organizations.RejectAfterAddHandler));
+                options.Discovery.IncludeType(typeof(Organizations.AcceptAfterAddHandler));
                 options.Policies.UseAncillaryStorageFromAssembly(typeof(FleetDbContext), typeof(FleetApiFactory).Assembly);
             });
         });

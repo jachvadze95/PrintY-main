@@ -68,13 +68,30 @@ public sealed class CreateOrganizationTests(FleetApiFactory api)
     public async Task A_handler_that_fails_after_adding_an_organization_leaves_no_row()
     {
         var name = $"Farm {Guid.NewGuid()}";
-        using var scope = api.Services.CreateScope();
-        var bus = scope.ServiceProvider.GetRequiredService<IMessageBus>();
 
-        var result = await bus.InvokeAsync<Result<OrganizationResponse>>(new RejectAfterAdd(name), TestContext.Current.CancellationToken);
+        var result = await InvokeAsync(new RejectAfterAdd(name));
 
         Assert.Equal(RejectAfterAddHandler.Rejected, result.Error);
         Assert.Equal(0, await api.OrganizationCountAsync(name));
+    }
+
+    /// <summary>The control: the same handler shape that succeeds stores its row, without calling SaveChangesAsync.</summary>
+    [Fact]
+    public async Task A_handler_that_succeeds_after_adding_an_organization_stores_one_row()
+    {
+        var name = $"Farm {Guid.NewGuid()}";
+
+        var result = await InvokeAsync(new AcceptAfterAdd(name));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(1, await api.OrganizationCountAsync(name));
+    }
+
+    private async Task<Result<OrganizationResponse>> InvokeAsync(object message)
+    {
+        using var scope = api.Services.CreateScope();
+        var bus = scope.ServiceProvider.GetRequiredService<IMessageBus>();
+        return await bus.InvokeAsync<Result<OrganizationResponse>>(message, TestContext.Current.CancellationToken);
     }
 
     private static HttpRequestMessage Post(string name) =>

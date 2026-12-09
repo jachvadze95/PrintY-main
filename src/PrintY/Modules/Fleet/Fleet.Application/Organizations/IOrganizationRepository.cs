@@ -9,7 +9,7 @@ namespace Fleet.Application.Organizations;
 /// </summary>
 public interface IOrganizationRepository
 {
-    /// <summary>The organization with its sites, or <see langword="null"/>.</summary>
+    /// <summary>The organization, or <see langword="null"/>.</summary>
     Task<Organization?> GetAsync(OrganizationId id, CancellationToken cancellationToken);
 
     void Add(Organization organization);
