@@ -5,7 +5,7 @@ using ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
-builder.AddModuleHost(new ModuleHost(KeycloakAudiences.PrintXApi, PrintXModules.ConnectionName, typeof(Program).Assembly, PrintXModules.All));
+builder.AddModuleHost(new ModuleHost(KeycloakAudiences.PrintXApi, PrintXModules.ConnectionName, typeof(Program).Assembly, PrintXModules.All, ContractEvents.All));
 
 var app = builder.Build();
 app.UseModuleHost();

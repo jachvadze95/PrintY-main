@@ -60,11 +60,13 @@ public static partial class ModulePersistenceExtensions
     /// still be idempotent (docs/standards/coding.md, rule 7).
     /// </para>
     /// <para>
-    /// Messages are serialized by Wolverine's default System.Text.Json serializer (its default options: camelCase,
-    /// case-insensitive reads) plus <see cref="StronglyTypedIdJsonConverterFactory"/>, so a typed ID in a message is
-    /// <c>"printerId":"0193a1b2-..."</c>, not <c>{"value":...}</c>, and an invalid or empty one fails to deserialize.
-    /// A host that calls <c>UseSystemTextJsonForSerialization</c> after this replaces that serializer and must call
-    /// <see cref="StronglyTypedIdJsonExtensions.AddStronglyTypedIdConverters"/> in its own configuration.
+    /// Messages are serialized by the host's one <see cref="ModuleMessageSerializer"/>. Module messages use Wolverine's
+    /// default System.Text.Json options (camelCase, case-insensitive reads) plus
+    /// <see cref="StronglyTypedIdJsonConverterFactory"/>, so a typed ID in a message is <c>"printerId":"0193a1b2-..."</c>,
+    /// not <c>{"value":...}</c>, and an invalid or empty one fails to deserialize. Integration events registered with
+    /// <see cref="IntegrationEventExtensions.AddIntegrationEvents"/> use <see cref="IntegrationJson.Options"/>. A host
+    /// must not call <c>UseSystemTextJsonForSerialization</c> or set another default serializer afterwards: that would
+    /// replace both.
     /// </para>
     /// </remarks>
     public static WolverineOptions AddMessagingHost(this WolverineOptions options, string connectionString)
@@ -88,7 +90,11 @@ public static partial class ModulePersistenceExtensions
             registry.DbContexts,
             services.GetRequiredService<ILogger<ModuleMigrationRunner>>())));
         options.MultipleHandlerBehavior = MultipleHandlerBehavior.Separated;
-        options.UseSystemTextJsonForSerialization(json => json.AddStronglyTypedIdConverters());
+        var integrationEvents = new IntegrationEventRegistry();
+        options.Services.AddSingleton(integrationEvents);
+        var moduleJson = Wolverine.Runtime.Serialization.SystemTextJsonSerializer.DefaultOptions();
+        moduleJson.AddStronglyTypedIdConverters();
+        options.DefaultSerializer = new ModuleMessageSerializer(moduleJson, integrationEvents);
         options.PersistMessagesWithPostgresql(connectionString, HostSchema);
         options.UseEntityFrameworkCoreTransactions();
         options.Policies.AutoApplyTransactions();

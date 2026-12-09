@@ -106,6 +106,7 @@ public static class ModuleHostExtensions
     private static void ConfigureMessaging(WolverineOptions options, ModuleHost host, string connectionString)
     {
         options.AddMessagingHost(connectionString);
+        options.AddIntegrationEvents(host.IntegrationEvents ?? []);
         options.AddModulePipeline(host.HostAssembly);
 
         foreach (var module in host.Modules)
