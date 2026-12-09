@@ -22,7 +22,7 @@ Model creation, library, marketplace and print ordering site. Built first (Phase
 ## Key flows
 
 - Upload: client gets a pre-signed upload URL from Catalog, uploads to storage, Catalog validates and creates a ModelVersion, thumbnail job runs.
-- Generate: user submits prompt or image, Generation creates a preview job (charges credits, or uses the user's own 3D provider key), worker calls provider; the user picks a preview for the paid final pass; the result passes print repair and printability checks before it becomes a ModelVersion; status pushed by SignalR (ADR 0017).
+- Generate: user submits prompt or image; Generation runs staged jobs: a 2D concept image (free daily quota, then credits; platform keys), a 3D preview and the final pass (credits, or the user's own 3D provider key); the user picks a result before each next stage; the final result passes print repair and printability checks before it becomes a ModelVersion; status pushed by SignalR (ADR 0017).
 - Order print: see `docs/architecture/print-order-flow.md`.
 
 ## Roles
