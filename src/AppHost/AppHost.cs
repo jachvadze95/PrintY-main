@@ -41,11 +41,13 @@ builder.AddDotnetProject("printx-api", "../PrintX/PrintX.Api/PrintX.Api.csproj")
 
 // PrintY API (#82): its own database and the Keycloak realm for token validation (ADR 0004).
 // The keycloak reference gives it services:keycloak:http:0, from which it builds the realm URL.
+// It applies its module migrations at startup, which only local runs and tests do (#136).
 builder.AddDotnetProject("printy-api", "../PrintY/PrintY.Api/PrintY.Api.csproj")
     .WithReference(printyDb)
     .WaitFor(printyDb)
     .WithReference(keycloak)
-    .WaitFor(keycloak);
+    .WaitFor(keycloak)
+    .WithEnvironment("Database__MigrateOnStartup", "true");
 
 // PrintX web app (#91): Nuxt dev server with npm. It must listen on 5173, the redirect URI and web
 // origin of the printx-web client in the realm export (AppHost.UnitTests checks both match).

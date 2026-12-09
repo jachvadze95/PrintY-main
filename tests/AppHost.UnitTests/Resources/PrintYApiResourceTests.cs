@@ -7,7 +7,7 @@ namespace AppHost.UnitTests.Resources;
 
 /// <summary>
 /// The AppHost runs <c>printy-api</c> (#82) with its database and Keycloak. The AppHost model is built in process
-/// and never started, so no Docker is needed.
+/// and never started, so no Docker is needed. It applies its module migrations at startup (#136).
 /// </summary>
 public sealed class PrintYApiResourceTests
 {
@@ -42,6 +42,23 @@ public sealed class PrintYApiResourceTests
         var api = await PrintYApiAsync();
 
         Assert.Contains(api.Annotations.OfType<WaitAnnotation>(), wait => wait.Resource.Name == resource);
+    }
+
+    [Fact]
+    public async Task PrintY_api_applies_its_module_migrations_at_startup()
+    {
+        var api = await PrintYApiAsync();
+
+        var context = new EnvironmentCallbackContext(
+            new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run),
+            api,
+            cancellationToken: TestContext.Current.CancellationToken);
+        foreach (var callback in api.Annotations.OfType<EnvironmentCallbackAnnotation>())
+        {
+            await callback.Callback(context);
+        }
+
+        Assert.Equal("true", context.EnvironmentVariables["Database__MigrateOnStartup"]);
     }
 
     private static async Task<IResource> PrintYApiAsync()

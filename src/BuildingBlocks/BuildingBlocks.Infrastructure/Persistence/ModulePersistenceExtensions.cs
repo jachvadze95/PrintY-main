@@ -5,7 +5,9 @@ using BuildingBlocks.Infrastructure.Serialization;
 using JasperFx;
 using JasperFx.CodeGeneration;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Wolverine;
 using Wolverine.Configuration;
 using Wolverine.EntityFrameworkCore;
@@ -39,7 +41,8 @@ public static partial class ModulePersistenceExtensions
     /// <see cref="EventIdProperty"/> of every outgoing message as its deduplication id, and message serialization that
     /// writes strongly typed IDs as bare GUID strings, as HTTP does. Host startup fails if no module
     /// calls <see cref="MessagingPipelineExtensions.AddModulePipeline"/>, which would silently ignore
-    /// <see cref="RequiresAuthorizationAttribute"/> and validators.
+    /// <see cref="RequiresAuthorizationAttribute"/> and validators. Also adds the startup migration runner of the
+    /// module DbContexts, which runs only when <c>Database:MigrateOnStartup</c> is true (<see cref="ModuleDbContextTypes"/>).
     /// </summary>
     /// <remarks>
     /// <para>
@@ -72,7 +75,13 @@ public static partial class ModulePersistenceExtensions
             throw new InvalidOperationException($"{nameof(AddMessagingHost)} is already called for this host.");
         }
 
-        options.Services.AddSingleton(new ModulePersistenceRegistry());
+        var registry = new ModulePersistenceRegistry();
+        options.Services.AddSingleton(registry);
+        options.Services.AddHostedService(services => new ModuleMigrationRunner(
+            services,
+            services.GetRequiredService<IConfiguration>(),
+            registry.DbContexts,
+            services.GetRequiredService<ILogger<ModuleMigrationRunner>>()));
         options.MultipleHandlerBehavior = MultipleHandlerBehavior.Separated;
         options.UseSystemTextJsonForSerialization(json => json.AddStronglyTypedIdConverters());
         options.PersistMessagesWithPostgresql(connectionString, HostSchema);
@@ -185,6 +194,16 @@ public static partial class ModulePersistenceExtensions
     {
         ArgumentNullException.ThrowIfNull(options);
         return FindRegistry(options)?.Schemas.ToList() ?? [];
+    }
+
+    /// <summary>
+    /// The DbContext types registered with <see cref="AddModuleDbContext{TDbContext}"/> for this host, whose migrations
+    /// run at startup when <c>Database:MigrateOnStartup</c> is true.
+    /// </summary>
+    public static IReadOnlyCollection<Type> ModuleDbContextTypes(this WolverineOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return FindRegistry(options)?.DbContexts.ToList() ?? [];
     }
 
     private static ModulePersistenceRegistry? FindRegistry(WolverineOptions options) =>

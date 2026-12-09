@@ -101,6 +101,22 @@ public sealed class ModulePersistenceExtensionsTests
 
     private sealed record SampleRenamed(SampleId SampleId, string Name);
 
+    [Fact]
+    public void Module_DbContext_types_are_the_registered_DbContexts()
+    {
+        var options = new WolverineOptions().AddMessagingHost(ConnectionString);
+        options.AddModuleDbContext<FirstDbContext>(ConnectionString, "catalog", typeof(FirstDbContext).Assembly);
+        options.AddModuleDbContext<SecondDbContext>(ConnectionString, "orders", typeof(SecondDbContext).Assembly);
+
+        Assert.Equivalent(new[] { typeof(FirstDbContext), typeof(SecondDbContext) }, options.ModuleDbContextTypes());
+    }
+
+    [Fact]
+    public void Module_DbContext_types_are_empty_without_the_messaging_host()
+    {
+        Assert.Empty(new WolverineOptions().ModuleDbContextTypes());
+    }
+
     private sealed class FirstDbContext(DbContextOptions<FirstDbContext> options) : DbContext(options);
 
     private sealed class SecondDbContext(DbContextOptions<SecondDbContext> options) : DbContext(options);
