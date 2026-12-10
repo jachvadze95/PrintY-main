@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
 
   <!--
-    Runs the slicer CLI in its own process and container (ADR 0011, issue #95). No inbound HTTP.
+    Runs the slicer CLI in its own process (ADR 0011, issue #95); in deployment a host process next to a PrusaSlicer install (ADR 0020). No inbound HTTP.
     In Y5 (#28) it becomes a Wolverine node that receives SliceRequested from the Slicing module.
   -->
   <PropertyGroup>
@@ -11,6 +11,11 @@
   <ItemGroup>
     <!-- Worker-only ban on top of build/BannedSymbols.txt: no Console, output goes to ILogger. -->
     <AdditionalFiles Include="BannedSymbols.Worker.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- JobFolders.Classify and PurgeDecision are internal; their unit tests read them. -->
+    <InternalsVisibleTo Include="PrintY.SlicerWorker.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>

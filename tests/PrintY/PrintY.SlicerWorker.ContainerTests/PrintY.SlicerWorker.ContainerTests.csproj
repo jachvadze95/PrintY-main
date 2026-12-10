@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The real slice test (#96, ADR 0020 point 4): builds the CI-only image in Image/ (PrusaSlicer CLI on Linux, never
+    pushed) and runs the worker's real PrusaSlicer adapter against it. Needs a Linux Docker daemon, like the PostgreSQL
+    tests. Runs in the normal test run; nothing in it is skipped.
+  -->
+  <ItemGroup>
+    <!-- ImageFromDockerfileBuilder and ContainerBuilder. Already restored transitively by Testcontainers.PostgreSql; the
+         version is the one Directory.Packages.props pins for the modules. -->
+    <PackageReference Include="Testcontainers" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Built, not referenced: the probe runs inside the container from the publish output below. -->
+    <ProjectReference Include="..\PrintY.SlicerWorker.ContainerProbe\PrintY.SlicerWorker.ContainerProbe.csproj"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The Docker build context (Dockerfile, sample model, profile), copied next to the tests. -->
+    <None Include="Image\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Framework-dependent publish of the probe into <output>/probe, mounted read-only at /probe in the container. -->
+  <Target Name="PublishProbe" AfterTargets="Build">
+    <MSBuild Projects="..\PrintY.SlicerWorker.ContainerProbe\PrintY.SlicerWorker.ContainerProbe.csproj"
+             Targets="Publish"
+             Properties="NoBuild=true;PublishDir=$([System.IO.Path]::GetFullPath('$(OutDir)probe'))/" />
+  </Target>
+
+</Project>

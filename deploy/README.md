@@ -17,7 +17,7 @@ No secrets here; they come from the environment.
 - **Finding the image for a commit:** open the "Images" workflow run for that commit on `master`; its job summary lists each pushed reference and its digest. Or build the reference from `git rev-parse <commit>`. Pull by digest when the exact bytes matter.
 - **Contents:** the runtime only (ASP.NET or Node), run as the base image's non-root user (`app`, `node`). No `.env`, local appsettings, keys or certificates; all configuration comes from environment variables (`docs/standards/security.md`). OCI labels record the source repository, the commit and the commit time.
 - **Access:** the packages are private, like the repository. The beta host pulls with a `read:packages` credential that the owner creates on the host (#146); it is never stored in this repository.
-- **No slicer image:** no image contains PrusaSlicer, and none is pushed for `PrintY.SlicerWorker`; it runs on the host next to a PrusaSlicer install (ADR 0020 point 3).
+- **No slicer image:** no image contains PrusaSlicer, and none is pushed for `PrintY.SlicerWorker`; it runs on the host next to a PrusaSlicer install (ADR 0020 point 3). Install, configuration and threat-model notes: [`src/PrintY/PrintY.SlicerWorker/README.md`](../src/PrintY/PrintY.SlicerWorker/README.md).
 
 ## Keycloak realm secret
 

@@ -16,7 +16,7 @@ namespace PrintY.SlicerWorker.Processes;
 /// keep the pipes open. Output that is not complete by then is reported as truncated. The wait for the exit after a
 /// kill is bounded the same way. On every path, including an unexpected exception, a process that has not exited is
 /// killed with its tree. A child that outlives a normal exit of its parent cannot be found by the tree kill; containing
-/// it (an init in the container, or a process group or Job Object) is a follow-up in #96.
+/// it (a process group or Job Object) is a follow-up in #201.
 /// </para>
 /// </summary>
 public sealed class ProcessRunner(TimeProvider timeProvider, ILogger<ProcessRunner> logger) : IProcessRunner

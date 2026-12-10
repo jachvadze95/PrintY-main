@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Test support, not a test project: runs inside the CI slice-test container (PrintY.SlicerWorker.ContainerTests/Image)
+    and drives the worker's real PrusaSlicer adapter and ProcessRunner against the real PrusaSlicer CLI. One scenario
+    per run (see Program.cs); exit code 0 and a "PASS <scenario>" line mean the scenario held. It is mounted into the
+    container from its build output, never baked into an image.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Remove="xunit.v3" />
+    <PackageReference Remove="Microsoft.Testing.Extensions.CodeCoverage" />
+    <Using Remove="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\PrintY\PrintY.SlicerWorker\PrintY.SlicerWorker.csproj" />
+    <!-- InMemoryFileStorage, the IFileStorage fake the slicer runs on. -->
+    <ProjectReference Include="..\..\BuildingBlocks\BuildingBlocks.Testing\BuildingBlocks.Testing.csproj" />
+  </ItemGroup>
+
+</Project>
