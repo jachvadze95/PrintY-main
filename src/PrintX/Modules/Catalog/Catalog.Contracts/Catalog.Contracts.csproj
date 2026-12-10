@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- What other PrintX modules may use from Catalog: its public messages and IDs (docs/standards/coding.md, rule 1). -->
+  <!-- What other PrintX modules may use from Catalog: its public messages and IDs (docs/standards/coding.md, rule 1). References only BuildingBlocks.Domain and the BCL. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Domain\BuildingBlocks.Domain.csproj" />
+  </ItemGroup>
 
 </Project>

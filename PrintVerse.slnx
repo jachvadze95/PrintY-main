@@ -111,6 +111,10 @@
     <Project Path="tests/PrintX/PrintX.Api.IntegrationTests/PrintX.Api.IntegrationTests.csproj" />
     <Project Path="tests/PrintX/PrintX.ArchitectureTests/PrintX.ArchitectureTests.csproj" />
   </Folder>
+  <Folder Name="/tests/PrintX/Modules/Catalog/">
+    <Project Path="tests/PrintX/Modules/Catalog/Catalog.IntegrationTests/Catalog.IntegrationTests.csproj" />
+    <Project Path="tests/PrintX/Modules/Catalog/Catalog.UnitTests/Catalog.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/tests/PrintY/">
     <Project Path="tests/PrintY/PrintY.Api.IntegrationTests/PrintY.Api.IntegrationTests.csproj" />
     <Project Path="tests/PrintY/PrintY.ArchitectureTests/PrintY.ArchitectureTests.csproj" />

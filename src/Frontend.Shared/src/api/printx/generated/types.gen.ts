@@ -4,9 +4,41 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type CreateModelRequest = {
+    name: string;
+    description: null | string;
+};
+
 export type CurrentUserResponse = {
     subject: string;
     roles: Array<string>;
+};
+
+export type HttpValidationProblemDetails = {
+    type?: null | string;
+    title?: null | string;
+    status?: null | number | string;
+    detail?: null | string;
+    instance?: null | string;
+    errors?: {
+        [key: string]: Array<string>;
+    };
+};
+
+export type ModelId = string;
+
+export type ModelResponse = {
+    id: ModelId;
+    name: string;
+    description: null | string;
+    createdAt: string;
+};
+
+export type PagedResponseOfModelResponse = {
+    items: Array<ModelResponse>;
+    page: number | string;
+    pageSize: number | string;
+    totalCount: number | string;
 };
 
 export type ProblemDetails = {
@@ -16,6 +48,102 @@ export type ProblemDetails = {
     detail?: null | string;
     instance?: null | string;
 };
+
+export type ListModelsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number | string;
+        pageSize?: number | string;
+    };
+    url: '/api/v1/models';
+};
+
+export type ListModelsErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type ListModelsError = ListModelsErrors[keyof ListModelsErrors];
+
+export type ListModelsResponses = {
+    /**
+     * OK
+     */
+    200: PagedResponseOfModelResponse;
+};
+
+export type ListModelsResponse = ListModelsResponses[keyof ListModelsResponses];
+
+export type CreateModelData = {
+    body: CreateModelRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/models';
+};
+
+export type CreateModelErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type CreateModelError = CreateModelErrors[keyof CreateModelErrors];
+
+export type CreateModelResponses = {
+    /**
+     * Created
+     */
+    201: ModelResponse;
+};
+
+export type CreateModelResponse = CreateModelResponses[keyof CreateModelResponses];
+
+export type GetModelData = {
+    body?: never;
+    path: {
+        modelId: string;
+    };
+    query?: never;
+    url: '/api/v1/models/{modelId}';
+};
+
+export type GetModelErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetModelError = GetModelErrors[keyof GetModelErrors];
+
+export type GetModelResponses = {
+    /**
+     * OK
+     */
+    200: ModelResponse;
+};
+
+export type GetModelResponse = GetModelResponses[keyof GetModelResponses];
 
 export type GetCurrentUserData = {
     body?: never;
