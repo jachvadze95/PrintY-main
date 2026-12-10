@@ -1,6 +1,6 @@
 # 0024. The lead merges everything except security and deployment PRs
 
-- Status: Proposed
+- Status: Proposed (accepted when the product owner merges the PR that adds it)
 - Date: 2026-12-10
 - Issue: #206
 - Supersedes: [0015](0015-lead-merges-reviewed-prs.md)
@@ -24,7 +24,7 @@ Options considered: keep ADR 0015 (owner stays a bottleneck for design-only PRs)
    - is security-sensitive: authentication and authorization, secrets and secret scanning, payments, user uploads and file paths, process execution;
    - changes deployment or publishing: production or beta deployment, hosting, container image publishing, repository and package settings;
    - the reviewer or the lead is unsure about, or the owner asked to see.
-4. Decisions still come from the owner. The lead merges a PR that adds or changes an ADR, a standard or agent setup only when the PR links where the owner made that decision. An ADR becomes Accepted only on the owner's word; an Accepted ADR is never edited, only superseded.
+4. Decisions still come from the owner. The lead merges a PR that adds or changes an ADR, a standard, an architecture doc (`docs/architecture/`), agent setup, `src/Contracts`, the PrintX <-> PrintY integration or module boundaries only when the PR links where the owner made or approved that decision (for contracts, integration and boundaries, in addition to the architect's APPROVE). An ADR becomes Accepted only on the owner's word; an Accepted ADR is never edited, only superseded.
 5. The lead squash-merges with `gh pr merge <n> --squash`, does not delete the branch, and comments on the PR and the day's `Daily` issue: `Merged by lead under ADR 0024: <one line on why it qualified>`. The end-of-day report lists every lead merge.
 6. The owner can revert any lead merge, and can narrow or withdraw this permission at any time by saying so.
 
