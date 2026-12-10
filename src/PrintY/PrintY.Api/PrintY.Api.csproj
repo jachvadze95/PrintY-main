@@ -13,7 +13,7 @@
   <ItemGroup>
     <!-- Writes the OpenAPI document at build. -->
     <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
-    <!-- Compiles Wolverine's generated handler code at runtime; pre-generated code for images is #13. -->
+    <!-- Compiles Wolverine's generated handler code at runtime, in the container images too (#109). Pre-generated code is not planned yet. -->
     <PackageReference Include="WolverineFx.RuntimeCompilation" />
   </ItemGroup>
 

@@ -1,0 +1,165 @@
+name: Images
+
+# Container images of the deployable hosts (ADR 0009, 0020; #109). Pull requests build every image
+# without pushing. A push to master builds them again and pushes them to GHCR with the built-in
+# GITHUB_TOKEN, tagged sha-<full commit SHA>. A tag is never overwritten: a re-run finds the tag and
+# skips the push. No image contains PrusaSlicer (ADR 0020 point 3); the slicer worker runs on the host.
+# Image names, tags and how the beta host pulls them: deploy/README.md, "Images".
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+concurrency:
+  group: images-${{ github.event.pull_request.number || github.sha }}
+  # A PR run is replaced by the next push to the PR; a master run always finishes, so every commit
+  # on master gets its images.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.image }}
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include: &images
+          - image: printx-api
+            dockerfile: src/PrintX/PrintX.Api/Dockerfile
+          - image: printy-api
+            dockerfile: src/PrintY/PrintY.Api/Dockerfile
+          - image: printx-web
+            dockerfile: src/PrintX/PrintX.Web/Dockerfile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # BuildKit pinned by digest (buildx-stable-1 on 2026-12-10). Dependabot does not bump this pin.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+
+      - name: Build (no push)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          build-args: SOURCE_REVISION=${{ github.sha }}
+          tags: ${{ matrix.image }}:ci
+          load: true
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+
+      - name: Image runs as a non-root user
+        env:
+          IMAGE: ${{ matrix.image }}:ci
+        run: |
+          user="$(docker image inspect --format '{{.Config.User}}' "$IMAGE")"
+          uid="$(docker run --rm --entrypoint id "$IMAGE" -u)"
+          echo "Config.User=${user:-<unset>} uid=$uid"
+          if [ -z "$user" ] || [ "$uid" = "0" ]; then
+            echo "::error::$IMAGE must run as a non-root user"
+            exit 1
+          fi
+
+  publish:
+    name: Push ${{ matrix.image }}
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The only job with packages: write, and it runs only on a push to master.
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: *images
+    env:
+      # GHCR names must be lower case; the owner login is.
+      REF: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:sha-${{ github.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # BuildKit pinned by digest (buildx-stable-1 on 2026-12-10). Dependabot does not bump this pin.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+
+      - name: Log in to GHCR (GITHUB_TOKEN)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+
+      # Fails closed: only buildx's answer to a registry 404 ("<ref>: not found") means the tag is
+      # free. Any other error (auth, rate limit, outage) stops the job rather than risk an overwrite.
+      - name: Skip if the tag exists (tags are immutable)
+        id: existing
+        run: |
+          if out="$(docker buildx imagetools inspect "$REF" 2>&1)"; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$REF is already published; not rebuilt or overwritten."
+          elif grep -qF "$REF: not found" <<< "$out"; then
+            echo "$REF is not published yet."
+          else
+            echo "$out"
+            echo "::error::Could not tell whether $REF exists; not pushing."
+            exit 1
+          fi
+
+      - name: Commit time (org.opencontainers.image.created)
+        id: commit
+        if: steps.existing.outputs.exists != 'true'
+        run: echo "created=$(git log -1 --format=%cI)" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push
+        id: push
+        if: steps.existing.outputs.exists != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          build-args: SOURCE_REVISION=${{ github.sha }}
+          tags: ${{ env.REF }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ steps.commit.outputs.created }}
+          push: true
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+
+      - name: Job summary (reference and digest)
+        env:
+          IMAGE: ${{ matrix.image }}
+          EXISTED: ${{ steps.existing.outputs.exists }}
+        run: |
+          digest="$(docker buildx imagetools inspect "$REF" --format '{{json .Manifest.Digest}}' | tr -d '"')"
+          note="pushed"
+          if [ "$EXISTED" = "true" ]; then note="already published, not overwritten"; fi
+          {
+            echo "### $IMAGE"
+            echo
+            echo "- Reference: \`$REF\` ($note)"
+            echo "- Digest: \`$digest\`"
+            echo "- Pull by digest: \`${REF%%:*}@$digest\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Log out of GHCR
+        if: always()
+        run: docker logout ghcr.io
