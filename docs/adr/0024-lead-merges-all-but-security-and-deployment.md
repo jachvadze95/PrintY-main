@@ -17,6 +17,7 @@ Options considered: keep ADR 0015 (owner stays a bottleneck for design-only PRs)
    - CI is green on the final head commit, re-checked with `gh pr checks` right before merging;
    - the latest reviewer verdict on that head is `Verdict: APPROVE`, with every blocking finding fixed;
    - if the PR changes `src/Contracts`, the PrintX <-> PrintY integration or module boundaries (including the architecture tests), the latest `architect` review on that head is also `Verdict: APPROVE`;
+   - for both verdicts, after a clean rebase (`docs/standards/git.md`) the verdict on the previous head carries over (owner decision, #211);
    - the lead's quality gate (`.claude/lead.md`) passed;
    - the PR is not on the owner list in point 3.
    Size alone does not stop a lead merge: production code over ~400 lines is still split per the standards; tests do not count. New packages are fine when the PR states the reason.
