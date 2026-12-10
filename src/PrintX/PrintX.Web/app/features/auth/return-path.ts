@@ -15,3 +15,8 @@ export function safeReturnPath(path: string | undefined): string {
   }
   return `${url.pathname}${url.search}${url.hash}`
 }
+
+/** The BFF sign-in route for a return path, which is made safe first (ADR 0019). */
+export function signInUrl(returnPath: string | undefined): string {
+  return `/auth/login?returnTo=${encodeURIComponent(safeReturnPath(returnPath))}`
+}

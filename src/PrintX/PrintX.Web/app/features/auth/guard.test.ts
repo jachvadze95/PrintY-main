@@ -2,25 +2,26 @@ import { describe, expect, it } from 'vitest'
 import { FakeAuthClient } from './fake-auth-client'
 import { requireSignedIn } from './guard'
 
-const session = { name: 'Ada Lovelace', subject: 'user-1', accessToken: 'token-1' }
+const session = { name: 'Ada Lovelace', subject: 'user-1' }
 
 describe('requireSignedIn', () => {
-  it('starts sign-in with the requested path when signed out', async () => {
+  it('redirects a signed-out user to the BFF sign-in route with the requested path', async () => {
     const auth = new FakeAuthClient()
 
     const result = await requireSignedIn('/profile?tab=orders', auth)
 
-    expect(result).toBe('signingIn')
-    expect(auth.signInCalls).toEqual(['/profile?tab=orders'])
+    expect(result).toEqual({
+      allow: false,
+      redirectTo: '/auth/login?returnTo=%2Fprofile%3Ftab%3Dorders',
+    })
   })
 
-  it('allows a signed-in user without starting sign-in', async () => {
+  it('allows a signed-in user', async () => {
     const auth = new FakeAuthClient({ session })
 
     const result = await requireSignedIn('/profile', auth)
 
-    expect(result).toBe('allow')
-    expect(auth.signInCalls).toEqual([])
+    expect(result).toEqual({ allow: true })
   })
 
   it('waits for the session check before deciding', async () => {
@@ -29,6 +30,12 @@ describe('requireSignedIn', () => {
 
     const result = await requireSignedIn('/profile', auth)
 
-    expect(result).toBe('allow')
+    expect(result.allow).toBe(true)
+  })
+
+  it('never sends the user to a return path off this site', async () => {
+    const result = await requireSignedIn('//evil.example/x', new FakeAuthClient())
+
+    expect(result).toEqual({ allow: false, redirectTo: '/auth/login?returnTo=%2F' })
   })
 })

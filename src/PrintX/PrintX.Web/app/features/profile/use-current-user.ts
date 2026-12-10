@@ -16,8 +16,17 @@ export type CurrentUserError = 'unauthorized' | 'failed'
  */
 export function useCurrentUser(client?: PrintxApiClient) {
   const found = client ?? usePrintxApi()
+  if (!found && import.meta.server) {
+    // plugins/api.client.ts runs only in the browser. The server renders the loading state and
+    // the browser loads the data once it hydrates.
+    return {
+      data: readonly(ref<CurrentUserResponse>()),
+      pending: readonly(ref(true)),
+      error: readonly(ref<CurrentUserError>()),
+      reload: async () => {},
+    }
+  }
   if (!found) {
-    // plugins/api.client.ts runs only in the browser; a server-rendered caller has no client.
     throw new Error(
       'useCurrentUser: $printxApi is missing (plugins/api.client.ts runs only in the browser).',
     )

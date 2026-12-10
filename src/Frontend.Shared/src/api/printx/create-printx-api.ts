@@ -12,8 +12,11 @@ export interface PrintxApiOptions {
   /**
    * The caller's current access token, or undefined when signed out. Called only for
    * operations whose OpenAPI entry declares a security requirement; the token is not stored.
+   * Omit it when a server adds the token (the PrintX.Web BFF; the browser never holds one).
    */
-  getAccessToken: () => Promise<string | undefined>
+  getAccessToken?: () => Promise<string | undefined>
+  /** Sent on every call, for example the BFF's `X-PrintX-Request: 1` (ADR 0019). */
+  headers?: Record<string, string>
   /** Replaces the global fetch, for tests. */
   fetch?: typeof globalThis.fetch
 }
@@ -22,6 +25,13 @@ export interface PrintxApiOptions {
  * Creates a client to pass to the SDK functions as `{ client }`. Never use the generated
  * module-level client: on a server, module state is shared across requests.
  */
-export function createPrintxApi({ baseUrl, getAccessToken, fetch }: PrintxApiOptions): Client {
-  return createClient(createConfig({ baseUrl, auth: () => getAccessToken(), fetch }))
+export function createPrintxApi({
+  baseUrl,
+  getAccessToken,
+  headers,
+  fetch,
+}: PrintxApiOptions): Client {
+  return createClient(
+    createConfig({ baseUrl, auth: getAccessToken && (() => getAccessToken()), headers, fetch }),
+  )
 }

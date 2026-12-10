@@ -1,13 +1,17 @@
 import { createPrintxApi } from '@printverse/frontend-shared/api/printx'
-import { useAuth } from '~/features/auth/use-auth'
+import type { AuthClient } from '~/features/auth/auth-client'
+import { endSessionOnUnauthorized } from '~/features/auth/session-expiry'
 
-// One PrintX API client per app, on the page's own origin (`/api`, ADR 0019). In development
-// Nitro's devProxy forwards `/api` to PrintX.Api (nuxt.config.ts) until the BFF route (#152).
-// The token is asked for per secured call and never stored here; it stays in the AuthClient.
+// One PrintX API client per app, on the page's own origin (`/api`, the BFF proxy, ADR 0019). The
+// browser holds no token: the BFF adds it from the session cookie. The static header is the
+// BFF's CSRF check. A 401 means the session is gone, so the user is sent to sign in.
 export default defineNuxtPlugin((nuxtApp) => {
-  const printxApi = createPrintxApi({
-    baseUrl: '',
-    getAccessToken: () => nuxtApp.runWithContext(() => useAuth().getAccessToken()),
-  })
+  const printxApi = createPrintxApi({ baseUrl: '', headers: { 'X-PrintX-Request': '1' } })
+  const router = useRouter()
+  endSessionOnUnauthorized(
+    printxApi,
+    () => nuxtApp.$auth as AuthClient,
+    () => router.currentRoute.value.fullPath,
+  )
   return { provide: { printxApi } }
 })

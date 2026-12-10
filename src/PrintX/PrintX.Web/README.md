@@ -12,11 +12,21 @@ npm test
 
 ## BFF sign-in
 
+The browser never holds a token. The server resolves the session on each request and hands the
+browser only `status`, `name` and `subject` through `useState` (`plugins/auth.ts`), so public
+pages render the right header on first paint and never redirect. `BffAuthClient` implements the
+`AuthClient` port on `GET /auth/session`, navigation to `/auth/login?returnTo=` and
+`POST /auth/logout`. The route guard (`middleware/auth.ts`) runs on the server too. The generated
+API client (`plugins/api.client.ts`) calls `/api` on the page origin with `X-PrintX-Request: 1`
+and treats a 401 as signed out; a 503 keeps the session.
+
 - Routes: `GET /auth/login`, `GET /auth/callback`, `GET /auth/session`, `POST /auth/logout`
   (`server/routes/auth/`, logic in `server/utils/auth-handlers.ts`).
 - Server-only config, never `NUXT_PUBLIC_*`: `NUXT_APP_ORIGIN`, `NUXT_OIDC_ISSUER`,
   `NUXT_OIDC_CLIENT_ID`, `NUXT_OIDC_CLIENT_SECRET`, `NUXT_SESSION_SECRET` (at least 32
-  characters). The AppHost generates the secrets.
+  characters). The AppHost generates the secrets. The server **fails at startup** when
+  `NUXT_SESSION_SECRET` is missing or shorter than 32 characters (`server/plugins/session-config.ts`),
+  so running `npm run dev` on its own needs it set.
 - `NUXT_SESSION_INSECURE_LOCALHOST=true` drops `Secure` and the `__Host-` prefix for plain
   `http://localhost` development only; the server refuses it outside `nuxt dev` and for any
   other origin.
@@ -46,4 +56,4 @@ and 10 MiB limit; a response that breaks mid-stream ends the connection.
 | Keycloak unreachable during a refresh                                                              | 503; the session is kept.                                    |
 
 After a restart, a signed-in user's first `/api` call therefore gets 401, public endpoints
-included. The browser auth client (part 3 of #152) treats a 401 from `/api` as signed out.
+included. The browser auth client treats a 401 from `/api` as signed out.
