@@ -19,10 +19,24 @@ var rabbitmq = builder.AddRabbitMQ("rabbitmq")
 
 // ADR 0004: single identity provider, realm `printverse` imported from deploy/keycloak on start.
 // Keycloak skips the import when the realm already exists in the data volume (see README).
-// The printy-agent client secret is never committed: the export holds a placeholder that Keycloak
-// resolves from PRINTY_AGENT_CLIENT_SECRET, a generated Aspire parameter stored outside the repo.
+// Client secrets are never committed: the export holds placeholders that Keycloak resolves from
+// PRINTY_AGENT_CLIENT_SECRET and PRINTX_WEB_CLIENT_SECRET, generated Aspire parameters stored outside the repo.
 var printyAgentClientSecret = builder.AddParameter(
     "printy-agent-client-secret",
+    new GenerateParameterDefault { MinLength = 32, Special = false },
+    secret: true,
+    persist: true);
+
+// printx-web is a confidential client (ADR 0019): the Nuxt server signs in with this secret.
+var printxWebClientSecret = builder.AddParameter(
+    "printx-web-client-secret",
+    new GenerateParameterDefault { MinLength = 32, Special = false },
+    secret: true,
+    persist: true);
+
+// Seals the BFF session and sign-in cookies (ADR 0019); the app refuses to start under 32 characters.
+var printxWebSessionSecret = builder.AddParameter(
+    "printx-web-session-secret",
     new GenerateParameterDefault { MinLength = 32, Special = false },
     secret: true,
     persist: true);
@@ -32,7 +46,8 @@ var printyAgentClientSecret = builder.AddParameter(
 var keycloak = builder.AddKeycloak("keycloak", port: 18080)
     .WithDataVolume()
     .WithRealmImport("../../deploy/keycloak")
-    .WithEnvironment("PRINTY_AGENT_CLIENT_SECRET", printyAgentClientSecret);
+    .WithEnvironment("PRINTY_AGENT_CLIENT_SECRET", printyAgentClientSecret)
+    .WithEnvironment("PRINTX_WEB_CLIENT_SECRET", printxWebClientSecret);
 
 // PrintX API (#87): its own database, the broker (#178) and the Keycloak realm for token validation (ADR 0004).
 var printxApi = builder.AddDotnetProject("printx-api", "../PrintX/PrintX.Api/PrintX.Api.csproj")
@@ -60,17 +75,19 @@ builder.AddDotnetProject("printy-api", "../PrintY/PrintY.Api/PrintY.Api.csproj")
     .WithEnvironment("Database__MigrateOnStartup", "true")
     .WithEnvironment("FileStorage__Local__RootPath", printyFilesRoot);
 
-// PrintX web app (#91): Nuxt dev server with npm. It must listen on 5173, the redirect URI and web
-// origin of the printx-web client in the realm export (AppHost.UnitTests checks both match).
+// PrintX web app (#91): Nuxt dev server with npm, also the BFF (ADR 0019). It must listen on 5173, the origin of the
+// redirect URI of the printx-web client in the realm export (AppHost.UnitTests checks they match).
 // isProxied: false lets Nuxt bind the port itself, which keeps Vite's HMR websocket direct.
 // No automatic install: the app is an npm workspace member, so run `npm ci` once at the repo root.
 builder.AddJavaScriptApp("printx-web", "../PrintX/PrintX.Web", "dev")
     .WithNpm(install: false)
     .WithHttpEndpoint(port: 5173, env: "PORT", isProxied: false)
-    .WithEnvironment("NUXT_PUBLIC_KEYCLOAK_URL", keycloak.GetEndpoint("http"))
-    // Nitro's dev proxy forwards the app's same-origin /api calls here (nuxt.config.ts, ADR 0019).
-    // The http endpoint, so Node needs no development certificate.
-    .WithEnvironment("PRINTX_API_URL", printxApi.GetEndpoint("http"))
+    .WithEnvironment("NUXT_OIDC_ISSUER", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/printverse"))
+    .WithEnvironment("NUXT_OIDC_CLIENT_SECRET", printxWebClientSecret)
+    .WithEnvironment("NUXT_SESSION_SECRET", printxWebSessionSecret)
+    // The BFF's /api proxy forwards the app's same-origin calls here (ADR 0019). The http endpoint, so Node
+    // needs no development certificate.
+    .WithEnvironment("NUXT_PRINTX_API_URL", printxApi.GetEndpoint("http"))
     .WaitFor(keycloak);
 
 // Object storage (MinIO) is not added yet: the MinIO OSS images are no longer published.

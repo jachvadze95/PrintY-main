@@ -3,9 +3,8 @@ import { useBff } from '../utils/bff'
 
 const sweepEveryMs = 10 * 60 * 1000
 
-// Removes expired sessions from the in-memory store every 10 minutes. A config error (for
-// example a short NUXT_SESSION_SECRET) is logged once rather than swallowed; part 3 of #152
-// makes startup itself fail on it.
+// Removes expired sessions from the in-memory store every 10 minutes. Startup already fails on
+// a bad session config (session-config.ts); a config error here is logged once, not swallowed.
 export default defineNitroPlugin(() => {
   let configErrorLogged = false
   const timer = setInterval(() => {

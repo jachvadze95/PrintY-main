@@ -31,6 +31,16 @@ describe('createPrintxApi', () => {
     expect(requests[0]!.headers.get('Authorization')).toBe('Bearer token-1')
   })
 
+  it('sends the given headers and no Authorization header without a token source', async () => {
+    const { fetch, requests } = fakeFetch(200, me)
+    const client = createPrintxApi({ baseUrl, headers: { 'X-PrintX-Request': '1' }, fetch })
+
+    await getCurrentUser({ client })
+
+    expect(requests[0]!.headers.get('X-PrintX-Request')).toBe('1')
+    expect(requests[0]!.headers.has('Authorization')).toBe(false)
+  })
+
   it('asks for a fresh token on every secured call and never caches it', async () => {
     const { fetch, requests } = fakeFetch(200, me)
     const tokens = ['token-1', 'token-2']

@@ -1,23 +1,24 @@
 // @vitest-environment nuxt
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { FakeAuthClient } from '~/features/auth/fake-auth-client'
+import { authKey } from '~/features/auth/use-auth'
 import AppHeader from './AppHeader.vue'
 
-const current = vi.hoisted(() => ({ auth: undefined as unknown }))
-vi.mock('~/features/auth/use-auth', () => ({ useAuth: () => current.auth }))
+const session = { name: 'Ada Lovelace', subject: 'user-1' }
 
-const session = { name: 'Ada Lovelace', subject: 'user-1', accessToken: 'token-1' }
+// The FakeAuthClient reaches the header through the app's provide/inject, not a module mock.
+function mountHeader(auth: FakeAuthClient) {
+  return mountSuspended(AppHeader, {
+    route: '/?page=2',
+    global: { provide: { [authKey as symbol]: auth } },
+  })
+}
 
 async function mountWith(auth: FakeAuthClient) {
   await auth.init()
-  current.auth = auth
-  return mountSuspended(AppHeader, { route: '/?page=2' })
+  return mountHeader(auth)
 }
-
-beforeEach(() => {
-  current.auth = new FakeAuthClient()
-})
 
 describe('AppHeader', () => {
   it('links home with a translated accessible name', async () => {
@@ -74,8 +75,7 @@ describe('AppHeader', () => {
   })
 
   it('shows no sign-in controls before the session check settles', async () => {
-    current.auth = new FakeAuthClient({ session })
-    const header = await mountSuspended(AppHeader)
+    const header = await mountHeader(new FakeAuthClient({ session }))
 
     expect(header.find('nav button').exists()).toBe(false)
   })

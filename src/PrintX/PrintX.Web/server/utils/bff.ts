@@ -1,7 +1,8 @@
 import { useRuntimeConfig, useStorage } from 'nitropack/runtime'
 import type { OidcClient } from './oidc-client'
 import { createOpenidOidcClient } from './openid-oidc-client'
-import { resolveSessionSettings, SessionConfigError, type SessionSettings } from './session-cookies'
+import type { SessionSettings } from './session-cookies'
+import { resolveBffSessionSettings } from './session-startup'
 import { createSessionStore, type SessionStore } from './session-store'
 import { type AccessTokenSource, createAccessTokenSource } from './token-refresh'
 
@@ -34,15 +35,8 @@ export function useBff(): Bff {
     return bff
   }
   const config = useRuntimeConfig()
-  if (config.session.insecureLocalhost && !import.meta.dev) {
-    throw new SessionConfigError('NUXT_SESSION_INSECURE_LOCALHOST is allowed only in development.')
-  }
   const appOrigin = config.appOrigin
-  const settings = resolveSessionSettings({
-    secret: config.session.secret,
-    appOrigin,
-    insecureLocalhost: config.session.insecureLocalhost,
-  })
+  const settings = resolveBffSessionSettings(config, import.meta.dev)
   const log = (message: string) => console.warn(`[bff] ${message}`)
   const store = createSessionStore(useStorage('printx-sessions'))
   const oidc = createOpenidOidcClient({

@@ -7,7 +7,7 @@
 - Components: `PascalCase.vue`, one component per file, props and emits typed with `defineProps<>()` / `defineEmits<>()`.
 - No direct `fetch`/`axios` in components. All calls through the generated client.
 - Auth via OIDC (Keycloak) with PKCE.
-  - PrintX.Web: the Nuxt server is the backend for frontend (ADR 0019). The browser holds only the httpOnly session cookie and never a token, and calls PrintX.Api through the same-origin `/api` proxy.
+  - PrintX.Web: the Nuxt server is the backend for frontend (ADR 0019). The browser holds only the httpOnly session cookie and never a token, and calls PrintX.Api through the same-origin `/api` proxy. Auth state (`status`, `name`, `subject`) is resolved on the server from the session and handed to the browser through `useState`; it contains no token, and the route guard runs on the server too.
   - PrintY.Admin: tokens in memory only, never `localStorage` or `sessionStorage`, refreshed through the OIDC library.
 - 3D: TresJS / three.js components isolated in `features/viewer/`.
 - Styling: the UI kit's tokens, defined in [docs/design](../design/README.md) (light and dark themes); no inline colours, font names or pixel spacing in components.

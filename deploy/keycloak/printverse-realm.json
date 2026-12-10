@@ -124,28 +124,30 @@
     {
       "clientId": "printx-web",
       "name": "PrintX web",
-      "description": "PrintX SPA. Public client, authorization code with PKCE (S256).",
+      "description": "PrintX web BFF (the Nuxt server). Confidential client, authorization code with PKCE (S256). The secret is supplied at runtime from the PRINTX_WEB_CLIENT_SECRET environment variable.",
       "enabled": true,
-      "publicClient": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${PRINTX_WEB_CLIENT_SECRET}",
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "consentRequired": false,
       "fullScopeAllowed": false,
-      "frontchannelLogout": true,
+      "frontchannelLogout": false,
       "protocol": "openid-connect",
       "rootUrl": "http://localhost:5173",
       "baseUrl": "/",
-      "redirectUris": ["http://localhost:5173/*"],
-      "webOrigins": ["http://localhost:5173"],
-      "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "basic", "email"],
+      "redirectUris": ["http://localhost:5173/auth/callback"],
+      "webOrigins": [],
+      "defaultClientScopes": ["acr", "profile", "roles", "basic", "email"],
       "optionalClientScopes": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "oauth2.device.authorization.grant.enabled": "false",
         "oidc.ciba.grant.enabled": "false",
-        "post.logout.redirect.uris": "http://localhost:5173/*"
+        "post.logout.redirect.uris": "http://localhost:5173/"
       },
       "protocolMappers": [
         {

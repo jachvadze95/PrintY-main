@@ -29,7 +29,7 @@ let auth: FakeAuthClient
 
 beforeEach(async () => {
   auth = new FakeAuthClient({
-    session: { name: 'Ada Lovelace', subject: 'user-1', accessToken: 'token-1' },
+    session: { name: 'Ada Lovelace', subject: 'user-1' },
   })
   await auth.init()
   current.auth = auth

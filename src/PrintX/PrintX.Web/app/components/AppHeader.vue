@@ -20,23 +20,15 @@ const auth = useAuth()
       {{ t('app.name') }}
     </UiLink>
     <nav class="app-header__nav" :aria-label="t('nav.label')">
-      <!-- Session state exists only in the browser; the server renders a same-size placeholder. -->
-      <ClientOnly>
-        <template v-if="auth.state.status === 'signedIn'">
-          <UiLink :as="NuxtLink" to="/profile">{{ auth.state.name ?? t('nav.profile') }}</UiLink>
-          <UiButton variant="secondary" @click="auth.signOut()">{{ t('auth.signOut') }}</UiButton>
-        </template>
-        <UiButton
-          v-else-if="auth.state.status === 'signedOut'"
-          @click="auth.signIn(route.fullPath)"
-        >
-          {{ t('auth.signIn') }}
-        </UiButton>
-        <span v-else class="app-header__pending" />
-        <template #fallback>
-          <span class="app-header__pending" />
-        </template>
-      </ClientOnly>
+      <!-- The session is resolved on the server, so the first paint already has the right state. -->
+      <template v-if="auth.state.status === 'signedIn'">
+        <UiLink :as="NuxtLink" to="/profile">{{ auth.state.name ?? t('nav.profile') }}</UiLink>
+        <UiButton variant="secondary" @click="auth.signOut()">{{ t('auth.signOut') }}</UiButton>
+      </template>
+      <UiButton v-else-if="auth.state.status === 'signedOut'" @click="auth.signIn(route.fullPath)">
+        {{ t('auth.signIn') }}
+      </UiButton>
+      <span v-else class="app-header__pending" />
     </nav>
   </header>
 </template>

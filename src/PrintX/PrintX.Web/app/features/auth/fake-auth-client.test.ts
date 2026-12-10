@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FakeAuthClient } from './fake-auth-client'
 
-const session = { name: 'Ada Lovelace', subject: 'user-1', accessToken: 'token-1' }
+const session = { name: 'Ada Lovelace', subject: 'user-1' }
 
 describe('FakeAuthClient', () => {
   it('is unknown before init', () => {
@@ -16,10 +16,9 @@ describe('FakeAuthClient', () => {
     await auth.init()
 
     expect(auth.state.status).toBe('signedOut')
-    await expect(auth.getAccessToken()).resolves.toBeUndefined()
   })
 
-  it('restores the session with name and token', async () => {
+  it('restores the session with name and subject', async () => {
     const auth = new FakeAuthClient({ session })
 
     await auth.init()
@@ -29,17 +28,6 @@ describe('FakeAuthClient', () => {
       name: 'Ada Lovelace',
       subject: 'user-1',
     })
-    await expect(auth.getAccessToken()).resolves.toBe('token-1')
-  })
-
-  it('signs out when the refresh fails', async () => {
-    const auth = new FakeAuthClient({ session, refreshFails: true })
-    await auth.init()
-
-    const token = await auth.getAccessToken()
-
-    expect(token).toBeUndefined()
-    expect(auth.state).toEqual({ status: 'signedOut', name: undefined, subject: undefined })
   })
 
   it('records the return path of a sign-in', async () => {
@@ -57,6 +45,16 @@ describe('FakeAuthClient', () => {
     await auth.signOut()
 
     expect(auth.signOutCalls).toBe(1)
+    expect(auth.state.status).toBe('signedOut')
+  })
+
+  it('becomes signed out and records the path on a 401', async () => {
+    const auth = new FakeAuthClient({ session })
+    await auth.init()
+
+    await auth.handleUnauthorized('/profile')
+
+    expect(auth.unauthorizedCalls).toEqual(['/profile'])
     expect(auth.state.status).toBe('signedOut')
   })
 })

@@ -146,13 +146,11 @@ public sealed partial class RealmExportTests
             Assert.Equal("S256", client.GetProperty("attributes").GetProperty("pkce.code.challenge.method").GetString()));
     }
 
-    [Theory]
-    [InlineData("printx-web", "printx-api", "http://localhost:5173/*")]
-    [InlineData("printy-admin", "printy-api", "http://localhost:5174/*")]
-    public void Spa_client_is_public_with_authorization_code_and_pkce_only(string clientId, string audience, string redirectUri)
+    [Fact]
+    public void Printy_admin_is_a_public_client_with_authorization_code_and_pkce_only()
     {
         using var realm = LoadRealm();
-        var client = Client(realm, clientId);
+        var client = Client(realm, "printy-admin");
 
         Assert.True(client.GetProperty("publicClient").GetBoolean());
         Assert.True(client.GetProperty("standardFlowEnabled").GetBoolean());
@@ -160,8 +158,48 @@ public sealed partial class RealmExportTests
         Assert.False(client.GetProperty("directAccessGrantsEnabled").GetBoolean());
         Assert.False(client.GetProperty("serviceAccountsEnabled").GetBoolean());
         Assert.Equal("S256", client.GetProperty("attributes").GetProperty("pkce.code.challenge.method").GetString());
-        Assert.Equal([redirectUri], StringArray(client, "redirectUris"));
-        Assert.Equal([audience], Audiences(client));
+        Assert.Equal(["http://localhost:5174/*"], StringArray(client, "redirectUris"));
+        Assert.Equal(["printy-api"], Audiences(client));
+    }
+
+    // ADR 0019: the Nuxt server is the OIDC client, so printx-web is confidential and has exact URIs only.
+    [Fact]
+    public void Printx_web_is_a_confidential_client_with_authorization_code_and_pkce_only()
+    {
+        using var realm = LoadRealm();
+        var client = Client(realm, "printx-web");
+
+        Assert.False(client.GetProperty("publicClient").GetBoolean());
+        Assert.Equal("client-secret", client.GetProperty("clientAuthenticatorType").GetString());
+        Assert.True(client.GetProperty("standardFlowEnabled").GetBoolean());
+        Assert.False(client.GetProperty("implicitFlowEnabled").GetBoolean());
+        Assert.False(client.GetProperty("directAccessGrantsEnabled").GetBoolean());
+        Assert.False(client.GetProperty("serviceAccountsEnabled").GetBoolean());
+        Assert.Equal("S256", client.GetProperty("attributes").GetProperty("pkce.code.challenge.method").GetString());
+        Assert.Equal(["printx-api"], Audiences(client));
+        Assert.DoesNotContain("SPA", client.GetProperty("description").GetString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("Public client", client.GetProperty("description").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Printx_web_secret_is_a_runtime_placeholder()
+    {
+        using var realm = LoadRealm();
+
+        Assert.Equal("${PRINTX_WEB_CLIENT_SECRET}", Client(realm, "printx-web").GetProperty("secret").GetString());
+    }
+
+    [Fact]
+    public void Printx_web_allows_exactly_the_callback_and_the_home_page_and_no_browser_origin()
+    {
+        using var realm = LoadRealm();
+        var client = Client(realm, "printx-web");
+
+        Assert.Equal(["http://localhost:5173/auth/callback"], StringArray(client, "redirectUris"));
+        Assert.Equal(["http://localhost:5173/"], PostLogoutRedirectUris(client));
+        Assert.Empty(StringArray(client, "webOrigins"));
+        Assert.DoesNotContain("web-origins", StringArray(client, "defaultClientScopes"));
+        Assert.False(client.GetProperty("frontchannelLogout").GetBoolean());
     }
 
     [Theory]

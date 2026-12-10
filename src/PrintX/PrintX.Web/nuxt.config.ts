@@ -4,12 +4,8 @@ export default defineNuxtConfig({
   ssr: true,
   devtools: { enabled: false },
   typescript: { strict: true },
-  // Must equal the printx-web redirect URI and web origin in deploy/keycloak/printverse-realm.json.
+  // Its origin must equal the printx-web redirect URI and post-logout URI in deploy/keycloak/printverse-realm.json.
   devServer: { port: 5173 },
-  // Signed-in pages render only in the browser: the server never holds a session or token.
-  routeRules: {
-    '/profile': { ssr: false },
-  },
   runtimeConfig: {
     // Server-only BFF config (ADR 0019); never under `public`. Secrets come from the
     // environment (the AppHost's generated parameters), never from this file.
@@ -24,23 +20,12 @@ export default defineNuxtConfig({
       secret: '', // NUXT_SESSION_SECRET, at least 32 characters
       insecureLocalhost: false, // NUXT_SESSION_INSECURE_LOCALHOST, http://localhost only
     },
-    public: {
-      // NUXT_PUBLIC_KEYCLOAK_URL overrides the URL (the AppHost sets it). Public values only.
-      keycloak: { url: 'https://localhost:18080', realm: 'printverse', clientId: 'printx-web' },
-    },
   },
-  // The app calls PrintX.Api on its own origin under /api (ADR 0019), so the API needs no CORS.
-  // In development Nitro forwards /api to PrintX.Api; PRINTX_API_URL comes from the AppHost
-  // (its http endpoint). The BFF proxy route (#152) replaces this and also serves production.
+  // The app calls PrintX.Api on its own origin under /api (ADR 0019): the BFF proxy route
+  // serves development and production alike, so the API needs no CORS.
   nitro: {
     // BFF sessions: in memory, one instance (ADR 0019, decision 3).
     storage: { 'printx-sessions': { driver: 'memory' } },
-    devProxy: {
-      '/api': {
-        target: `${process.env.PRINTX_API_URL ?? 'http://localhost:5280'}/api`,
-        changeOrigin: true,
-      },
-    },
   },
   modules: ['@nuxt/eslint', '@nuxtjs/i18n'],
   // The UI kit ships .vue and TypeScript sources; Nuxt compiles them with the app.
