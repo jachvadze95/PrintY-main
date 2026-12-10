@@ -17,8 +17,12 @@ npm run e2e -w @printverse/printx-web-e2e
 ```
 
 `PRINTX_WEB_URL` overrides the base URL (default `http://localhost:5173`; the realm's redirect
-URI is that exact origin, so keep `localhost`). Trace and screenshot are kept on failure only, in
+URI is that exact origin, so keep `localhost`). The screenshot is kept on failure only, in
 `test-results/`; with `CI=true` an HTML report goes to `playwright-report/`.
+
+Tracing is off. **A Playwright trace records typed values, including the generated test
+password, so never upload or share one.** To debug locally, set `PRINTX_E2E_TRACE=1` (kept on
+failure only), delete `test-results/` afterwards, and never enable it in CI artifacts.
 
 ## Journeys
 

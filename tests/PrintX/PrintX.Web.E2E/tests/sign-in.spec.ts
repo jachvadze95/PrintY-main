@@ -39,8 +39,13 @@ test('a new user registers, signs in through the BFF, sees the profile and signs
     await page.goto('/profile')
     await expect(page.getByRole('heading', { name: 'Your profile' })).toBeVisible()
     await expect(page.getByText('Signed in as E2E Tester.')).toBeVisible()
-    await expect(page.getByText('User ID', { exact: true })).toBeVisible()
-    await expect(page.getByRole('definition').first()).toHaveText(/^[\w-]{8,}$/)
+    // The subject is the definition that follows the "User ID" term; Keycloak ids are UUIDs.
+    const userId = page
+      .getByText('User ID', { exact: true })
+      .locator('xpath=following-sibling::*[1]')
+    await expect(userId).toHaveText(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    )
     await expect(page.getByRole('listitem').filter({ hasText: /^user$/ })).toBeVisible()
   })
 
@@ -82,7 +87,11 @@ test('a new user registers, signs in through the BFF, sees the profile and signs
     await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
 
     await page.goto('/profile')
-    await expect(page).toHaveURL(/\/realms\/printverse\//)
-    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    // Keycloak's own login page: the realm URL and its login form, not the app's header button.
+    await expect(page).toHaveURL(/\/realms\/printverse\/protocol\/openid-connect\/auth/)
+    const loginForm = page.locator('#kc-form-login')
+    await expect(loginForm).toBeVisible()
+    await expect(loginForm.getByLabel('Password', { exact: true })).toBeVisible()
+    await expect(loginForm.getByRole('button', { name: 'Sign in' })).toBeVisible()
   })
 })
