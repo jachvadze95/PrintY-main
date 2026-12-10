@@ -30,14 +30,8 @@ public static class AddFilamentHandler
             return found.Error.Type == ErrorType.NotFound ? MaterialsErrors.OrganizationNotFound : found.Error;
         }
 
-        var details = new FilamentDetails(
-            command.Name,
-            command.Brand,
-            command.Color,
-            Enum.Parse<Material>(command.Material),
-            command.Diameter,
-            command.Temperature,
-            command.BedTemperature);
+        var material = Enum.Parse<Material>(command.Material);
+        var details = new FilamentDetails(command.Name, command.Brand, command.Color, material, command.Diameter, command.Temperature, command.BedTemperature);
         var created = Filament.Create(found.Value.Id.ToDomain(), details, clock);
         if (created.IsFailure)
         {

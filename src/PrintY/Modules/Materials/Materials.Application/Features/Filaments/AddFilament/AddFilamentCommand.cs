@@ -9,12 +9,4 @@ namespace Materials.Application.Features.Filaments.AddFilament;
 /// <c>Material</c> value; <see cref="Diameter"/> is in mm and the temperatures in degrees C.
 /// </summary>
 [RequiresAuthorization(RealmRoles.PrintYAdmin)]
-public sealed record AddFilamentCommand(
-    OrganizationId OrganizationId,
-    string Name,
-    string Brand,
-    string Color,
-    string Material,
-    decimal Diameter,
-    int Temperature,
-    int BedTemperature);
+public sealed record AddFilamentCommand(OrganizationId OrganizationId, string Name, string Brand, string Color, string Material, decimal Diameter, int Temperature, int BedTemperature);

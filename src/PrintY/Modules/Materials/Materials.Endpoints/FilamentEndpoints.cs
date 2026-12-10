@@ -47,14 +47,7 @@ public static class FilamentEndpoints
         OrganizationId organizationId, AddFilamentRequest request, IMessageBus bus, CancellationToken cancellationToken)
     {
         var command = new AddFilamentCommand(
-            organizationId,
-            request.Name,
-            request.Brand,
-            request.Color,
-            request.Material,
-            request.Diameter,
-            request.Temperature,
-            request.BedTemperature);
+            organizationId, request.Name, request.Brand, request.Color, request.Material, request.Diameter, request.Temperature, request.BedTemperature);
         var result = await bus.InvokeAsync<Result<FilamentResponse>>(command, cancellationToken);
         return result.Match<Results<Created<FilamentResponse>, ProblemHttpResult>>(
             filament => TypedResults.Created($"{Prefix}/{filament.Id.Value}", filament),
@@ -66,11 +59,4 @@ public static class FilamentEndpoints
 /// The body of <c>POST /api/v1/organizations/{organizationId}/filaments</c>. <see cref="Material"/> is the exact name of a
 /// material; <see cref="Diameter"/> is in mm and the temperatures in degrees C.
 /// </summary>
-public sealed record AddFilamentRequest(
-    string Name,
-    string Brand,
-    string Color,
-    string Material,
-    decimal Diameter,
-    int Temperature,
-    int BedTemperature);
+public sealed record AddFilamentRequest(string Name, string Brand, string Color, string Material, decimal Diameter, int Temperature, int BedTemperature);

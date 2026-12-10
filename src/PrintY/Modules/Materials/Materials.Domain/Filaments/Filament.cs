@@ -112,11 +112,4 @@ public sealed class Filament
 }
 
 /// <summary>What describes a filament type, as entered. Diameter in mm, temperatures in degrees C.</summary>
-public sealed record FilamentDetails(
-    string Name,
-    string Brand,
-    string Color,
-    Material Material,
-    decimal Diameter,
-    int Temperature,
-    int BedTemperature);
+public sealed record FilamentDetails(string Name, string Brand, string Color, Material Material, decimal Diameter, int Temperature, int BedTemperature);
