@@ -66,4 +66,4 @@ CI does not start the AppHost; it only builds it, so no test needs Docker for it
 
 Shared settings: `Directory.Build.props` (compiler and analyzers), `Directory.Packages.props` (package versions), `.editorconfig` (style).
 
-The legacy pre-2026 root folders (`Identity/`, `PrintY.*`) were deleted in #228; read them in git history if needed. `PrintY.PrinterManager/Todo.txt` stays until #14.
+The legacy pre-2026 root folders (`Identity/`, `PrintY.*`) were deleted in #228; read them in git history if needed. The last file, `PrintY.PrinterManager/Todo.txt`, was removed in #238.

@@ -52,4 +52,4 @@ GitHub Issues in `jachvadze95/PrintY-main`, milestones per phase, labels `type:/
 
 ## Legacy code
 
-The pre-2026 root folders (`Identity/`, `PrintY.Web/`, `PrintY.PrinterManager/`, `PrintY.Draw/`, `PrintY.Store/`, `PrintY.QRCodes/`, `PrintY.ModelBuilder/`, `PrintY.WebManager/`) were deleted in #228 after F-06, F-09 and F-10 ported what was useful; read them in git history if needed. Only `PrintY.PrinterManager/Todo.txt` is left, until #14. Do not add code there.
+The pre-2026 root folders (`Identity/`, `PrintY.Web/`, `PrintY.PrinterManager/`, `PrintY.Draw/`, `PrintY.Store/`, `PrintY.QRCodes/`, `PrintY.ModelBuilder/`, `PrintY.WebManager/`) were deleted in #228 after F-06, F-09 and F-10 ported what was useful; read them in git history if needed. Its `PrintY.PrinterManager/Todo.txt` was removed in #238; every item is covered by an epic (mapping on #238). Do not recreate these folders.
