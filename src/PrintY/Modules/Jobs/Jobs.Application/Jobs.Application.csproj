@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Jobs use cases (vertical slices), their ports and the handlers of Jobs.Contracts queries. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Application\BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Jobs.Domain\Jobs.Domain.csproj" />
+    <ProjectReference Include="..\Jobs.Contracts\Jobs.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -45,6 +45,11 @@
     <ProjectReference Include="..\..\src\PrintY\Modules\Materials\Materials.Infrastructure\Materials.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\PrintY\Modules\Materials\Materials.Endpoints\Materials.Endpoints.csproj" />
     <ProjectReference Include="..\..\src\PrintY\Modules\Materials\Materials.Contracts\Materials.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\PrintY\Modules\Jobs\Jobs.Domain\Jobs.Domain.csproj" />
+    <ProjectReference Include="..\..\src\PrintY\Modules\Jobs\Jobs.Application\Jobs.Application.csproj" />
+    <ProjectReference Include="..\..\src\PrintY\Modules\Jobs\Jobs.Infrastructure\Jobs.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\PrintY\Modules\Jobs\Jobs.Endpoints\Jobs.Endpoints.csproj" />
+    <ProjectReference Include="..\..\src\PrintY\Modules\Jobs\Jobs.Contracts\Jobs.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

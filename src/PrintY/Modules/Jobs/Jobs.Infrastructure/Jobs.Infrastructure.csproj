@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Jobs persistence (JobsDbContext in schema jobs), the adapters of the Application ports, and
+    JobsModule, the module's composition root in PrintY.Api's module list. It references the Endpoints project only
+    so JobsModule can map the module's endpoints (enforced by PrintY.ArchitectureTests).
+  -->
+  <ItemGroup>
+    <!-- dotnet ef migrations add (JobsDesignTimeDbContextFactory); design time only, not shipped. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Jobs.Application\Jobs.Application.csproj" />
+    <ProjectReference Include="..\Jobs.Endpoints\Jobs.Endpoints.csproj" />
+  </ItemGroup>
+
+</Project>

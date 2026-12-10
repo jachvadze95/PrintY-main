@@ -19,6 +19,7 @@ public sealed class ModuleDiscoveryTests
     {
         Assert.Contains("Fleet", ProductSource.PrintY.Modules);
         Assert.Contains("Materials", ProductSource.PrintY.Modules);
+        Assert.Contains("Jobs", ProductSource.PrintY.Modules);
         Assert.Contains("PrintY.Api", ProductSource.PrintY.Processes);
         Assert.Contains("PrintY.SlicerWorker", ProductSource.PrintY.Processes);
     }

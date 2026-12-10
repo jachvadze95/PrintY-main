@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Jobs domain (print job lifecycle). References only BuildingBlocks.Domain and its own Contracts, where its typed IDs live (owner decision 2026-12-09, #136). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Domain\BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\Jobs.Contracts\Jobs.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>
