@@ -94,4 +94,8 @@
     <Project Path="tests/PrintY/Modules/Fleet/Fleet.IntegrationTests/Fleet.IntegrationTests.csproj" />
     <Project Path="tests/PrintY/Modules/Fleet/Fleet.UnitTests/Fleet.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/tests/PrintY/Modules/Materials/">
+    <Project Path="tests/PrintY/Modules/Materials/Materials.IntegrationTests/Materials.IntegrationTests.csproj" />
+    <Project Path="tests/PrintY/Modules/Materials/Materials.UnitTests/Materials.UnitTests.csproj" />
+  </Folder>
 </Solution>

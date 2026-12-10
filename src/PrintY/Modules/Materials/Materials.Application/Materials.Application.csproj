@@ -5,6 +5,8 @@
     <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Application\BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\Materials.Domain\Materials.Domain.csproj" />
     <ProjectReference Include="..\Materials.Contracts\Materials.Contracts.csproj" />
+    <!-- FindOrganization and OrganizationId: organizations are Fleet's (ADR 0007); converted to Domain types in FleetIds. -->
+    <ProjectReference Include="..\..\Fleet\Fleet.Contracts\Fleet.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

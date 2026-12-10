@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Materials domain rules, validators and handler branches (docs/standards/testing.md: unit tests for every domain rule). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\..\src\PrintY\Modules\Materials\Materials.Application\Materials.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Testing\BuildingBlocks.Testing.csproj" />
+  </ItemGroup>
+
+</Project>
