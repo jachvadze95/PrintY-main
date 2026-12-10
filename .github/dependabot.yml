@@ -36,6 +36,22 @@ updates:
       prefix: "ci(deps)"
     labels: ["type:chore", "area:infra"]
 
+  # Base images of the container images (#109), pinned by tag and digest in each Dockerfile.
+  - package-ecosystem: docker
+    directories:
+      - /src/PrintX/PrintX.Api
+      - /src/PrintY/PrintY.Api
+      - /src/PrintX/PrintX.Web
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci(deps)"
+    labels: ["type:chore", "area:infra"]
+    groups:
+      # The SDK and runtime images move together, so both API Dockerfiles stay on one .NET patch.
+      docker-base-images:
+        patterns: ["*"]
+
   - package-ecosystem: npm
     # Root npm workspace (#91): one lockfile for every web app.
     directory: /

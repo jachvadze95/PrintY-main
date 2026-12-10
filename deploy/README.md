@@ -3,6 +3,22 @@
 Deployment assets: Docker Compose files for the beta host, the product owner's Linux homelab until go-live (ADR 0009, 0020), the Keycloak realm export (`keycloak/printverse-realm.json`, imported by `src/AppHost`; see the README "Sign in" section), and infrastructure config.
 No secrets here; they come from the environment.
 
+## Images
+
+`.github/workflows/images.yml` builds three images on every pull request and, on every push to `master`, pushes them to GHCR with the workflow's own `GITHUB_TOKEN` (#109):
+
+| Image | Dockerfile | Listens on |
+| --- | --- | --- |
+| `ghcr.io/jachvadze95/printx-api` | `src/PrintX/PrintX.Api/Dockerfile` | 8080 |
+| `ghcr.io/jachvadze95/printy-api` | `src/PrintY/PrintY.Api/Dockerfile` | 8080 |
+| `ghcr.io/jachvadze95/printx-web` | `src/PrintX/PrintX.Web/Dockerfile` | 3000 |
+
+- **Tags:** only `sha-<full commit SHA>` (all 40 characters). A tag is never overwritten: a re-run of the workflow finds it and skips the push. There is no `latest` or `master` tag, so a deploy always names a commit.
+- **Finding the image for a commit:** open the "Images" workflow run for that commit on `master`; its job summary lists each pushed reference and its digest. Or build the reference from `git rev-parse <commit>`. Pull by digest when the exact bytes matter.
+- **Contents:** the runtime only (ASP.NET or Node), run as the base image's non-root user (`app`, `node`). No `.env`, local appsettings, keys or certificates; all configuration comes from environment variables (`docs/standards/security.md`). OCI labels record the source repository, the commit and the commit time.
+- **Access:** the packages are private, like the repository. The beta host pulls with a `read:packages` credential that the owner creates on the host (#146); it is never stored in this repository.
+- **No slicer image:** no image contains PrusaSlicer, and none is pushed for `PrintY.SlicerWorker`; it runs on the host next to a PrusaSlicer install (ADR 0020 point 3).
+
 ## Keycloak realm secret
 
 `keycloak/printverse-realm.json` holds only the placeholder `${PRINTY_AGENT_CLIENT_SECRET}` for the `printy-agent` client secret. Keycloak fills it from the environment when it imports the realm. If the variable is missing, Keycloak keeps the placeholder text as the secret, and that text is public in this repo. The beta Compose file must therefore pass it as `PRINTY_AGENT_CLIENT_SECRET: ${PRINTY_AGENT_CLIENT_SECRET:?}` on the Keycloak service, so a missing secret stops `docker compose up` instead of starting with a known secret.

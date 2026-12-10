@@ -3,8 +3,9 @@ name: CI
 # Not yet included, added together with the first thing they would check:
 # - Frontend E2E: Playwright (#93) joins the frontend job once the sign-in moves to the
 #   backend for frontend (ADR 0019); see the note on #93.
-# - Containers: image build on PRs and push to GHCR on master (ADR 0009) arrive with the
-#   first service Dockerfile (F-07 / F-09). That job gets its own `packages: write`.
+# Containers are not built here: .github/workflows/images.yml builds the PrintX.Api, PrintY.Api and
+# PrintX.Web images on every PR and pushes them to GHCR on master (ADR 0009, 0020; #109). Only its
+# push job has `packages: write`.
 # Legacy root projects (Identity/, PrintY.*/) are not built; they are deleted in F-14.
 # `npm audit` reads the live advisory database, so a new high advisory can turn an unrelated
 # PR red. That is intended: no high or critical finding merges (docs/standards/security.md).

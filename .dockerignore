@@ -1,33 +1,44 @@
-**/.classpath
-**/.dockerignore
+# Build contexts are the repository root (Dockerfiles under src/, .github/workflows/images.yml).
+# Secrets and local config never enter a context (docs/standards/security.md).
 **/.env
 **/.env.*
 **/*.jwk
+**/*.pfx
+**/*.pem
 **/appsettings.*.Local.json
+**/secrets.dev.yaml
+**/values.dev.yaml
+# Version control, agent worktrees, CI and editor state.
 **/.git
 **/.gitignore
+.claude
+.github
+**/.vs
+**/.vscode
+**/.idea
+**/.classpath
 **/.project
 **/.settings
 **/.toolstarget
-**/.vs
-**/.vscode
 **/*.*proj.user
 **/*.dbmdl
 **/*.jfm
-**/azds.yaml
+# Build output and dependencies; images restore and build their own.
 **/bin
-**/charts
+**/obj
+**/node_modules
+**/.nuxt
+**/.output
+**/TestResults
+**/coverage
+**/npm-debug.log
+# Not part of any image: tests, legacy root projects (F-14) and the legacy Compose files.
+tests
+Identity
+PrintY.*
 **/docker-compose*
 **/Dockerfile*
-**/node_modules
-**/npm-debug.log
-**/obj
-**/secrets.dev.yaml
-**/values.dev.yaml
+**/azds.yaml
+**/charts
 LICENSE
 README.md
-!**/.gitignore
-!.git/HEAD
-!.git/config
-!.git/packed-refs
-!.git/refs/heads/**
