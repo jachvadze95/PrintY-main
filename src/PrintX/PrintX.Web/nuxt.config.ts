@@ -14,6 +14,7 @@ export default defineNuxtConfig({
     // Server-only BFF config (ADR 0019); never under `public`. Secrets come from the
     // environment (the AppHost's generated parameters), never from this file.
     appOrigin: 'http://localhost:5173', // NUXT_APP_ORIGIN
+    printxApiUrl: 'http://localhost:5280', // NUXT_PRINTX_API_URL
     oidc: {
       issuer: 'http://localhost:18080/realms/printverse', // NUXT_OIDC_ISSUER
       clientId: 'printx-web', // NUXT_OIDC_CLIENT_ID

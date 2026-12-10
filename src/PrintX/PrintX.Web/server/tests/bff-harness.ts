@@ -1,4 +1,5 @@
 import { createApp, createRouter, toWebHandler } from 'h3'
+import { createApiProxyHandler } from '../utils/api-proxy'
 import {
   createCallbackHandler,
   createLoginHandler,
@@ -13,11 +14,19 @@ import { FakeOidcClient } from './fake-oidc-client'
 import { memoryStorage } from './memory-storage'
 
 export const appOrigin = 'https://printx.example'
+export const apiUrl = 'http://printx-api.internal:5280'
 export const sessionCookieName = '__Host-Http-printx_session'
 export const transactionCookieName = '__Host-Http-printx_signin'
 
-/** The BFF auth routes on fakes: FakeOidcClient and an in-memory store. */
-export function bffHarness() {
+export interface UpstreamCall {
+  url: string
+  method: string
+  headers: Headers
+  body: string
+}
+
+/** The BFF routes on fakes: FakeOidcClient, an in-memory store and a recording upstream. */
+export function bffHarness(upstream?: (request: Request) => Response | Promise<Response>) {
   const clock = { now: Date.now() }
   const now = () => clock.now
   const oidc = new FakeOidcClient({ now })
@@ -25,8 +34,22 @@ export function bffHarness() {
   const store = createSessionStore(storage, now)
   const logs: string[] = []
   const log = (line: string) => logs.push(line)
+  const calls: UpstreamCall[] = []
+  const fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const request = new Request(input, init)
+    calls.push({
+      url: request.url,
+      method: request.method,
+      headers: request.headers,
+      body: request.body ? await request.text() : '',
+    })
+    return upstream
+      ? upstream(new Request(request.url, { method: request.method, headers: request.headers }))
+      : Response.json({ ok: true })
+  }) as typeof globalThis.fetch
   const bff: Bff = {
     appOrigin,
+    apiUrl,
     settings: resolveSessionSettings({
       secret: 'a-test-only-seal-password-of-40-chars!!!',
       appOrigin,
@@ -34,6 +57,7 @@ export function bffHarness() {
     store,
     oidc,
     tokens: createAccessTokenSource({ store, oidc, now, log }),
+    fetch,
     log,
     now,
   }
@@ -44,6 +68,7 @@ export function bffHarness() {
   router.get('/auth/callback', createCallbackHandler(getBff))
   router.get('/auth/session', createSessionHandler(getBff))
   router.post('/auth/logout', createLogoutHandler(getBff))
+  router.use('/api/**', createApiProxyHandler(getBff))
   const app = createApp()
   app.use(router)
   const handler = toWebHandler(app)
@@ -63,7 +88,7 @@ export function bffHarness() {
     return { response, sessionCookie: cookie(response, sessionCookieName)! }
   }
 
-  return { bff, oidc, store, storage, logs, clock, request, signIn }
+  return { bff, oidc, store, storage, logs, calls, clock, request, signIn }
 }
 
 /** `name=value` of the named Set-Cookie on a response, or undefined. */
