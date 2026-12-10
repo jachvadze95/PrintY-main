@@ -19,6 +19,7 @@ public static class MaterialsInfrastructureExtensions
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddScoped<IFilamentRepository, FilamentRepository>();
+        services.AddScoped<IFilamentReader, FilamentReader>();
         return services;
     }
 }
