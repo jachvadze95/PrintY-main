@@ -1,6 +1,7 @@
 using BuildingBlocks.Application.Messaging;
 using BuildingBlocks.Infrastructure.Auth;
 using BuildingBlocks.Infrastructure.Hosting;
+using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
@@ -70,6 +71,18 @@ public sealed class ModuleHostTests
         Assert.Contains(ConnectionName, error.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Host_with_a_broker_and_no_broker_connection_string_fails_with_its_name()
+    {
+        var builder = CreateBuilder("Host=localhost;Database=test");
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => builder.AddModuleHost(new ModuleHost(
+                KeycloakAudiences.PrintYApi, ConnectionName, typeof(ModuleHostTests).Assembly, [], [typeof(HostTestEvent)], IntegrationEventBroker.PrintY)));
+
+        Assert.Contains($"ConnectionStrings:{IntegrationEventBroker.ConnectionName}", error.Message, StringComparison.Ordinal);
+    }
+
     private static WebApplication Build(IReadOnlyList<IModule> modules)
     {
         var builder = CreateBuilder("Host=localhost;Database=test");
@@ -88,4 +101,9 @@ public sealed class ModuleHostTests
         });
         return builder;
     }
+}
+
+public sealed record HostTestEvent
+{
+    public const string MessageType = "unittests.host-test.v1";
 }

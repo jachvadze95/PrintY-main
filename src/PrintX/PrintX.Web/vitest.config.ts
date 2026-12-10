@@ -4,7 +4,7 @@ import { defineVitestConfig } from '@nuxt/test-utils/config'
 export default defineVitestConfig({
   test: {
     environment: 'node',
-    include: ['app/**/*.test.ts'],
+    include: ['app/**/*.test.ts', 'server/**/*.test.ts'],
     setupFiles: ['./test/no-keycloak.setup.ts'],
   },
 })

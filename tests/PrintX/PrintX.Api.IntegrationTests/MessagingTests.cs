@@ -1,4 +1,5 @@
 using System.Reflection;
+using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Infrastructure.Serialization;
 using BuildingBlocks.Testing.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,7 +9,7 @@ namespace PrintX.Api.IntegrationTests;
 
 /// <summary>
 /// The started PrintX.Api host's messaging (#110): every <c>src/Contracts</c> event under its <c>MessageType</c> with
-/// IntegrationJson, and its modules' Contracts messages routed only to local queues.
+/// IntegrationJson, routed to its broker exchange only (#178), and its modules' Contracts messages routed only to local queues.
 /// </summary>
 public sealed class MessagingTests(PrintX.Api.IntegrationTests.PrintXApiFactory api)
 {
@@ -18,6 +19,14 @@ public sealed class MessagingTests(PrintX.Api.IntegrationTests.PrintXApiFactory 
         var runtime = api.Services.GetRequiredService<IWolverineRuntime>();
 
         MessagingGuard.Assert(runtime, ContractEvents.All, ModuleContracts());
+    }
+
+    [Fact]
+    public void The_host_routes_only_its_contract_events_to_its_broker_exchange()
+    {
+        var runtime = api.Services.GetRequiredService<IWolverineRuntime>();
+
+        MessagingGuard.AssertBroker(runtime, ContractEvents.All, IntegrationEventBroker.PrintX);
     }
 
     [Fact]

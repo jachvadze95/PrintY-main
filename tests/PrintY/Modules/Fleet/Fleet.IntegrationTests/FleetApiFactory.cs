@@ -1,4 +1,5 @@
 using BuildingBlocks.Infrastructure.Auth;
+using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Testing.Auth;
 using BuildingBlocks.Testing.Time;
 using Fleet.Infrastructure;
@@ -104,6 +105,8 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
         // Settings, not app configuration callbacks: Program reads the connection string before Build().
         builder.UseEnvironment(Environments.Production);
         builder.UseSetting($"ConnectionStrings:{PrintYModules.ConnectionName}", _postgres.GetConnectionString());
+        // Fleet publishes no integration events: the broker endpoints are stubbed, so no RabbitMQ container is needed.
+        builder.UseSetting($"ConnectionStrings:{IntegrationEventBroker.ConnectionName}", "amqp://stubbed.invalid");
         builder.UseSetting("Keycloak:Authority", Issuer.Authority);
         builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.ConfigureLogging(logging => logging.ClearProviders());
@@ -112,6 +115,7 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
             services.AddSingleton<TimeProvider>(_clock);
             services.AddTestTokenIssuer(Issuer);
             services.RunWolverineInSoloMode();
+            services.ConfigureWolverine(options => options.StubAllExternalTransports());
             services.ConfigureWolverine(options =>
             {
                 options.Discovery.IncludeType(typeof(Organizations.RejectAfterAddHandler));

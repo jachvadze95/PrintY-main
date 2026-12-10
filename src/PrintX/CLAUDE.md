@@ -11,7 +11,7 @@ Model creation, library, marketplace and print ordering site. Built first (Phase
 | Generation | AI generation jobs via `IModelGenerator` (ADR 0006, 0017) | GenerationJob |
 | Marketplace | Listings, search, licences, model purchases | Listing, Purchase |
 | Orders | Print orders, quotes, status from PrintY | PrintOrder |
-| Billing | Payments, credits, subscriptions, payouts (Stripe, ADR 0008) | Wallet, Payment, Subscription |
+| Billing | Payments, credits, subscriptions, payouts, through a payment provider behind a port (provider open, ADR 0021) | Wallet, Payment, Subscription |
 
 ## Processes
 
@@ -22,7 +22,7 @@ Model creation, library, marketplace and print ordering site. Built first (Phase
 ## Key flows
 
 - Upload: client gets a pre-signed upload URL from Catalog, uploads to storage, Catalog validates and creates a ModelVersion, thumbnail job runs.
-- Generate: user submits prompt or image; Generation runs staged jobs: a 2D concept image (free daily quota, then credits; platform keys), a 3D preview and the final pass (credits, or the user's own 3D provider key); the user picks a result before each next stage; the final result passes print repair and printability checks before it becomes a ModelVersion; status pushed by SignalR (ADR 0017).
+- Generate: user submits prompt or image and picks one of the 3D models the platform offers (TRELLIS first, ADR 0023); Generation runs staged jobs: a 2D concept image (free daily quota, then credits; platform keys), a 3D preview and the final pass (credits, or the user's own 3D provider key); the user picks a result before each next stage; the final result passes print repair and printability checks before it becomes a ModelVersion; status pushed by SignalR (ADR 0017).
 - Order print: see `docs/architecture/print-order-flow.md`.
 
 ## Roles

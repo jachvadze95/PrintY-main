@@ -1,3 +1,4 @@
+using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Testing.Auth;
 using BuildingBlocks.Testing.Time;
 using Microsoft.AspNetCore.Hosting;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using PrintX.Api;
 using Testcontainers.PostgreSql;
+using Testcontainers.RabbitMq;
 using Wolverine;
 
 [assembly: AssemblyFixture(typeof(PrintX.Api.IntegrationTests.PrintXApiFactory))]
@@ -15,7 +17,7 @@ using Wolverine;
 namespace PrintX.Api.IntegrationTests;
 
 /// <summary>
-/// The real PrintX.Api host in memory, in the Production environment, on a PostgreSQL container, validating tokens of a
+/// The real PrintX.Api host in memory, in the Production environment, on PostgreSQL and RabbitMQ containers, validating tokens of a
 /// <see cref="TestTokenIssuer"/> (no Keycloak, no network). One per test assembly.
 /// </summary>
 public sealed class PrintXApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
@@ -23,6 +25,7 @@ public sealed class PrintXApiFactory : WebApplicationFactory<Program>, IAsyncLif
     public static readonly DateTimeOffset Start = new(2030, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly RabbitMqContainer _rabbitMq = new RabbitMqBuilder("rabbitmq:4-alpine").Build();
     private readonly TestTimeProvider _clock = new(Start);
 
     public PrintXApiFactory() => Issuer = new TestTokenIssuer(_clock);
@@ -34,7 +37,7 @@ public sealed class PrintXApiFactory : WebApplicationFactory<Program>, IAsyncLif
 
     public async ValueTask InitializeAsync()
     {
-        await _postgres.StartAsync();
+        await Task.WhenAll(_postgres.StartAsync(), _rabbitMq.StartAsync());
 
         // Starts the host, so a startup failure fails every test with its cause.
         _ = Server;
@@ -44,6 +47,7 @@ public sealed class PrintXApiFactory : WebApplicationFactory<Program>, IAsyncLif
     {
         await base.DisposeAsync();
         await _postgres.DisposeAsync();
+        await _rabbitMq.DisposeAsync();
         Issuer.Dispose();
     }
 
@@ -65,6 +69,7 @@ public sealed class PrintXApiFactory : WebApplicationFactory<Program>, IAsyncLif
         // Settings, not app configuration callbacks: Program reads the connection string before Build().
         builder.UseEnvironment(Environments.Production);
         builder.UseSetting($"ConnectionStrings:{PrintXModules.ConnectionName}", _postgres.GetConnectionString());
+        builder.UseSetting($"ConnectionStrings:{IntegrationEventBroker.ConnectionName}", _rabbitMq.GetConnectionString());
         builder.UseSetting("Keycloak:Authority", Issuer.Authority);
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureTestServices(services =>

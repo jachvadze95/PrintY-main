@@ -17,7 +17,7 @@
 ## Processes
 
 - `PrintY.Api`: hosts all modules.
-- `PrintY.SlicerWorker`: PrusaSlicer/OrcaSlicer CLI in a container, started with `ArgumentList` only.
+- `PrintY.SlicerWorker`: runs as a host process next to an installed PrusaSlicer (OrcaSlicer may come later as a second `ISlicer` adapter, same rule), not in a published image (ADR 0020); starts the slicer CLI with `ArgumentList` only.
 - `PrintY.Agent`: runs on each site, connects outbound to PrintY, drives printers via OctoPrint, Moonraker/Klipper, PrusaLink, Bambu LAN.
 - `PrintY.Admin`: Vue 3 SPA for operators.
 
