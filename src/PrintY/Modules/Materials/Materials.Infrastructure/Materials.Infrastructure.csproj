@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Materials persistence (MaterialsDbContext in schema materials), the adapters of the Application ports, and
+    MaterialsModule, the module's composition root in PrintY.Api's module list. It references the Endpoints project only
+    so MaterialsModule can map the module's endpoints (enforced by PrintY.ArchitectureTests).
+  -->
+  <ItemGroup>
+    <!-- dotnet ef migrations add (MaterialsDesignTimeDbContextFactory); design time only, not shipped. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Materials.Application\Materials.Application.csproj" />
+    <ProjectReference Include="..\Materials.Endpoints\Materials.Endpoints.csproj" />
+  </ItemGroup>
+
+</Project>

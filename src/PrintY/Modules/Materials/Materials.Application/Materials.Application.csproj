@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Materials use cases (vertical slices), their ports and the handlers of Materials.Contracts queries. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Application\BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Materials.Domain\Materials.Domain.csproj" />
+    <ProjectReference Include="..\Materials.Contracts\Materials.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>
