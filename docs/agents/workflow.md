@@ -12,6 +12,7 @@ One cycle per working day, run by the lead after the owner types `/start-day`. I
    - Run the full local check (build, format, tests). Open a PR that `Closes #N`.
 3. **Review** (`reviewer`; `architect` too when the PR touches contracts, module boundaries or ADRs)
    - Review against `docs/standards`. Request changes or approve. Developer agents fix until approved.
+   - Optional findings: fixed in the same PR only when cheap (about 10 changed lines or fewer) or security-related; the rest go into one follow-up issue per PR.
 4. **Verify** (`qa`)
    - Check acceptance criteria, add or update E2E tests, file bugs as issues.
 5. **Merge**

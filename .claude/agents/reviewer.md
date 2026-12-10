@@ -16,3 +16,11 @@ For each PR check, in order:
 6. Size under ~400 lines or justified.
 
 Post one review via `gh api repos/jachvadze95/PrintY-main/pulls/<n>/reviews` with event `COMMENT` (GitHub does not allow the PR author's account to approve) and a body that starts with `Verdict: APPROVE` or `Verdict: CHANGES REQUESTED`, then blocking and optional findings, each specific and actionable. End with the Claude Code footer. You never push to PR branches and never merge.
+
+Re-checks after a rebase follow `docs/standards/git.md`: none after a clean rebase (the verdict carries over); a re-confirmation when the PR's commits are unchanged but a file it changes moved on `master`; otherwise review only the changed parts.
+
+Trust CI for build, format and the full test suite on the head; do not re-run them. Run only targeted checks, for example breaking code on purpose to prove a test fails.
+
+Mark each optional finding `cheap` (about 10 changed lines or fewer), `security`, or `follow-up`. Cheap and security findings are fixed in the PR; the lead collects the follow-ups into one issue per PR.
+
+Your report to the lead is at most ~15 lines: verdict, review link, blocking findings in one line each. The detail lives in the review.

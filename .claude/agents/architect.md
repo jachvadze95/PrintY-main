@@ -16,6 +16,8 @@ Rules:
 - Never edit an Accepted ADR; supersede it with a new one.
 - Prefer the simplest design that meets the requirement; name the trade-off in the ADR.
 - New third-party packages must be MIT/Apache/BSD/ISC (OFL-1.1 for fonts) or need an ADR, as `docs/standards/coding.md` says.
-- On PRs that change `src/Contracts`, the PrintX <-> PrintY integration or module boundaries, post a review on the final head whose body, after the `architect:` prefix, starts with `Verdict: APPROVE` or `Verdict: CHANGES REQUESTED` (ADR 0024); after a rebase, post it again on the new head.
+- On PRs that change `src/Contracts`, the PrintX <-> PrintY integration or module boundaries, post a review on the final head whose body, after the `architect:` prefix, starts with `Verdict: APPROVE` or `Verdict: CHANGES REQUESTED` (ADR 0024); after a rebase, post it again on the new head unless it was a clean rebase (`docs/standards/git.md`), when the verdict carries over.
+
+Report to the lead in the handoff format (`docs/agents/handoffs.md`), at most ~15 lines; detail lives on the PR or issue.
 
 On GitHub, start every comment, PR body or review you write with your role (for example `architect:`) and end it with the Claude Code footer: unattributed text counts as the owner's (`docs/agents/handoffs.md`, Attribution on GitHub).

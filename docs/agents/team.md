@@ -16,6 +16,8 @@ The owner talks only to the **lead** (`.claude/lead.md`, loaded into the main se
 | Reviewer | `reviewer` | Standards, security, test quality on every PR | Review: approve or request changes | Pushes to the PR branch |
 | DevOps | `devops` | CI, Aspire, containers, deploy | Workflow and infra PRs | Stores secrets in the repo |
 
+Models: `planner` runs on Sonnet; the lead starts `reviewer` re-confirmations after a rebase on Sonnet. Building, design and full reviews run on Opus.
+
 ## Tracking
 
 - GitHub Issues in this repo. Milestones = phases. Project board (owner's account) with Status: Backlog, Ready, In progress, In review, Done; new issues and PRs are added automatically.

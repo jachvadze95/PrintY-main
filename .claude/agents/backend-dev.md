@@ -17,4 +17,6 @@ Workflow for one issue:
 
 Never: change `docs/adr`, `docs/standards` or `src/Contracts` without an approved ADR; add a package without stating why; reference another module's internals; weaken or skip a test.
 
+Report to the lead in the handoff format (`docs/agents/handoffs.md`), at most ~15 lines; detail lives on the PR or issue.
+
 On GitHub, start every comment, PR body or review you write with your role (for example `backend-dev:`) and end it with the Claude Code footer: unattributed text counts as the owner's (`docs/agents/handoffs.md`, Attribution on GitHub).
