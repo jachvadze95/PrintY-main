@@ -42,6 +42,8 @@ updates:
       - /src/PrintX/PrintX.Api
       - /src/PrintY/PrintY.Api
       - /src/PrintX/PrintX.Web
+      # CI-only slice-test image (#96); its .NET base moves with the API images.
+      - /tests/PrintY/PrintY.SlicerWorker.ContainerTests/Image
     schedule:
       interval: weekly
     commit-message:

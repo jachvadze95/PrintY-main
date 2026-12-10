@@ -32,14 +32,14 @@ public sealed class JobFolders(IOptions<SlicerOptions> options, ILogger<JobFolde
 
     /// <summary>
     /// Deletes job folders left behind by a crash. Call before the worker takes work. A GUID-named entry that is a link
-    /// (symlink or junction) was not created by the worker, so it is left in place and logged, never followed.
+    /// (symlink, junction or any other reparse point) was not created by the worker, so it is left in place and logged, never followed.
     /// </summary>
     public int PurgeStale()
     {
         var purged = 0;
         foreach (var entry in new DirectoryInfo(options.Value.WorkRoot).EnumerateDirectories())
         {
-            switch (Classify(entry.Name, entry.LinkTarget is not null))
+            switch (Classify(entry.Name, IsLink(entry)))
             {
                 case PurgeDecision.Delete:
                     Delete(entry.FullName);
@@ -54,14 +54,21 @@ public sealed class JobFolders(IOptions<SlicerOptions> options, ILogger<JobFolde
         return purged;
     }
 
+    /// <summary>
+    /// A link by <see cref="FileSystemInfo.LinkTarget"/> or by the <see cref="FileAttributes.ReparsePoint"/> attribute, which
+    /// also covers reparse points that <c>LinkTarget</c> does not report, such as cloud placeholders.
+    /// </summary>
+    internal static bool IsLink(FileSystemInfo entry) =>
+        entry.LinkTarget is not null || entry.Attributes.HasFlag(FileAttributes.ReparsePoint);
+
     /// <summary>What the purge does with a top-level entry of the work root: only a real GUID-named folder is deleted.</summary>
-    public static PurgeDecision Classify(string name, bool isLink) =>
+    internal static PurgeDecision Classify(string name, bool isLink) =>
         !Guid.TryParseExact(name, FolderNameFormat, out _) ? PurgeDecision.Keep
         : isLink ? PurgeDecision.SkipLink
         : PurgeDecision.Delete;
 }
 
-public enum PurgeDecision
+internal enum PurgeDecision
 {
     /// <summary>Not a job folder name.</summary>
     Keep,
