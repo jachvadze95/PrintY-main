@@ -35,7 +35,7 @@ describe('ModelViewer', () => {
     await flushPromises()
 
     expect(viewer.find('[role="status"]').exists()).toBe(false)
-    expect(viewer.get('[role="group"]').attributes('aria-label')).toBe(labels.label)
+    expect(viewer.get('scene-stub').attributes('label')).toBe(labels.label)
     expect(viewer.find('scene-stub').exists()).toBe(true)
     expect(viewer.emitted('loaded')).toHaveLength(1)
   })

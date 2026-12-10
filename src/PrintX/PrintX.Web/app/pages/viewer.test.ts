@@ -16,4 +16,20 @@ describe('viewer page', () => {
     expect(page.get('input[type="file"]').attributes('accept')).toContain('.stl')
     expect(page.text()).toContain('No file chosen yet.')
   })
+
+  it('refuses a file over 50 MB without reading it', async () => {
+    const page = await mountSuspended(ViewerPage)
+    const arrayBuffer = vi.fn()
+    const file = { name: 'big.stl', size: 50 * 1024 * 1024 + 1, arrayBuffer }
+    const input = page.get('input[type="file"]')
+    Object.defineProperty(input.element, 'files', { value: [file] })
+
+    await input.trigger('change')
+
+    expect(page.get('[role="alert"]').text()).toBe(
+      'This file is larger than 50 MB. Choose a smaller STL file.',
+    )
+    expect(arrayBuffer).not.toHaveBeenCalled()
+    expect(page.find('.stub').exists()).toBe(false)
+  })
 })

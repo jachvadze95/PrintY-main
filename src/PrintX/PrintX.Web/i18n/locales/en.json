@@ -36,6 +36,7 @@
     "empty": "No file chosen yet.",
     "loading": "Loading the model…",
     "error": "This file could not be read as an STL model.",
-    "label": "3D view of {name}. Drag to rotate, scroll to zoom, right-drag or arrow keys to move."
+    "tooLarge": "This file is larger than {max} MB. Choose a smaller STL file.",
+    "label": "3D view of {name}. Drag to rotate, scroll or plus and minus keys to zoom, right-drag or arrow keys to move."
   }
 }

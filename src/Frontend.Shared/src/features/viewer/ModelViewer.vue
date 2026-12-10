@@ -10,7 +10,7 @@ import { loadStl, type StlSource } from './stl'
 const props = defineProps<{
   /** STL bytes, or a URL to fetch them from. */
   source: StlSource
-  /** Accessible name of the 3D view. */
+  /** Accessible name of the focusable 3D view; say how to move in it. */
   label: string
   /** Shown while the file loads. */
   loadingText: string
@@ -68,9 +68,9 @@ onBeforeUnmount(() => {
     <p v-else-if="state === 'error'" role="alert" class="model-viewer__message">
       {{ errorText }}
     </p>
-    <div v-else-if="geometry" class="model-viewer__canvas" role="group" :aria-label="label">
+    <div v-else-if="geometry" class="model-viewer__canvas">
       <TresCanvas render-mode="on-demand">
-        <ModelViewerScene :geometry="geometry" />
+        <ModelViewerScene :geometry="geometry" :label="label" />
       </TresCanvas>
     </div>
   </div>
@@ -99,6 +99,12 @@ onBeforeUnmount(() => {
   min-height: inherit;
   margin: 0;
   color: var(--color-text-muted);
+}
+
+/* The wrapper clips the canvas, so the focus ring is drawn inside it. */
+.model-viewer__canvas :deep(canvas:focus-visible) {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
 }
 
 [role='alert'].model-viewer__message {

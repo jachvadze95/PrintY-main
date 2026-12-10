@@ -7,7 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./api/printx": "./src/api/printx/create-printx-api.ts",
-    "./viewer": "./src/viewer/index.ts",
+    "./viewer": "./src/features/viewer/index.ts",
     "./styles.css": "./src/styles/index.css",
     "./eslint": "./eslint/api-client-rules.mjs"
   },

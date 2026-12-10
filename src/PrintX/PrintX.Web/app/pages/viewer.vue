@@ -6,16 +6,27 @@ definePageMeta({ middleware: 'auth' })
 
 const { t } = useI18n()
 
+// Refused before the file is read into memory.
+const MAX_STL_MB = 50
+const MAX_STL_BYTES = MAX_STL_MB * 1024 * 1024
+
 // The file is read in the browser and never uploaded.
 const source = shallowRef<ArrayBuffer>()
 const fileName = ref<string>()
 const readFailed = ref(false)
+const tooLarge = ref(false)
 
 async function onPick(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (!file) return
   readFailed.value = false
+  tooLarge.value = file.size > MAX_STL_BYTES
   fileName.value = file.name
+  if (tooLarge.value) {
+    // Refused before reading: a huge file would exhaust the tab's memory.
+    source.value = undefined
+    return
+  }
   try {
     source.value = await file.arrayBuffer()
   } catch {
@@ -37,7 +48,8 @@ useHead({ title: () => t('viewer.title') })
       <input type="file" accept=".stl,model/stl,application/sla" @change="onPick" />
     </label>
 
-    <p v-if="readFailed" role="alert">{{ t('viewer.error') }}</p>
+    <p v-if="tooLarge" role="alert">{{ t('viewer.tooLarge', { max: MAX_STL_MB }) }}</p>
+    <p v-else-if="readFailed" role="alert">{{ t('viewer.error') }}</p>
     <ClientOnly v-else-if="source">
       <p v-if="fileName" class="viewer__name">{{ fileName }}</p>
       <ModelViewer
