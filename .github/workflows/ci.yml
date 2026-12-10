@@ -1,8 +1,9 @@
 name: CI
 
 # Not yet included, added together with the first thing they would check:
-# - Frontend E2E: Playwright (#93) joins the frontend job once the sign-in moves to the
-#   backend for frontend (ADR 0019); see the note on #93.
+# - Frontend E2E in CI: the Playwright sign-in journey exists (tests/PrintX/PrintX.Web.E2E, #93)
+#   and runs locally against the AppHost stack. Running it here needs that stack (Keycloak,
+#   PostgreSQL, the API and the site) started in CI, which is the #13 remainder.
 # Containers are not built here: .github/workflows/images.yml builds the PrintX.Api, PrintY.Api and
 # PrintX.Web images on every PR and pushes them to GHCR on master (ADR 0009, 0020; #109). Only its
 # push job has `packages: write`.
