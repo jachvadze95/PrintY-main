@@ -386,3 +386,4 @@ appsettings.*.Local.json
 # Playwright
 test-results/
 playwright-report/
+!tests/PrintX/PrintX.Web.E2E/
