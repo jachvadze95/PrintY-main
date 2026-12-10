@@ -5,6 +5,8 @@
     <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Application\BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\Jobs.Domain\Jobs.Domain.csproj" />
     <ProjectReference Include="..\Jobs.Contracts\Jobs.Contracts.csproj" />
+    <!-- FindPrinter, PrinterId and OrganizationId: printers are Fleet's (ADR 0007); converted to Domain types in FleetIds. -->
+    <ProjectReference Include="..\..\Fleet\Fleet.Contracts\Fleet.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

@@ -584,6 +584,104 @@
         ]
       }
     },
+    "/api/v1/printers/{printerId}/print-jobs": {
+      "post": {
+        "tags": [
+          "PrintJobs"
+        ],
+        "summary": "Adds a queued print job for a printer; the job belongs to the printer's organization.",
+        "description": "modelKey is the storage key of an uploaded model: it starts with jobs/models/, ends with .stl, .3mf, .obj and uses only lower-case letters, digits, '.', '-', '_' and '/'. comment is optional, at most 1000 characters after trimming.",
+        "operationId": "AddPrintJob",
+        "parameters": [
+          {
+            "name": "printerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPrintJobRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintJobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -702,6 +800,24 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "AddPrintJobRequest": {
+        "required": [
+          "modelKey",
+          "comment"
+        ],
+        "type": "object",
+        "properties": {
+          "modelKey": {
+            "type": "string"
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -963,6 +1079,56 @@
           }
         }
       },
+      "PrintJobId": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "PrintJobResponse": {
+        "required": [
+          "id",
+          "organizationId",
+          "printerId",
+          "modelKey",
+          "comment",
+          "status",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/PrintJobId"
+          },
+          "organizationId": {
+            "$ref": "#/components/schemas/OrganizationId"
+          },
+          "printerId": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PrinterId"
+              }
+            ]
+          },
+          "modelKey": {
+            "type": "string"
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -1048,6 +1214,9 @@
     },
     {
       "name": "Filaments"
+    },
+    {
+      "name": "PrintJobs"
     },
     {
       "name": "Me"
