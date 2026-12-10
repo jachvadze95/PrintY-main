@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { maxResponseBytes, upstreamUrl } from '../utils/api-proxy'
+import { browserLocation, maxResponseBytes, upstreamUrl } from '../utils/api-proxy'
 import { OidcError } from '../utils/oidc-client'
 import {
   apiUrl,
@@ -42,6 +42,34 @@ describe('upstreamUrl', () => {
   })
 })
 
+describe('browserLocation', () => {
+  it('keeps a relative location', () => {
+    expect(browserLocation('/api/models/1', apiUrl)).toBe('/api/models/1')
+  })
+
+  it('turns an absolute upstream location into its path', () => {
+    expect(browserLocation(`${apiUrl}/api/models/1?v=2#top`, apiUrl)).toBe('/api/models/1?v=2#top')
+  })
+
+  it('strips the upstream base path', () => {
+    expect(
+      browserLocation('http://api.internal/printx/api/me', 'http://api.internal/printx/'),
+    ).toBe('/api/me')
+  })
+
+  it('drops an upstream location outside the base path', () => {
+    expect(
+      browserLocation('http://api.internal/other', 'http://api.internal/printx/'),
+    ).toBeUndefined()
+  })
+
+  it('keeps a location on another origin', () => {
+    expect(browserLocation('https://keycloak.example/realms/x', apiUrl)).toBe(
+      'https://keycloak.example/realms/x',
+    )
+  })
+})
+
 describe('/api/** proxy', () => {
   it('forwards an anonymous GET without Authorization', async () => {
     const { request, calls } = bffHarness()
@@ -52,6 +80,14 @@ describe('/api/** proxy', () => {
     expect(calls).toHaveLength(1)
     expect(calls[0]!.url).toBe(`${apiUrl}/api/models?page=1`)
     expect(calls[0]!.headers.get('authorization')).toBeNull()
+  })
+
+  it('never follows an upstream redirect (the token must not travel with it)', async () => {
+    const { request, calls } = bffHarness()
+
+    await request('/api/models', { headers: sameOrigin() })
+
+    expect(calls[0]!.redirect).toBe('manual')
   })
 
   it('attaches the session access token', async () => {
@@ -90,7 +126,9 @@ describe('/api/** proxy', () => {
     expect(headers.get('x-printx-request')).toBeNull()
     expect(headers.get('x-forwarded-host')).toBe(new URL(appOrigin).host)
     expect(headers.get('x-forwarded-proto')).toBe('https')
-    expect(headers.get('x-forwarded-for')).not.toBe('1.2.3.4')
+    // No socket behind the web harness, so no X-Forwarded-For at all; the client's value is
+    // never copied. api-proxy-node.test.ts checks the socket address on a real listener.
+    expect(headers.get('x-forwarded-for')).toBeNull()
     expect(headers.get('accept')).toBe('application/json')
   })
 
@@ -128,7 +166,26 @@ describe('/api/** proxy', () => {
     expect(response.status).toBe(201)
     expect(response.headers.get('set-cookie')).toBeNull()
     expect(response.headers.get('access-control-allow-origin')).toBeNull()
+    expect(response.headers.get('connection')).toBeNull()
     expect(response.headers.get('location')).toBe('/api/models/1')
+  })
+
+  it('never shows the internal upstream host in Location or Content-Location', async () => {
+    const { request } = bffHarness(
+      () =>
+        new Response(null, {
+          status: 201,
+          headers: {
+            location: `${apiUrl}/api/models/1`,
+            'content-location': `${apiUrl}/api/models/1`,
+          },
+        }),
+    )
+
+    const response = await request('/api/models', { method: 'POST', headers: sameOrigin() })
+
+    expect(response.headers.get('location')).toBe('/api/models/1')
+    expect(response.headers.get('content-location')).toBe('/api/models/1')
   })
 
   it('passes upstream errors through unchanged', async () => {
@@ -148,6 +205,8 @@ describe('/api/** proxy', () => {
     const response = await request('/api/a%2f..%2fadmin', { headers: sameOrigin() })
 
     expect(response.status).toBe(400)
+    expect(response.headers.get('content-type')).toBe('application/problem+json')
+    expect(await response.text()).not.toMatch(/admin|%2f/i)
     expect(calls).toHaveLength(0)
   })
 
@@ -237,7 +296,24 @@ describe('/api/** proxy', () => {
     const response = await request('/api/models', { headers: sameOrigin() })
 
     expect(response.status).toBe(502)
-    expect(logs).toContain('API proxy: upstream unreachable or timed out.')
+    expect(logs).toContain('API proxy: upstream unreachable.')
+  })
+
+  it('answers 504 when the API does not answer within the time limit, and aborts the call', async () => {
+    const { request, calls, logs } = bffHarness(
+      (upstream) =>
+        new Promise<Response>((_, reject) => {
+          upstream.signal.addEventListener('abort', () => reject(upstream.signal.reason))
+        }),
+      { timeoutMs: 50 },
+    )
+
+    const response = await request('/api/models', { headers: sameOrigin() })
+
+    expect(response.status).toBe(504)
+    expect(response.headers.get('content-type')).toBe('application/problem+json')
+    expect(calls[0]!.signal.aborted).toBe(true)
+    expect(logs).toContain('API proxy: upstream timed out.')
   })
 
   it('refuses a response that declares more than the size limit', async () => {

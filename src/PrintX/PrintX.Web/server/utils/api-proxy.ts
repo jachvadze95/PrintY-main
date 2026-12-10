@@ -1,5 +1,4 @@
 import {
-  createError,
   defineEventHandler,
   getRequestHeader,
   getRequestIP,
@@ -18,12 +17,26 @@ import { clearSessionCookie, readSessionId } from './session-cookies'
  * - request headers are forwarded from an allowlist, so Cookie, Authorization, Host,
  *   Forwarded, X-Forwarded-* and hop-by-hop headers never reach the API; X-Forwarded-Proto
  *   and -Host come from the app origin, X-Forwarded-For from the socket;
- * - response Set-Cookie, CORS and hop-by-hop headers are dropped;
- * - bodies stream both ways, with a time limit and a response size limit.
+ * - response Set-Cookie, CORS and hop-by-hop headers are dropped, and an absolute Location
+ *   on the upstream origin becomes a path, so the internal host never reaches the browser;
+ * - bodies stream both ways, with a time limit and a response size limit. A response that
+ *   fails mid-stream destroys the connection, and a client that disconnects aborts the
+ *   upstream call.
+ *
+ * A request with a session cookie whose session is gone (expired, refused refresh, or a
+ * restart of the in-memory store) gets 401 and a cleared cookie, not an anonymous forward:
+ * the 401 tells the browser it is signed out (see README).
  */
 
 export const proxyTimeoutMs = 30_000
 export const maxResponseBytes = 10 * 1024 * 1024
+
+export interface ApiProxyOptions {
+  /** Total time for the upstream call, body included. */
+  timeoutMs?: number
+  /** Largest response body passed to the browser. */
+  maxResponseBytes?: number
+}
 
 const forwardedRequestHeaders = [
   'accept',
@@ -110,31 +123,100 @@ function requestHeaders(event: H3Event, bff: Bff, accessToken: string | undefine
   return headers
 }
 
-function responseHeaders(upstream: Headers): Headers {
+/**
+ * A `Location` or `Content-Location` for the browser: relative values stay as they are; an
+ * absolute URL on the upstream origin becomes its path (outside the upstream base path it is
+ * dropped); other origins (for example Keycloak) stay.
+ */
+export function browserLocation(value: string, apiUrl: string): string | undefined {
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    return value // relative
+  }
+  const base = new URL(apiUrl)
+  if (url.origin !== base.origin) {
+    return value
+  }
+  const prefix = base.pathname.replace(/\/$/, '')
+  if (!url.pathname.startsWith(`${prefix}/`)) {
+    return undefined
+  }
+  return url.pathname.slice(prefix.length) + url.search + url.hash
+}
+
+function responseHeaders(upstream: Headers, apiUrl: string): Headers {
   const headers = new Headers()
   upstream.forEach((value, name) => {
-    if (!droppedResponseHeaders.has(name) && !name.startsWith('access-control-')) {
-      headers.append(name, value)
+    if (droppedResponseHeaders.has(name) || name.startsWith('access-control-')) {
+      return
     }
+    if (name === 'location' || name === 'content-location') {
+      const location = browserLocation(value, apiUrl)
+      if (location !== undefined) {
+        headers.set(name, location)
+      }
+      return
+    }
+    headers.append(name, value)
   })
   return headers
 }
 
-/** Passes the body through and errors the stream once it exceeds `limit` bytes. */
-function limitSize(body: ReadableStream<Uint8Array>, limit: number) {
+/**
+ * Passes the upstream body through. When it fails (size limit, upstream error, timeout or
+ * abort), `onFail` runs before the stream errors, so the caller can end the connection
+ * instead of leaving the browser waiting on a half-sent response.
+ */
+function guardBody(body: ReadableStream<Uint8Array>, limit: number, onFail: () => void) {
+  const reader = body.getReader()
   let total = 0
-  return body.pipeThrough(
-    new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        total += chunk.byteLength
-        if (total > limit) {
-          controller.error(new Error('Upstream response too large.'))
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read()
+        if (done) {
+          controller.close()
           return
         }
-        controller.enqueue(chunk)
-      },
-    }),
-  )
+        total += value.byteLength
+        if (total > limit) {
+          throw new Error('Upstream response too large.')
+        }
+        controller.enqueue(value)
+      } catch (error) {
+        reader.cancel().catch(() => {})
+        onFail()
+        controller.error(error)
+      }
+    },
+    cancel(reason) {
+      return reader.cancel(reason)
+    },
+  })
+}
+
+/** Ends the browser connection abruptly, so a failed body is never mistaken for a full one. */
+function destroyResponse(event: H3Event) {
+  const res = event.node?.res as { destroy?: () => void } | undefined
+  if (typeof res?.destroy === 'function') {
+    res.destroy()
+  }
+}
+
+/** Aborts `controller` when the browser goes away before the response has finished. */
+function abortOnClientClose(event: H3Event, controller: AbortController) {
+  const res = event.node?.res as
+    { on?: (name: 'close', listener: () => void) => void; writableFinished?: boolean } | undefined
+  if (typeof res?.on !== 'function') {
+    return
+  }
+  res.on('close', () => {
+    if (!res.writableFinished) {
+      controller.abort(new Error('Client disconnected.'))
+    }
+  })
 }
 
 const problem = (status: number, title: string) =>
@@ -143,7 +225,9 @@ const problem = (status: number, title: string) =>
     headers: { 'content-type': 'application/problem+json', 'cache-control': 'no-store' },
   })
 
-export function createApiProxyHandler(getBff: () => Bff) {
+export function createApiProxyHandler(getBff: () => Bff, options: ApiProxyOptions = {}) {
+  const timeoutMs = options.timeoutMs ?? proxyTimeoutMs
+  const sizeLimit = options.maxResponseBytes ?? maxResponseBytes
   return defineEventHandler(async (event) => {
     const bff = getBff()
     // CSRF first: a cross-site request is refused before any session lookup.
@@ -151,7 +235,7 @@ export function createApiProxyHandler(getBff: () => Bff) {
 
     const target = upstreamUrl(bff.apiUrl, event.path)
     if (!target) {
-      throw createError({ statusCode: 400, statusMessage: 'Bad Request' })
+      return problem(400, 'Bad Request') // never echoes the refused path
     }
 
     let accessToken: string | undefined
@@ -162,7 +246,8 @@ export function createApiProxyHandler(getBff: () => Bff) {
         return problem(503, 'Sign-in service unavailable')
       }
       if (result.status === 'signedOut') {
-        // The session ended (expired, or Keycloak refused the refresh).
+        // The session ended (expired, refused refresh, or lost in a restart): 401, not an
+        // anonymous forward, so the browser learns it is signed out.
         clearSessionCookie(event, bff.settings)
         return problem(401, 'Unauthorized')
       }
@@ -170,6 +255,9 @@ export function createApiProxyHandler(getBff: () => Bff) {
     }
 
     const hasBody = event.method !== 'GET' && event.method !== 'HEAD'
+    const clientGone = new AbortController()
+    abortOnClientClose(event, clientGone)
+    const signal = AbortSignal.any([clientGone.signal, AbortSignal.timeout(timeoutMs)])
     let upstream: Response
     try {
       // Node's fetch requires `duplex: 'half'` for a streamed request body.
@@ -179,24 +267,34 @@ export function createApiProxyHandler(getBff: () => Bff) {
         body: hasBody ? getRequestWebStream(event) : undefined,
         duplex: hasBody ? 'half' : undefined,
         redirect: 'manual',
-        signal: AbortSignal.timeout(proxyTimeoutMs),
+        signal,
       }
       upstream = await bff.fetch(target, init)
-    } catch {
-      bff.log('API proxy: upstream unreachable or timed out.')
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'TimeoutError') {
+        bff.log('API proxy: upstream timed out.')
+        return problem(504, 'Gateway Timeout')
+      }
+      bff.log('API proxy: upstream unreachable.')
       return problem(502, 'Bad Gateway')
     }
 
     const length = Number(upstream.headers.get('content-length') ?? 0)
-    if (length > maxResponseBytes) {
+    if (length > sizeLimit) {
       await upstream.body?.cancel()
       return problem(502, 'Bad Gateway')
     }
-    const body = upstream.body ? limitSize(upstream.body, maxResponseBytes) : null
+    const body = upstream.body
+      ? guardBody(upstream.body, sizeLimit, () => {
+          bff.log('API proxy: response stopped (size limit, upstream error or timeout).')
+          clientGone.abort()
+          destroyResponse(event)
+        })
+      : null
     return new Response(body, {
       status: upstream.status,
       statusText: upstream.statusText,
-      headers: responseHeaders(upstream.headers),
+      headers: responseHeaders(upstream.headers, bff.apiUrl),
     })
   })
 }
