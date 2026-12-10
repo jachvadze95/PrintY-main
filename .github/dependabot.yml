@@ -48,9 +48,12 @@ updates:
       prefix: "ci(deps)"
     labels: ["type:chore", "area:infra"]
     groups:
-      # The SDK and runtime images move together, so both API Dockerfiles stay on one .NET patch.
-      docker-base-images:
-        patterns: ["*"]
+      # The .NET SDK and runtime images move together, so both API Dockerfiles stay on one patch.
+      # Node (PrintX.Web) gets its own PR.
+      dotnet-images:
+        patterns: ["dotnet/*", "mcr.microsoft.com/dotnet/*"]
+      node-image:
+        patterns: ["node"]
 
   - package-ecosystem: npm
     # Root npm workspace (#91): one lockfile for every web app.

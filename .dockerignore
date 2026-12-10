@@ -5,6 +5,10 @@
 **/*.jwk
 **/*.pfx
 **/*.pem
+**/*.key
+**/*.p12
+**/*.crt
+**/*.snk
 **/appsettings.*.Local.json
 **/secrets.dev.yaml
 **/values.dev.yaml

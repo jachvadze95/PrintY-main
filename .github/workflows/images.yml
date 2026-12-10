@@ -43,8 +43,11 @@ jobs:
         with:
           persist-credentials: false
 
+      # BuildKit pinned by digest (buildx-stable-1 on 2026-12-10). Dependabot does not bump this pin.
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
 
       - name: Build (no push)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -91,8 +94,11 @@ jobs:
         with:
           persist-credentials: false
 
+      # BuildKit pinned by digest (buildx-stable-1 on 2026-12-10). Dependabot does not bump this pin.
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
 
       - name: Log in to GHCR (GITHUB_TOKEN)
         env:
@@ -100,12 +106,20 @@ jobs:
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
 
+      # Fails closed: only buildx's answer to a registry 404 ("<ref>: not found") means the tag is
+      # free. Any other error (auth, rate limit, outage) stops the job rather than risk an overwrite.
       - name: Skip if the tag exists (tags are immutable)
         id: existing
         run: |
-          if docker buildx imagetools inspect "$REF" > /dev/null 2>&1; then
+          if out="$(docker buildx imagetools inspect "$REF" 2>&1)"; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
             echo "$REF is already published; not rebuilt or overwritten."
+          elif grep -qF "$REF: not found" <<< "$out"; then
+            echo "$REF is not published yet."
+          else
+            echo "$out"
+            echo "::error::Could not tell whether $REF exists; not pushing."
+            exit 1
           fi
 
       - name: Commit time (org.opencontainers.image.created)

@@ -6,10 +6,12 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build
 WORKDIR /repo
 # Restore from the project files alone, so that layer is reused while no project or package changes.
-COPY global.json .editorconfig Directory.Build.props Directory.Packages.props ./
+COPY global.json Directory.Build.props Directory.Packages.props ./
 COPY build/ build/
 COPY --parents src/**/*.csproj ./
 RUN dotnet restore src/PrintX/PrintX.Api/PrintX.Api.csproj
+# .editorconfig sets analyzer severities (generated migrations); copied after restore, which ignores it.
+COPY .editorconfig ./
 COPY src/ src/
 ARG SOURCE_REVISION=unknown
 # The OpenAPI document is generated and checked by the CI build, not needed in the image.
