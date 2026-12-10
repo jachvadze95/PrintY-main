@@ -3,7 +3,9 @@ using BuildingBlocks.Domain.Results;
 using BuildingBlocks.Infrastructure.Http;
 using Fleet.Contracts;
 using Materials.Application.Features.Filaments.AddFilament;
+using Materials.Application.Features.Filaments.GetFilament;
 using Materials.Application.Filaments;
+using Materials.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -37,6 +39,12 @@ public static class FilamentEndpoints
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        group.MapGet("/filaments/{filamentId}", GetAsync)
+            .WithName("GetFilament")
+            .WithSummary("A filament type.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         return group;
     }
 
@@ -49,6 +57,16 @@ public static class FilamentEndpoints
         var result = await bus.InvokeAsync<Result<FilamentResponse>>(command, cancellationToken);
         return result.Match<Results<Created<FilamentResponse>, ProblemHttpResult>>(
             filament => TypedResults.Created($"{Prefix}/{filament.Id.Value}", filament),
+            error => error.ToProblem());
+    }
+
+    /// <summary>A filament the caller may not see is not found (404, not 403), so its existence does not leak.</summary>
+    internal static async Task<Results<Ok<FilamentResponse>, ProblemHttpResult>> GetAsync(
+        FilamentId filamentId, IMessageBus bus, CancellationToken cancellationToken)
+    {
+        var result = await bus.InvokeAsync<Result<FilamentResponse>>(new GetFilamentQuery(filamentId), cancellationToken);
+        return result.Match<Results<Ok<FilamentResponse>, ProblemHttpResult>>(
+            filament => TypedResults.Ok(filament),
             error => error.ToProblem());
     }
 }

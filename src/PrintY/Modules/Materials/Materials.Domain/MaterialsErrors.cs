@@ -27,6 +27,9 @@ public static class MaterialsErrors
     public static readonly Error FilamentBedTemperatureInvalid = Error.Validation(
         "Materials.Filament.BedTemperatureInvalid", $"A bed temperature is from 1 to {Filament.MaxBedTemperature} degrees C.");
 
+    public static readonly Error FilamentNotFound = Error.NotFound(
+        "Materials.Filament.NotFound", "The filament does not exist.");
+
     public static readonly Error OrganizationNotFound = Error.NotFound(
         "Materials.Organization.NotFound", "The organization does not exist.");
 }
