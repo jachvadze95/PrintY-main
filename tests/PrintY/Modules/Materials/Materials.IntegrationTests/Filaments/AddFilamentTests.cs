@@ -30,8 +30,8 @@ public sealed class AddFilamentTests(MaterialsApiFactory api)
         Assert.Equal(new FilamentBody(filament.Id, organizationId, "Galaxy Black", "Prusament", "Black", "PETG", 1.75m, 240, 80, MaterialsApiFactory.Start), filament);
         var stored = await api.QueryAsync(db => db.Filaments.AsNoTracking().SingleAsync(f => f.Id == FilamentId.From(filament.Id), TestContext.Current.CancellationToken));
         Assert.Equal(
-            (FleetOrganizationId.From(organizationId), "Galaxy Black", Material.PETG, 1.75m, 240, 80, MaterialsApiFactory.Start),
-            (stored.OrganizationId, stored.Name, stored.Material, stored.Diameter, stored.Temperature, stored.BedTemperature, stored.CreatedAt));
+            (FleetOrganizationId.From(organizationId), "Galaxy Black", "Prusament", "Black", Material.PETG, 1.75m, 240, 80, MaterialsApiFactory.Start),
+            (stored.OrganizationId, stored.Name, stored.Brand, stored.Color, stored.Material, stored.Diameter, stored.Temperature, stored.BedTemperature, stored.CreatedAt));
     }
 
     [Fact]

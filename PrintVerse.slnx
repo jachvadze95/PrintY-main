@@ -14,7 +14,6 @@
   <Folder Name="/src/PrintX/">
     <Project Path="src/PrintX/PrintX.Api/PrintX.Api.csproj" />
   </Folder>
-  <Folder Name="/src/PrintX/Modules/" />
   <Folder Name="/src/PrintX/Modules/Accounts/">
     <Project Path="src/PrintX/Modules/Accounts/Accounts.Application/Accounts.Application.csproj" />
     <Project Path="src/PrintX/Modules/Accounts/Accounts.Contracts/Accounts.Contracts.csproj" />

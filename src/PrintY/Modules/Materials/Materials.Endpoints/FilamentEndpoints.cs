@@ -33,9 +33,7 @@ public static class FilamentEndpoints
         group.MapPost("/organizations/{organizationId}/filaments", AddAsync)
             .WithName("AddFilament")
             .WithSummary("Adds a filament type to an organization.")
-            .WithDescription(
-                "material is one of PLA, ABS, PETG, TPU, Nylon, Wood, Carbon, Metal, Other, spelled exactly. diameter is in mm "
-                + "(greater than 0, at most 5, at most 2 decimals); temperature (1 to 500) and bedTemperature (1 to 200) are in degrees C.")
+            .WithDescription(AddFilamentValidator.Rules)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 

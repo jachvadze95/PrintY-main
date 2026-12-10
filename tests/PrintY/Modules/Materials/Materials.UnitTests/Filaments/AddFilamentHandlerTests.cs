@@ -54,12 +54,26 @@ public sealed class AddFilamentHandlerTests
         Assert.Empty(_filaments.Added);
     }
 
+    [Theory]
+    [InlineData("1")]
+    [InlineData("pla")]
+    [InlineData("Resin")]
+    public async Task A_material_that_is_not_an_exact_name_fails_even_without_the_validator(string material)
+    {
+        Answer(new OrganizationSummary(_organizationId, "Prusa Farm"));
+
+        var result = await HandleAsync(material);
+
+        Assert.Equal(MaterialsErrors.FilamentMaterialInvalid, result.Error);
+        Assert.Empty(_filaments.Added);
+    }
+
     private void Answer(Result<OrganizationSummary> answer) =>
         _bus.WhenInvokedMessageOf<FindOrganization>(query => query.OrganizationId == _organizationId).RespondWith(answer);
 
-    private Task<Result<FilamentResponse>> HandleAsync() =>
+    private Task<Result<FilamentResponse>> HandleAsync(string material = "PETG") =>
         AddFilamentHandler.HandleAsync(
-            new AddFilamentCommand(_organizationId, " Galaxy Black ", "Prusament", "Black", "PETG", 1.75m, 240, 80),
+            new AddFilamentCommand(_organizationId, " Galaxy Black ", "Prusament", "Black", material, 1.75m, 240, 80),
             _bus,
             _filaments,
             _clock,

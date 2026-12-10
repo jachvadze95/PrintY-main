@@ -99,6 +99,15 @@ public sealed class AddFilamentValidatorTests
         Assert.Equal(nameof(AddFilamentCommand.BedTemperature), Assert.Single(result.Errors).PropertyName);
     }
 
+    [Fact]
+    public void The_rules_for_clients_name_every_material_and_the_limits()
+    {
+        Assert.Equal(
+            "material is one of PLA, ABS, PETG, TPU, Nylon, Wood, Carbon, Metal, Other, spelled exactly. diameter is in mm (greater than 0, "
+            + "at most 5, at most 2 decimals); temperature (1 to 500) and bedTemperature (1 to 200) are in degrees C.",
+            AddFilamentValidator.Rules);
+    }
+
     private static AddFilamentCommand Command() => new(OrganizationId.New(), "Galaxy Black", "Prusament", "Black", "PLA", 1.75m, 215, 60);
 
     private static AddFilamentCommand With(string field, string value) => field switch

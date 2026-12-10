@@ -6,6 +6,12 @@ namespace Materials.Application.Features.Filaments.AddFilament;
 
 public sealed class AddFilamentValidator : AbstractValidator<AddFilamentCommand>
 {
+    /// <summary>The rules for clients, in the endpoint's OpenAPI description; built from the values the validator checks.</summary>
+    public static readonly string Rules =
+        $"material is one of {string.Join(", ", Enum.GetNames<Material>())}, spelled exactly. diameter is in mm (greater than 0, at most "
+        + $"{Filament.MaxDiameter}, at most {Filament.DiameterDecimals} decimals); temperature (1 to {Filament.MaxTemperature}) and "
+        + $"bedTemperature (1 to {Filament.MaxBedTemperature}) are in degrees C.";
+
     public AddFilamentValidator()
     {
         RuleFor(c => c.OrganizationId.Value).NotEmpty().OverridePropertyName(nameof(AddFilamentCommand.OrganizationId));
@@ -29,6 +35,13 @@ public sealed class AddFilamentValidator : AbstractValidator<AddFilamentCommand>
     /// <summary>An exact, case-sensitive name. Not <c>Enum.TryParse</c>, which also accepts numbers and other casings.</summary>
     public static bool IsMaterialName(string? material) =>
         material is not null && Enum.IsDefined(typeof(Material), material);
+
+    /// <summary>The <see cref="Material"/> named exactly by <paramref name="text"/>; false for anything <see cref="IsMaterialName"/> rejects, numbers included.</summary>
+    public static bool TryParseMaterial(string? text, out Material material)
+    {
+        material = default;
+        return IsMaterialName(text) && Enum.TryParse(text, ignoreCase: false, out material);
+    }
 
     private static bool IsValidText(string text, int maxLength) => TextNormalizer.Normalize(text, maxLength) is not null;
 
