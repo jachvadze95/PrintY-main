@@ -101,7 +101,8 @@ function h3Config(settings: CookieSettings): SessionConfig {
     name: settings.name,
     password: settings.password,
     maxAge: settings.maxAgeSeconds,
-    // Read the session from the cookie only, never from h3's default `x-<name>-session` header.
+    // readSealed reads the cookie itself and never calls getSession, so the header is not read
+    // today; this only keeps h3's default `x-<name>-session` header off if getSession is used.
     sessionHeader: false,
     cookie: cookieAttributes(settings),
   }

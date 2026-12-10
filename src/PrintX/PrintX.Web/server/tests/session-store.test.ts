@@ -26,9 +26,7 @@ describe('newSessionId', () => {
     const ids = new Set(Array.from({ length: 100 }, newSessionId))
 
     expect(ids.size).toBe(100)
-    for (const id of ids) {
-      expect(id).toMatch(/^[\w-]{43}$/)
-    }
+    expect([...ids].every((id) => /^[\w-]{43}$/.test(id))).toBe(true)
   })
 })
 

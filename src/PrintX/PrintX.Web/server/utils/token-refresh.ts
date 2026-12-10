@@ -43,7 +43,20 @@ export function createAccessTokenSource(options: AccessTokenSourceOptions): Acce
   const log = options.log ?? (() => {})
   const inFlight = new Map<string, Promise<AccessTokenResult>>()
 
-  async function refresh(sessionId: string, session: StoredSession): Promise<AccessTokenResult> {
+  /**
+   * Runs inside the single flight. It reads the session again rather than trusting the read
+   * that started the flight: with a slow storage driver, that read can finish after another
+   * request's whole refresh, and its refresh token is then already rotated and used, so
+   * sending it would make the realm answer invalid_grant and sign the user out.
+   */
+  async function refresh(sessionId: string): Promise<AccessTokenResult> {
+    const session = await store.get(sessionId)
+    if (!session) {
+      return { status: 'signedOut' }
+    }
+    if (session.tokens.accessTokenExpiresAt - now() > refreshSkewMs) {
+      return { status: 'ok', accessToken: session.tokens.accessToken, session }
+    }
     const refreshToken = session.tokens.refreshToken
     if (!refreshToken) {
       await store.delete(sessionId)
@@ -61,7 +74,9 @@ export function createAccessTokenSource(options: AccessTokenSourceOptions): Acce
           ? { status: 'ok', accessToken: updated.tokens.accessToken, session: updated }
           : { status: 'signedOut' }
       } catch (error) {
-        const kind = error instanceof OidcError ? error.kind : 'rejected'
+        // `error`: not an answer from Keycloak (for example a storage failure after the
+        // rotation). The old refresh token may already be used, so it signs out like a refusal.
+        const kind = error instanceof OidcError ? error.kind : 'error'
         log(`Token refresh failed (${kind}, attempt ${attempt}).`)
         if (kind === 'unavailable' && attempt < 2) {
           continue
@@ -94,7 +109,7 @@ export function createAccessTokenSource(options: AccessTokenSourceOptions): Acce
       if (again) {
         return again
       }
-      const promise = refresh(sessionId, session).finally(() => inFlight.delete(sessionId))
+      const promise = refresh(sessionId).finally(() => inFlight.delete(sessionId))
       inFlight.set(sessionId, promise)
       return promise
     },

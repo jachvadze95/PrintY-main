@@ -7,10 +7,24 @@ import { memoryStorage } from './memory-storage'
 
 const unavailable = () => new OidcError('unavailable', 'Keycloak could not be reached.')
 
+/** Waits until every pending promise callback has run. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
 async function setup() {
   const clock = { now: Date.UTC(2026, 11, 9, 12) }
   const now = () => clock.now
-  const store = createSessionStore(memoryStorage(), now)
+  const storage = memoryStorage()
+  /** When set, the next storage read waits for it: a slow storage driver. */
+  const slowRead: { gate?: Promise<void> } = {}
+  const getItem = storage.getItem
+  storage.getItem = async <T>(key: string) => {
+    const gate = slowRead.gate
+    slowRead.gate = undefined
+    const value = await getItem<T>(key)
+    await gate
+    return value
+  }
+  const store = createSessionStore(storage, now)
   const oidc = new FakeOidcClient({ now, accessTokenSeconds: 300 })
   const logs: string[] = []
   const source = createAccessTokenSource({ store, oidc, now, log: (line) => logs.push(line) })
@@ -23,7 +37,7 @@ async function setup() {
   const leftOnToken = (seconds: number) => {
     clock.now = Date.UTC(2026, 11, 9, 12) + (300 - seconds) * 1000
   }
-  return { clock, store, oidc, source, logs, leftOnToken }
+  return { clock, store, oidc, source, logs, leftOnToken, slowRead }
 }
 
 describe('access token source', () => {
@@ -55,7 +69,7 @@ describe('access token source', () => {
     oidc.refreshGate = new Promise((resolve) => (release = resolve))
 
     const pending = Array.from({ length: 5 }, () => source.get('s1'))
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await settle()
     release()
     const results = await Promise.all(pending)
 
@@ -63,6 +77,75 @@ describe('access token source', () => {
     expect(new Set(results.map((result) => result.status === 'ok' && result.accessToken))).toEqual(
       new Set(['access-refresh-1']),
     )
+  })
+
+  it('refreshes with the stored token when a slow read finishes after another refresh', async () => {
+    const { source, oidc, leftOnToken, slowRead } = await setup()
+    leftOnToken(5)
+    let releaseRead!: () => void
+    slowRead.gate = new Promise((resolve) => (releaseRead = resolve))
+
+    const slow = source.get('s1')
+    const fast = await source.get('s1')
+    releaseRead()
+    const late = await slow
+
+    expect(fast).toMatchObject({ status: 'ok', accessToken: 'access-refresh-1' })
+    expect(oidc.refreshCalls).toEqual(['refresh-token-signin'])
+    expect(late).toMatchObject({ status: 'ok', accessToken: 'access-refresh-1' })
+  })
+
+  it('signs every waiter out once on invalid_grant and keeps the session deleted', async () => {
+    const { source, oidc, store, leftOnToken } = await setup()
+    leftOnToken(5)
+    let release!: () => void
+    oidc.refreshGate = new Promise((resolve) => (release = resolve))
+    oidc.refreshOutcomes.push(new OidcError('invalid_grant', 'Keycloak rejected the refresh.'))
+
+    const pending = Array.from({ length: 3 }, () => source.get('s1'))
+    await settle()
+    release()
+    const results = await Promise.all(pending)
+
+    expect(results).toEqual([
+      { status: 'signedOut' },
+      { status: 'signedOut' },
+      { status: 'signedOut' },
+    ])
+    expect(oidc.refreshCalls).toHaveLength(1)
+    expect(await store.get('s1')).toBeUndefined()
+  })
+
+  it('signs every waiter out when the session is deleted during a refresh', async () => {
+    const { source, oidc, store, leftOnToken } = await setup()
+    leftOnToken(5)
+    let release!: () => void
+    oidc.refreshGate = new Promise((resolve) => (release = resolve))
+
+    const pending = Array.from({ length: 3 }, () => source.get('s1'))
+    await settle()
+    await store.delete('s1')
+    release()
+    const results = await Promise.all(pending)
+
+    expect(results).toEqual([
+      { status: 'signedOut' },
+      { status: 'signedOut' },
+      { status: 'signedOut' },
+    ])
+    expect(await store.get('s1')).toBeUndefined()
+  })
+
+  it('logs a failure that is not a Keycloak answer as error and signs out', async () => {
+    const { source, oidc, store, logs, leftOnToken } = await setup()
+    leftOnToken(5)
+    oidc.refresh = async () => {
+      throw new Error('storage failed')
+    }
+
+    expect(await source.get('s1')).toEqual({ status: 'signedOut' })
+    expect(await store.get('s1')).toBeUndefined()
+    expect(logs).toEqual(['Token refresh failed (error, attempt 1).'])
   })
 
   it('uses the new token afterwards without refreshing again', async () => {

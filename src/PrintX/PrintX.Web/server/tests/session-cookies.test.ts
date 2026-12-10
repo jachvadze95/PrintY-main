@@ -129,11 +129,11 @@ describe('resolveSessionSettings', () => {
   })
 
   it('never puts the secret in an error message', () => {
-    try {
+    const resolve = () =>
       resolveSessionSettings({ secret: 'short-secret', appOrigin: 'https://printx.example' })
-    } catch (error) {
-      expect(String(error)).not.toContain('short-secret')
-    }
+
+    expect(resolve).toThrow(SessionConfigError)
+    expect(resolve).not.toThrow(/short-secret/)
   })
 })
 
@@ -193,6 +193,8 @@ describe('session cookie', () => {
     expect(await response.json()).toEqual({ sessionId: null })
   })
 
+  // readSealed reads only the cookie and never calls h3's getSession, so this pins the read
+  // path; `sessionHeader: false` in h3Config is not what blocks the header.
   it('ignores the sealed value in an h3 session header; only the cookie counts', async () => {
     const request = server()
     const sealed = cookieOf(await request('/write'))
@@ -271,7 +273,9 @@ describe('sign-in transaction cookie', () => {
     expect(await response.json()).toEqual({ tx: null })
   })
 
-  it('is not accepted as a session cookie, nor the other way round', async () => {
+  // Both cookies are sealed with the same password, so the seal alone does not tell them
+  // apart: the shape checks in readSessionId and readTransaction do.
+  it('is not accepted as a session cookie, nor the other way round (shape checks)', async () => {
     const request = server()
     const tx = cookieOf(await request('/tx-write'))
     const session = cookieOf(await request('/write'))

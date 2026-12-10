@@ -8,6 +8,11 @@ import { sessionMaxAgeSeconds } from './session-cookies'
  * restart signs everyone out. A shared store (more than one instance) also needs a refresh
  * lock across instances, or two instances race the realm's refresh-token rotation; see
  * token-refresh.ts.
+ *
+ * `updateTokens` reads and then writes without a lock. With the in-memory driver both steps
+ * finish in the same event-loop turn; with a slow or remote driver, a `delete` (sign-out)
+ * that lands between them is undone by the write and the session comes back. A driver
+ * switch therefore also needs a compare-and-set or a lock here.
  */
 
 export interface StoredSession {
