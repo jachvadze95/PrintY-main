@@ -52,7 +52,11 @@ Contrast (checked): `text` 13:1 or more, `text-muted` 6.5:1 or more, `primary` 4
 | Body (UI, text) | Inter | 400, 500, 600, 700 |
 | Mono (sizes, times, temps, file names, prices) | JetBrains Mono | 400, 500 |
 
-All three are SIL Open Font License. Self-host them (no runtime Google Fonts call); the UI kit picks the loading method.
+| Georgian script, in all three roles | Noto Sans Georgian | 400, 500, 600, 700 |
+
+All four are SIL Open Font License. Self-host them (no runtime Google Fonts call); the UI kit picks the loading method.
+
+Georgia is the first market (ADR 0021). Every `--font-*` token lists Noto Sans Georgian right after its Latin family, so Georgian text renders in the design fonts, not the system font. The lari sign (₾, U+20BE) comes from Inter in body text; Space Grotesk and JetBrains Mono have no glyph for it, so in headings and mono it comes from Noto Sans Georgian.
 
 The UI kit loads these weights in `src/Frontend.Shared/src/styles/fonts.css`, and `src/Frontend.Shared/test/fonts.test.ts` repeats the weights table above to check it. Change the table, `fonts.css` and the test together.
 

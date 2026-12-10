@@ -23,9 +23,9 @@
   --color-danger: #B91C1C;
   --color-idle: #475569;
   --color-focus-ring: #2563EB;
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
-  --font-body: 'Inter', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: 'Space Grotesk', 'Noto Sans Georgian', system-ui, sans-serif;
+  --font-body: 'Inter', 'Noto Sans Georgian', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Noto Sans Georgian', ui-monospace, monospace;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
