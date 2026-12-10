@@ -62,14 +62,15 @@ jobs:
             files="$(git diff --no-renames --name-only HEAD^1 HEAD)"
             echo "Changed files:"; echo "$files"
             # Frontend: the npm workspaces, manifests, lockfile, Node version, the committed
-            # OpenAPI documents the client is generated from, and this workflow.
-            fe='^(src/Frontend\.Shared/|src/PrintX/PrintX\.Web/|src/[^/]+/[^/]+\.Api/openapi/|package\.json$|package-lock\.json$|\.npmrc$|\.nvmrc$|\.github/workflows/ci\.yml$)'
-            # Backend: everything under src/ and tests/ that is not a frontend app, the solution,
-            # build props, SDK and tool pins, NuGet and editor config, and this workflow.
-            be_root='^(src/|tests/|[^/]+\.slnx$|Directory\.[^/]+\.props$|global\.json$|dotnet-tools\.json$|[nN]u[gG]et\.config$|\.editorconfig$|\.github/workflows/ci\.yml$)'
-            be_not='^(src/Frontend\.Shared/|src/PrintX/PrintX\.Web/)'
+            # OpenAPI documents the client is generated from, root-level lint, format and TypeScript
+            # config, .gitattributes and .editorconfig (line endings and Prettier), and this workflow.
+            fe='^(src/Frontend\.Shared/|src/PrintX/PrintX\.Web/|src/[^/]+/[^/]+\.Api/openapi/|package\.json$|package-lock\.json$|\.npmrc$|\.nvmrc$|\.gitattributes$|\.editorconfig$|\.prettier[^/]*$|prettier\.config\.[^/]*$|eslint\.config\.[^/]*$|tsconfig[^/]*\.json$|\.github/workflows/ci\.yml$)'
+            # Backend fails safe: it runs unless EVERY changed file is docs, agent instructions,
+            # issue or PR templates, or inside a frontend workspace. Anything else (build/,
+            # Directory.Build.*, globalconfig, .gitattributes, workflows, ...) runs it.
+            be_skip='^(docs/|\.claude/|\.github/ISSUE_TEMPLATE/|\.github/PULL_REQUEST_TEMPLATE|.*\.md$|src/Frontend\.Shared/|src/PrintX/PrintX\.Web/)'
             if echo "$files" | grep -Eq "$fe"; then frontend=true; else frontend=false; fi
-            if echo "$files" | grep -E "$be_root" | grep -Evq "$be_not"; then backend=true; else backend=false; fi
+            if echo "$files" | grep -Evq "$be_skip"; then backend=true; else backend=false; fi
           fi
           echo "backend=$backend" >> "$GITHUB_OUTPUT"
           echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
