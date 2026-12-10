@@ -5,8 +5,8 @@
  * The family names are the families of the --font-* tokens in docs/design/tokens.css, so the
  * tokens pick these up unchanged (test/fonts.test.ts keeps the two in step). One variable file
  * per subset covers every weight the design uses; font-weight limits each face to those weights.
- * unicode-range is copied from the package's wght.css, so a browser downloads a file only when
- * the page shows a character in its range.
+ * unicode-range is copied from the package's wght.css (narrowed only where a file lacks a glyph
+ * its range lists), so a browser downloads a file only when the page shows a character in it.
  *
  * Coverage, per character, in token order:
  * - Latin: Inter, Space Grotesk and JetBrains Mono (latin subset). Inter and Space Grotesk also
@@ -14,8 +14,9 @@
  *   file has no lari sign, so it would not help prices.
  * - Georgian: Noto Sans Georgian, the second family of every token, Georgian subset.
  * - The lari sign U+20BE: Inter's latin-ext file has it. Space Grotesk and JetBrains Mono have
- *   no glyph for it (their latin-ext range lists it, the file does not), so the browser moves
- *   on to Noto Sans Georgian, whose last face below carries only that one character.
+ *   no glyph for it (fontsource's latin-ext range lists it, the file does not; the Space Grotesk
+ *   face leaves it out of its range), so the browser moves on to Noto Sans Georgian, whose last
+ *   face below carries only that one character.
  * Anything else falls back to the token's system font.
  */
 
@@ -61,10 +62,12 @@
   font-weight: 500 700;
   src: url('@fontsource-variable/space-grotesk/files/space-grotesk-latin-ext-wght-normal.woff2')
     format('woff2');
+  /* fontsource's range minus U+20BE: this file has no lari glyph, so listing it would only
+     download the file before the browser moves on to Noto Sans Georgian. */
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
-    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
-    U+A720-A7FF;
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20BD, U+20BF-20C0, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {

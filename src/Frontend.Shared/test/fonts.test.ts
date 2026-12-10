@@ -145,6 +145,23 @@ describe('self-hosted fonts', () => {
     expect(lariFaces.map((face) => face.family).sort()).toEqual(['Inter', georgianFamily])
   })
 
+  // A face that lists U+20BE without the glyph downloads its file for nothing before the
+  // browser moves on (Space Grotesk's latin-ext range is narrowed for this reason).
+  it('only faces whose file has a lari glyph list U+20BE', () => {
+    const claimers = faces.filter((face) => covers(face.ranges, lari))
+    expect(claimers.map(file).filter((name) => !filesWithLari.has(name))).toEqual([])
+  })
+
+  it("Noto Sans Georgian's lari face carries U+20BE and nothing else", () => {
+    const lariOnly = faces.filter(
+      (face) =>
+        face.family === georgianFamily &&
+        file(face) === 'noto-sans-georgian-latin-ext-wght-normal.woff2',
+    )
+    expect(lariOnly).toHaveLength(1)
+    expect(lariOnly[0]!.ranges).toEqual([[lari, lari]])
+  })
+
   // Per token, the browser takes each character from the first family whose faces cover it
   // (and, for the lari sign, whose file has the glyph), before any system font.
   it.each([...tokenFamilies])(
