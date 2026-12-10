@@ -6,7 +6,6 @@ name: CI
 # Containers are not built here: .github/workflows/images.yml builds the PrintX.Api, PrintY.Api and
 # PrintX.Web images on every PR and pushes them to GHCR on master (ADR 0009, 0020; #109). Only its
 # push job has `packages: write`.
-# Legacy root projects (Identity/, PrintY.*/) are not built; they are deleted in F-14.
 # `npm audit` reads the live advisory database, so a new high advisory can turn an unrelated
 # PR red. That is intended: no high or critical finding merges (docs/standards/security.md).
 
