@@ -25,12 +25,12 @@
 - Money: `decimal` + ISO currency code in a `Money` value object.
 - Configuration via the options pattern with `ValidateDataAnnotations().ValidateOnStart()`.
 - Logging via `ILogger<T>` with structured templates (`"Printer {PrinterId} started"`), never string interpolation; no `Console.WriteLine`.
-- Packages only via `Directory.Packages.props`. A new package needs a line in the PR description saying why, and must be MIT/Apache/BSD licensed or approved by ADR. Font packages and font files may also be OFL-1.1 (SIL Open Font License).
+- Packages only via `Directory.Packages.props`. A new package needs a line in the PR description saying why, and must be MIT/Apache/BSD/ISC licensed or approved by ADR. Font packages and font files may also be OFL-1.1 (SIL Open Font License).
 - No commented-out code, no `TODO` without an issue number (`// TODO(#42): ...`).
 - Names: `PascalCase` types/methods, `camelCase` locals/params, `_camelCase` private fields, `I` prefix for interfaces, `Async` suffix for async methods.
 
 ## Persistence
 
 - EF Core with `IEntityTypeConfiguration<T>` per entity, in Infrastructure.
-- Migrations per module, named `yyyyMMddHHmm_Description`. Never edit an applied migration.
+- Migrations per module, named `yyyyMMddHHmmss_Description` (the 14-digit timestamp `dotnet ef migrations add` generates). Never edit an applied migration.
 - Read paths use projections (`Select`) to DTOs, `AsNoTracking()`.
