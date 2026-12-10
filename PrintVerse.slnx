@@ -47,6 +47,13 @@
     <Project Path="src/PrintY/Modules/Fleet/Fleet.Endpoints/Fleet.Endpoints.csproj" />
     <Project Path="src/PrintY/Modules/Fleet/Fleet.Infrastructure/Fleet.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/src/PrintY/Modules/Materials/">
+    <Project Path="src/PrintY/Modules/Materials/Materials.Application/Materials.Application.csproj" />
+    <Project Path="src/PrintY/Modules/Materials/Materials.Contracts/Materials.Contracts.csproj" />
+    <Project Path="src/PrintY/Modules/Materials/Materials.Domain/Materials.Domain.csproj" />
+    <Project Path="src/PrintY/Modules/Materials/Materials.Endpoints/Materials.Endpoints.csproj" />
+    <Project Path="src/PrintY/Modules/Materials/Materials.Infrastructure/Materials.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AppHost.UnitTests/AppHost.UnitTests.csproj" />
     <Project Path="tests/ServiceDefaults.UnitTests/ServiceDefaults.UnitTests.csproj" />

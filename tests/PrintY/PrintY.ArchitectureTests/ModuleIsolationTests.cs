@@ -45,7 +45,7 @@ public sealed class ModuleIsolationTests
 
         var violations = InternalReferencesOutside(api, owner: null);
 
-        Assert.Equal(["PrintY.Api -> Fleet.Infrastructure"], violations);
+        Assert.Equal(["PrintY.Api -> Fleet.Infrastructure", "PrintY.Api -> Materials.Infrastructure"], violations);
     }
 
     private static IEnumerable<string> InternalNamespaces(string module) =>
