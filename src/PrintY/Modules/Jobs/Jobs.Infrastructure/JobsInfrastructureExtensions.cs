@@ -19,6 +19,7 @@ public static class JobsInfrastructureExtensions
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddScoped<IPrintJobRepository, PrintJobRepository>();
+        services.AddScoped<IPrintJobReader, PrintJobReader>();
         return services;
     }
 }
