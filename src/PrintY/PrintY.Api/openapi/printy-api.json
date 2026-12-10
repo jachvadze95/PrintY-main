@@ -590,7 +590,7 @@
           "PrintJobs"
         ],
         "summary": "Adds a queued print job for a printer; the job belongs to the printer's organization.",
-        "description": "modelKey is the storage key of an uploaded model: it starts with jobs/models/, ends with .stl, .3mf, .obj and uses only lower-case letters, digits, '.', '-', '_' and '/'. comment is optional, at most 1000 characters after trimming.",
+        "description": "modelKey is the storage key of an uploaded model: it starts with jobs/models/, ends with .stl and uses only lower-case letters, digits, '.', '-', '_' and '/'. comment is optional, at most 1000 characters after trimming.",
         "operationId": "AddPrintJob",
         "parameters": [
           {

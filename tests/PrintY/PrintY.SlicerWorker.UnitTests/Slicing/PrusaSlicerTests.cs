@@ -101,6 +101,8 @@ public sealed class PrusaSlicerTests : IDisposable
     [InlineData("models/a\0.stl")]
     [InlineData("models/modèle.stl")]
     [InlineData("models/A.STL")]
+    [InlineData("models/a.3mf")]
+    [InlineData("models/a.obj")]
     [InlineData("")]
     public async Task A_hostile_input_key_is_rejected_and_the_slicer_never_runs(string inputKey)
     {

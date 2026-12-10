@@ -10,8 +10,6 @@ public sealed class AddPrintJobValidatorTests
 
     [Theory]
     [InlineData("jobs/models/0193a1b2/model.stl")]
-    [InlineData("jobs/models/0193a1b2/model.3mf")]
-    [InlineData("jobs/models/0193a1b2/model.obj")]
     public void A_key_under_the_prefix_with_a_known_extension_is_valid(string key)
     {
         Assert.True(_validator.Validate(Command(key)).IsValid);
@@ -23,6 +21,8 @@ public sealed class AddPrintJobValidatorTests
     [InlineData("jobs/model.stl")]
     [InlineData("jobs/models/")]
     [InlineData("jobs/models/0193a1b2/model.gcode")]
+    [InlineData("jobs/models/0193a1b2/model.3mf")]
+    [InlineData("jobs/models/0193a1b2/model.obj")]
     [InlineData("jobs/models/0193a1b2/model.STL")]
     [InlineData("jobs/models/0193a1b2/Model.stl")]
     [InlineData("jobs/models/../slicer/model.stl")]

@@ -10,8 +10,8 @@ public sealed class AddPrintJobValidator : AbstractValidator<AddPrintJobCommand>
     /// <summary>Where print job model files live; an admin may not point a job at another area of PrintY's storage.</summary>
     public const string ModelKeyPrefix = "jobs/models/";
 
-    /// <summary>The model formats of ADR 0016.</summary>
-    public static readonly IReadOnlyList<string> ModelExtensions = [".stl", ".3mf", ".obj"];
+    /// <summary>STL only for now: these files reach the slicer worker, which accepts nothing else (#227). 3MF and OBJ return with #230.</summary>
+    public static readonly IReadOnlyList<string> ModelExtensions = [".stl"];
 
     /// <summary>The rules for clients, in the endpoint's OpenAPI description.</summary>
     public static readonly string Rules =

@@ -13,7 +13,7 @@ public sealed partial class SliceRequestValidator : AbstractValidator<SliceReque
 {
     public const string OutputExtension = ".gcode";
 
-    public static readonly FrozenSet<string> InputExtensions = FrozenSet.Create(StringComparer.Ordinal, ".stl", ".3mf", ".obj");
+    public static readonly FrozenSet<string> InputExtensions = FrozenSet.Create(StringComparer.Ordinal, ".stl");
 
     public SliceRequestValidator()
     {
@@ -21,7 +21,7 @@ public sealed partial class SliceRequestValidator : AbstractValidator<SliceReque
             .Cascade(CascadeMode.Stop)
             .Must(BeAValidKey).WithMessage("The input key is not a valid storage key.")
             .Must(key => InputExtensions.Contains(Path.GetExtension(key)))
-            .WithMessage("The input must be a .stl, .3mf or .obj file.");
+            .WithMessage("The input must be a .stl file.");
 
         RuleFor(r => r.OutputKey)
             .Cascade(CascadeMode.Stop)
