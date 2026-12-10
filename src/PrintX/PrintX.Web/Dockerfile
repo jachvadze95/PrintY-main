@@ -3,7 +3,7 @@
 # Node follows .nvmrc and the engines range in package.json. The tag is pinned with its digest;
 # Dependabot (docker) updates both.
 
-FROM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS build
+FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS build
 WORKDIR /repo
 # Install from the manifests alone, so that layer is reused while no dependency changes. Install
 # scripts are skipped: `nuxt prepare` (postinstall) needs the sources, and `nuxt build` runs it anyway.
@@ -19,7 +19,7 @@ RUN npm run build -w @printverse/printx-web
 
 # Runtime: the self-contained Nitro output only (its server dependencies are bundled), run as the
 # image's non-root `node` user. Listens on 3000 (PORT). Runtime config comes from NUXT_* variables.
-FROM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
+FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /repo/src/PrintX/PrintX.Web/.output ./
