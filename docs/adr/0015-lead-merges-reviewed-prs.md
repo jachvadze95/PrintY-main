@@ -1,6 +1,6 @@
 # 0015. The lead merges reviewed, green PRs
 
-- Status: Accepted (the product owner merged #60 on 2026-12-08)
+- Status: Superseded by [0024](0024-lead-merges-all-but-security-and-deployment.md)
 - Date: 2026-12-08
 - Issue: #59
 - Supersedes: [0013](0013-lead-merges-low-risk-prs.md)
