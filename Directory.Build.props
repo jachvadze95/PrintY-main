@@ -19,6 +19,9 @@
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- Every PackageVersion in Directory.Packages.props also applies to that package when it arrives transitively at a lower version.
+         Needed for the "Security pins" group there; it also keeps transitive copies of listed packages on the central version. -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
   <!--
