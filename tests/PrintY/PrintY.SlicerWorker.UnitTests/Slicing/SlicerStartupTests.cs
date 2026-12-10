@@ -15,7 +15,7 @@ public sealed class SlicerStartupTests : IDisposable
     {
         var stale = _harness.JobFolders.Create();
         File.WriteAllText(Path.Join(stale, "input.stl"), "solid");
-        var startup = new SlicerStartup(_harness.JobFolders, _harness.Profiles, NullLogger<SlicerStartup>.Instance);
+        var startup = new SlicerStartup(_harness.JobFolders, _harness.Profiles, _harness.Runner, NullLogger<SlicerStartup>.Instance);
 
         await startup.StartAsync(TestContext.Current.CancellationToken);
 

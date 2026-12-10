@@ -7,7 +7,7 @@ namespace PrintY.SlicerWorker.Processes;
 
 /// <summary>
 /// Linux (deployment and CI): this process is a child subreaper, so the kernel reparents every orphaned descendant of
-/// a run to the worker (a double fork or <c>setsid</c> cannot escape that). After each run the sweep kills and reaps
+/// a run to the worker (an orphan cannot escape that by changing its process group or session). After each run the sweep kills and reaps
 /// the worker's direct children, round after round, because grandchildren reparent as their parents die. It signals
 /// only unreaped children of this process (a PID cannot be reused before its parent reaps it) and reaps each with
 /// <c>waitpid(pid)</c>, never <c>waitpid(-1)</c>, which would steal exit statuses from .NET's own process tracking.
