@@ -12,6 +12,9 @@ public static class JobsErrors
     public static readonly Error PrintJobCommentInvalid = Error.Validation(
         "Jobs.PrintJob.CommentInvalid", $"A comment is at most {PrintJob.CommentMaxLength} characters long after trimming.");
 
+    public static readonly Error PrintJobNotFound = Error.NotFound(
+        "Jobs.PrintJob.NotFound", "The print job does not exist.");
+
     public static readonly Error PrinterNotFound = Error.NotFound(
         "Jobs.Printer.NotFound", "The printer does not exist.");
 

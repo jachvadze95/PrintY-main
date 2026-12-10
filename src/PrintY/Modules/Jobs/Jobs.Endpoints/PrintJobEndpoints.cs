@@ -3,7 +3,9 @@ using BuildingBlocks.Domain.Results;
 using BuildingBlocks.Infrastructure.Http;
 using Fleet.Contracts;
 using Jobs.Application.Features.PrintJobs.AddPrintJob;
+using Jobs.Application.Features.PrintJobs.GetPrintJob;
 using Jobs.Application.PrintJobs;
+using Jobs.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -38,6 +40,12 @@ public static class PrintJobEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
+        group.MapGet("/print-jobs/{printJobId}", GetAsync)
+            .WithName("GetPrintJob")
+            .WithSummary("A print job.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         return group;
     }
 
@@ -49,6 +57,16 @@ public static class PrintJobEndpoints
         var result = await bus.InvokeAsync<Result<PrintJobResponse>>(command, cancellationToken);
         return result.Match<Results<Created<PrintJobResponse>, ProblemHttpResult>>(
             printJob => TypedResults.Created($"{Prefix}/{printJob.Id.Value}", printJob),
+            error => error.ToProblem());
+    }
+
+    /// <summary>A print job the caller may not see is not found (404, not 403), so its existence does not leak.</summary>
+    internal static async Task<Results<Ok<PrintJobResponse>, ProblemHttpResult>> GetAsync(
+        PrintJobId printJobId, IMessageBus bus, CancellationToken cancellationToken)
+    {
+        var result = await bus.InvokeAsync<Result<PrintJobResponse>>(new GetPrintJobQuery(printJobId), cancellationToken);
+        return result.Match<Results<Ok<PrintJobResponse>, ProblemHttpResult>>(
+            printJob => TypedResults.Ok(printJob),
             error => error.ToProblem());
     }
 }
