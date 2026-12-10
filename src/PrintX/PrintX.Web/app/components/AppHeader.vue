@@ -22,6 +22,7 @@ const auth = useAuth()
     <nav class="app-header__nav" :aria-label="t('nav.label')">
       <!-- The session is resolved on the server, so the first paint already has the right state. -->
       <template v-if="auth.state.status === 'signedIn'">
+        <UiLink :as="NuxtLink" to="/viewer">{{ t('nav.viewer') }}</UiLink>
         <UiLink :as="NuxtLink" to="/profile">{{ auth.state.name ?? t('nav.profile') }}</UiLink>
         <UiButton variant="secondary" @click="auth.signOut()">{{ t('auth.signOut') }}</UiButton>
       </template>
