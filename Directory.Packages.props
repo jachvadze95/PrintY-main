@@ -5,19 +5,19 @@
     <!-- Messaging: in-process handlers and middleware pipeline (ADR 0012) -->
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <!-- Upgrades: BuildingBlocks ResultCompletion reads two Wolverine internals; re-run the BuildingBlocks integration suite (FailedResultTests). -->
-    <PackageVersion Include="WolverineFx" Version="6.68.0" />
-    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.68.0" />
+    <PackageVersion Include="WolverineFx" Version="6.68.1" />
+    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.68.1" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Persistence: EF Core on PostgreSQL (ADR 0003) and Wolverine's transactional outbox/inbox on it (ADR 0012) -->
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
-    <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="6.68.0" />
-    <PackageVersion Include="WolverineFx.Postgresql" Version="6.68.0" />
+    <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="6.68.1" />
+    <PackageVersion Include="WolverineFx.Postgresql" Version="6.68.1" />
     <!-- Integration events between PrintX and PrintY over RabbitMQ (ADR 0012, ADR 0016); same version as WolverineFx. -->
-    <PackageVersion Include="WolverineFx.RabbitMQ" Version="6.68.0" />
+    <PackageVersion Include="WolverineFx.RabbitMQ" Version="6.68.1" />
     <!-- Design time only (dotnet ef migrations add, tool in dotnet-tools.json); same version as the EF Core that Wolverine resolves. -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
