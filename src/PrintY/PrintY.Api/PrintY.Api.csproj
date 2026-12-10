@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\ServiceDefaults\ServiceDefaults.csproj" />
     <ProjectReference Include="..\Modules\Fleet\Fleet.Infrastructure\Fleet.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Materials\Materials.Infrastructure\Materials.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Jobs\Jobs.Infrastructure\Jobs.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
