@@ -30,8 +30,55 @@ env:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
 
 jobs:
+  # Decides which build jobs a pull request needs. A job skipped by its job-level `if` reports
+  # "Success" to branch protection, so required checks never hang; a workflow-level `paths-ignore`
+  # would leave them "Pending" and is not used. Push to master runs everything. Secret scan and the
+  # frozen-sample check never depend on this job.
+  changes:
+    name: Detect changed areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.detect.outputs.backend }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+    steps:
+      # On pull_request the checkout is the merge commit, so HEAD^1 is the base branch tip and
+      # `HEAD^1 HEAD` is exactly what the PR changes. Depth 2 is enough.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Detect changed areas
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          backend=true
+          frontend=true
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            files="$(git diff --no-renames --name-only HEAD^1 HEAD)"
+            echo "Changed files:"; echo "$files"
+            # Frontend: the npm workspaces, manifests, lockfile, Node version, the committed
+            # OpenAPI documents the client is generated from, and this workflow.
+            fe='^(src/Frontend\.Shared/|src/PrintX/PrintX\.Web/|src/[^/]+/[^/]+\.Api/openapi/|package\.json$|package-lock\.json$|\.npmrc$|\.nvmrc$|\.github/workflows/ci\.yml$)'
+            # Backend: everything under src/ and tests/ that is not a frontend app, the solution,
+            # build props, SDK and tool pins, NuGet and editor config, and this workflow.
+            be_root='^(src/|tests/|[^/]+\.slnx$|Directory\.[^/]+\.props$|global\.json$|dotnet-tools\.json$|[nN]u[gG]et\.config$|\.editorconfig$|\.github/workflows/ci\.yml$)'
+            be_not='^(src/Frontend\.Shared/|src/PrintX/PrintX\.Web/)'
+            if echo "$files" | grep -Eq "$fe"; then frontend=true; else frontend=false; fi
+            if echo "$files" | grep -E "$be_root" | grep -Evq "$be_not"; then backend=true; else backend=false; fi
+          fi
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+          echo "backend=$backend frontend=$frontend"
+
   dotnet:
     name: .NET build, format, test
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -92,10 +139,12 @@ jobs:
 
   frontend:
     name: Frontend lint, typecheck, test, build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Always runs (no path filter): branch protection is not available, so a skipped job
-    # would read the same as a passing one. Every step runs across all npm workspaces with
+    # Skipped (reported as success) when a PR touches no frontend file; see the `changes` job.
+    # Every step runs across all npm workspaces with
     # --if-present, so a new workspace (src/Frontend.Shared, #138) is picked up without edits here.
     steps:
       - name: Checkout
