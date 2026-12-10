@@ -64,7 +64,7 @@ public sealed class ModelEndpointTests(CatalogApiFactory api)
         {
             using var created = await Post(new { name }, owner);
             Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-            await Task.Delay(5, TestContext.Current.CancellationToken);
+            api.Advance(TimeSpan.FromSeconds(1));
         }
 
         using var other = await Post(new { name = "Other" }, api.Token(Guid.NewGuid()));

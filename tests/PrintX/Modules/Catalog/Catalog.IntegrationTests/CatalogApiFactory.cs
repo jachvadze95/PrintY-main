@@ -31,6 +31,9 @@ public sealed class CatalogApiFactory : WebApplicationFactory<Program>, IAsyncLi
 
     public TestTokenIssuer Issuer { get; }
 
+    /// <summary>Moves the host's clock on, so models created one after the other get distinct creation times.</summary>
+    public void Advance(TimeSpan by) => _clock.Advance(by);
+
     public async ValueTask InitializeAsync()
     {
         await _postgres.StartAsync();
