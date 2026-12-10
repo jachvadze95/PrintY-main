@@ -1,6 +1,6 @@
 # 0017. AI generation strategy: credits first, bring-your-own key for 3D providers only
 
-- Status: Proposed (accepted when the product owner merges the PR that adds it; records the product owner's decision on [#18](https://github.com/jachvadze95/PrintY-main/issues/18#issuecomment-7548774147), 2026-12-09)
+- Status: Proposed (accepted when the product owner merges the PR that adds it; records the product owner's decision on [#18](https://github.com/jachvadze95/PrintY-main/issues/18#issuecomment-7548774147), 2026-12-09); amended 2026-12-09 by [0023](0023-first-3d-model-trellis-user-chosen-model.md) (first 3D model TRELLIS, user-chosen model)
 - Date: 2026-12-09
 - Issue: #128
 - Supersedes (in part): [0006](0006-ai-generation-providers.md) (its beta order, "one provider plus bring-your-own key, platform credits after beta", and its key scope, "their own AI subscription")
