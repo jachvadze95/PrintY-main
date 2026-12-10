@@ -18,15 +18,15 @@ Every significant technical decision is recorded here. Agents must follow accept
 | [0012](0012-messaging-and-libraries.md) | Wolverine for messaging and handlers, Mapperly for mapping | Accepted |
 | [0013](0013-lead-merges-low-risk-prs.md) | The lead may merge low-risk PRs | Superseded by 0015 |
 | [0014](0014-file-storage-port.md) | File storage behind a port, local disk first | Accepted; point 6 amended by 0020 |
-| [0015](0015-lead-merges-reviewed-prs.md) | The lead merges reviewed, green PRs | Proposed |
+| [0015](0015-lead-merges-reviewed-prs.md) | The lead merges reviewed, green PRs | Accepted (#60, 2026-12-08) |
 | [0016](0016-print-order-contract-v1.md) | Print-order contract v1 between PrintX and PrintY | Accepted; extended by 0018 |
-| [0017](0017-ai-generation-strategy.md) | AI generation strategy: credits first, bring-your-own key for 3D providers only | Proposed; payment provider wording overtaken by 0021; amended 2026-12-09 by 0023 |
-| [0018](0018-contracts-v1-wire-hardening.md) | Contracts v1 wire hardening | Proposed |
-| [0019](0019-printx-web-bff-sign-in.md) | PrintX web sign-in uses a backend for frontend | Proposed |
-| [0020](0020-homelab-hosting-until-go-live.md) | Owner's Linux homelab hosts everything until go-live; PrusaSlicer runs on the host | Proposed |
-| [0021](0021-payments-provider-open-georgia-first.md) | Payment provider stays open; Georgia is the launch market | Proposed |
-| [0022](0022-printer-connectivity-edge-agent.md) | Printer connectivity through an outbound .NET edge agent and printer connectors | Proposed |
-| [0023](0023-first-3d-model-trellis-user-chosen-model.md) | First 3D model TRELLIS, user-chosen model | Proposed |
+| [0017](0017-ai-generation-strategy.md) | AI generation strategy: credits first, bring-your-own key for 3D providers only | Accepted (#129, 2026-12-09); payment provider wording overtaken by 0021; amended 2026-12-09 by 0023 |
+| [0018](0018-contracts-v1-wire-hardening.md) | Contracts v1 wire hardening | Accepted (#155, 2026-12-09) |
+| [0019](0019-printx-web-bff-sign-in.md) | PrintX web sign-in uses a backend for frontend | Accepted (#153, 2026-12-09) |
+| [0020](0020-homelab-hosting-until-go-live.md) | Owner's Linux homelab hosts everything until go-live; PrusaSlicer runs on the host | Accepted (#145, 2026-12-09) |
+| [0021](0021-payments-provider-open-georgia-first.md) | Payment provider stays open; Georgia is the launch market | Accepted (#145, 2026-12-09) |
+| [0022](0022-printer-connectivity-edge-agent.md) | Printer connectivity through an outbound .NET edge agent and printer connectors | Accepted (#165, 2026-12-10) |
+| [0023](0023-first-3d-model-trellis-user-chosen-model.md) | First 3D model TRELLIS, user-chosen model | Accepted (#157, 2026-12-10) |
 
 ADRs 0001-0010 record the defaults of the approved plan (2026-12-08). The product owner can still override any of them in issue #1.
 

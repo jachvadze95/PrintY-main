@@ -1,6 +1,6 @@
 # 0018. Contracts v1 wire hardening
 
-- Status: Proposed (accepted when the product owner merges the PR that adds it)
+- Status: Accepted (the product owner merged #155 on 2026-12-09)
 - Date: 2026-12-09
 - Issue: #104
 - Extends: [0016](0016-print-order-contract-v1.md) (every rule in 0016 still stands)

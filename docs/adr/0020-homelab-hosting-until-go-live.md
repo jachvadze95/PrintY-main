@@ -1,6 +1,6 @@
 # 0020. Owner's Linux homelab hosts everything until go-live; PrusaSlicer runs on the host
 
-- Status: Proposed (accepted when the product owner merges the PR that adds it; records the product owner's decisions in the project chat, 2026-12-09)
+- Status: Accepted (the product owner merged #145 on 2026-12-09; records the product owner's decisions in the project chat, 2026-12-09)
 - Date: 2026-12-09
 - Issue: #143
 - Amends: [0009](0009-hosting.md) (its "one Linux VPS" host, and its "Images are built in GitHub Actions and pulled from GHCR" clause for the slicer worker); [0014](0014-file-storage-port.md) point 6 (the beta storage root is a Docker volume)

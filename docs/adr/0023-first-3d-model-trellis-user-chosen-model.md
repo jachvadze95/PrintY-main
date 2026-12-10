@@ -1,6 +1,6 @@
 # 0023. First 3D model TRELLIS, user-chosen model
 
-- Status: Proposed (accepted when the product owner merges the PR that adds it; records the product owner's decision of 2026-12-09, project chat, relayed by the lead)
+- Status: Accepted (the product owner merged #157 on 2026-12-10; records the product owner's decision of 2026-12-09, project chat, relayed by the lead)
 - Date: 2026-12-09
 - Issue: #18 (spike: #127)
 - Amends: [0017](0017-ai-generation-strategy.md) (adds the first 3D model and a user-chosen model; replaces none of its decisions)

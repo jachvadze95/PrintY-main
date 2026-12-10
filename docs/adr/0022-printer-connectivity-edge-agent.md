@@ -1,6 +1,6 @@
 # 0022. Printer connectivity through an outbound .NET edge agent and printer connectors
 
-- Status: Proposed (accepted when the product owner merges the PR that adds it; records the product owner's decision in the project chat, 2026-12-09)
+- Status: Accepted (the product owner merged #165 on 2026-12-10; records the product owner's decision in the project chat, 2026-12-09)
 - Date: 2026-12-09
 - Issue: #147 (epic [#29](https://github.com/jachvadze95/PrintY-main/issues/29); agent credentials [#74](https://github.com/jachvadze95/PrintY-main/issues/74))
 
