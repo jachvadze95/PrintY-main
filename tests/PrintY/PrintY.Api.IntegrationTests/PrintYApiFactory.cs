@@ -1,5 +1,6 @@
 using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Testing.Auth;
+using BuildingBlocks.Testing.Storage;
 using BuildingBlocks.Testing.Time;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -26,6 +27,7 @@ public sealed class PrintYApiFactory : WebApplicationFactory<Program>, IAsyncLif
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly RabbitMqContainer _rabbitMq = new RabbitMqBuilder("rabbitmq:4-alpine").Build();
+    private readonly InMemoryFileStorage _files = new();
     private readonly TestTimeProvider _clock = new(Start);
 
     public PrintYApiFactory() => Issuer = new TestTokenIssuer(_clock);
@@ -69,6 +71,8 @@ public sealed class PrintYApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseSetting($"ConnectionStrings:{IntegrationEventBroker.ConnectionName}", _rabbitMq.GetConnectionString());
         builder.UseSetting("Keycloak:Authority", Issuer.Authority);
         builder.UseSetting("Database:MigrateOnStartup", "true");
+        // PrintY.Api registers file storage in its host; the fake keeps the tests off the disk.
+        builder.UseInMemoryFileStorage(_files);
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureTestServices(services =>
         {

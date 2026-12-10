@@ -126,4 +126,8 @@
     <Project Path="tests/PrintY/Modules/Materials/Materials.IntegrationTests/Materials.IntegrationTests.csproj" />
     <Project Path="tests/PrintY/Modules/Materials/Materials.UnitTests/Materials.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/tests/PrintY/Modules/Jobs/">
+    <Project Path="tests/PrintY/Modules/Jobs/Jobs.IntegrationTests/Jobs.IntegrationTests.csproj" />
+    <Project Path="tests/PrintY/Modules/Jobs/Jobs.UnitTests/Jobs.UnitTests.csproj" />
+  </Folder>
 </Solution>

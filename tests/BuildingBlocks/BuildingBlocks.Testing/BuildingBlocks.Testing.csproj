@@ -17,6 +17,8 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <!-- Signs test tokens (IdentityModel) and points JwtBearerOptions at the in-process metadata and JWKS. -->
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <!-- ConfigureTestServices: UseInMemoryFileStorage replaces the host's file storage after the app registered it. -->
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
   </ItemGroup>
 
   <ItemGroup>

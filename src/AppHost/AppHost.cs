@@ -43,6 +43,10 @@ var printxApi = builder.AddDotnetProject("printx-api", "../PrintX/PrintX.Api/Pri
     .WithReference(keycloak)
     .WaitFor(keycloak);
 
+// Local file storage root of PrintY (ADR 0014): model files of print jobs. .data/ is git-ignored. The slicer worker reads
+// these files, so when it joins the AppHost it must use the same root.
+var printyFilesRoot = Path.GetFullPath(Path.Join(builder.AppHostDirectory, "..", "..", ".data", "printy-files"));
+
 // PrintY API (#82): its own database, the broker (#178) and the Keycloak realm for token validation (ADR 0004).
 // The keycloak reference gives it services:keycloak:http:0, from which it builds the realm URL.
 // It applies its module migrations at startup, which only local runs and tests do (#136).
@@ -53,7 +57,8 @@ builder.AddDotnetProject("printy-api", "../PrintY/PrintY.Api/PrintY.Api.csproj")
     .WaitFor(rabbitmq)
     .WithReference(keycloak)
     .WaitFor(keycloak)
-    .WithEnvironment("Database__MigrateOnStartup", "true");
+    .WithEnvironment("Database__MigrateOnStartup", "true")
+    .WithEnvironment("FileStorage__Local__RootPath", printyFilesRoot);
 
 // PrintX web app (#91): Nuxt dev server with npm. It must listen on 5173, the redirect URI and web
 // origin of the printx-web client in the realm export (AppHost.UnitTests checks both match).

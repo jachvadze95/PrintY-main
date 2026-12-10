@@ -5,6 +5,7 @@ using BuildingBlocks.Infrastructure.Http;
 using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Infrastructure.Persistence;
 using BuildingBlocks.Infrastructure.Serialization;
+using BuildingBlocks.Infrastructure.Storage;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +26,9 @@ public static class ModuleHostExtensions
     internal const string DocumentGenerationAuthority = "https://openapi.invalid/realms/printverse";
 
     internal const string DocumentGenerationBroker = "amqp://openapi.invalid";
+
+    /// <summary>An absolute path, so a host that registers file storage passes its startup check; nothing is written there.</summary>
+    internal static readonly string DocumentGenerationFileStorageRoot = Path.Join(Path.GetTempPath(), "printverse-openapi-file-storage");
 
     /// <summary>
     /// ProblemDetails with a <c>code</c> (a registered unique violation becomes its module's error, see
@@ -49,6 +53,7 @@ public static class ModuleHostExtensions
                 [$"ConnectionStrings:{host.ConnectionName}"] = DocumentGenerationConnectionString,
                 [$"{KeycloakAuthenticationOptions.SectionName}:Authority"] = DocumentGenerationAuthority,
                 [$"ConnectionStrings:{IntegrationEventBroker.ConnectionName}"] = DocumentGenerationBroker,
+                [$"{LocalFileStorageOptions.SectionName}:RootPath"] = DocumentGenerationFileStorageRoot,
             });
         }
 

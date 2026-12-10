@@ -1,6 +1,7 @@
 using BuildingBlocks.Infrastructure.Auth;
 using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Testing.Auth;
+using BuildingBlocks.Testing.Storage;
 using BuildingBlocks.Testing.Time;
 using Fleet.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
@@ -30,6 +31,7 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
     private const string Subject = "0b6f8e4c-2d1a-4f7e-9c3b-5a6d7e8f9a0b";
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly InMemoryFileStorage _files = new();
     private readonly TestTimeProvider _clock = new(Start);
 
     public FleetApiFactory() => Issuer = new TestTokenIssuer(_clock);
@@ -109,6 +111,8 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
         builder.UseSetting($"ConnectionStrings:{IntegrationEventBroker.ConnectionName}", "amqp://stubbed.invalid");
         builder.UseSetting("Keycloak:Authority", Issuer.Authority);
         builder.UseSetting("Database:MigrateOnStartup", "true");
+        // PrintY.Api registers file storage in its host; the fake keeps the tests off the disk.
+        builder.UseInMemoryFileStorage(_files);
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureTestServices(services =>
         {
