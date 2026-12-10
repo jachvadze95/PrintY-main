@@ -18,7 +18,8 @@ npm test
   `NUXT_OIDC_CLIENT_ID`, `NUXT_OIDC_CLIENT_SECRET`, `NUXT_SESSION_SECRET` (at least 32
   characters). The AppHost generates the secrets.
 - `NUXT_SESSION_INSECURE_LOCALHOST=true` drops `Secure` and the `__Host-` prefix for plain
-  `http://localhost` development only; the server refuses it for any other origin.
+  `http://localhost` development only; the server refuses it outside `nuxt dev` and for any
+  other origin.
 
 ### Sessions and the refresh lock
 

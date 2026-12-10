@@ -1,7 +1,7 @@
 import { useRuntimeConfig, useStorage } from 'nitropack/runtime'
 import type { OidcClient } from './oidc-client'
 import { createOpenidOidcClient } from './openid-oidc-client'
-import { resolveSessionSettings, type SessionSettings } from './session-cookies'
+import { resolveSessionSettings, SessionConfigError, type SessionSettings } from './session-cookies'
 import { createSessionStore, type SessionStore } from './session-store'
 import { type AccessTokenSource, createAccessTokenSource } from './token-refresh'
 
@@ -21,14 +21,17 @@ let bff: Bff | undefined
 
 /**
  * The BFF built from server-only runtime config (`NUXT_OIDC_*`, `NUXT_SESSION_*` and
- * `NUXT_APP_ORIGIN`), once per server. Throws SessionConfigError when
- * the seal password or the dev flag is invalid.
+ * `NUXT_APP_ORIGIN`), once per server. Throws SessionConfigError when the seal password or the
+ * dev flag is invalid; the dev flag is refused outright outside `nuxt dev`, whatever the origin.
  */
 export function useBff(): Bff {
   if (bff) {
     return bff
   }
   const config = useRuntimeConfig()
+  if (config.session.insecureLocalhost && !import.meta.dev) {
+    throw new SessionConfigError('NUXT_SESSION_INSECURE_LOCALHOST is allowed only in development.')
+  }
   const appOrigin = config.appOrigin
   const settings = resolveSessionSettings({
     secret: config.session.secret,

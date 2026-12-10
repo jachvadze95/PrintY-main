@@ -36,17 +36,6 @@ describe('GET /auth/login', () => {
     expect(header).toContain('SameSite=Lax')
     expect(header).not.toMatch(/state-|nonce-|verifier-/)
   })
-
-  it.each(['//evil.example/x', 'https://evil.example/', '/\\evil.example'])(
-    'returns to / instead of the unsafe returnTo %s',
-    async (returnTo) => {
-      const { signIn } = bffHarness()
-
-      const { response } = await signIn(returnTo)
-
-      expect(response.headers.get('location')).toBe('/')
-    },
-  )
 })
 
 describe('GET /auth/callback', () => {
@@ -62,14 +51,25 @@ describe('GET /auth/callback', () => {
     expect(storage.map.size).toBe(1)
   })
 
+  it.each(['//evil.example/x', 'https://evil.example/', '/\\evil.example'])(
+    'returns to / instead of the unsafe returnTo %s',
+    async (returnTo) => {
+      const { signIn } = bffHarness()
+
+      const { response } = await signIn(returnTo)
+
+      expect(response.headers.get('location')).toBe('/')
+    },
+  )
+
   it('stores the tokens on the server only: the cookie carries no token', async () => {
     const { signIn } = bffHarness()
 
     const { response } = await signIn()
 
-    for (const header of response.headers.getSetCookie()) {
-      expect(header).not.toMatch(/access-|refresh-token-|id-token-/)
-    }
+    expect(response.headers.getSetCookie().join('\n')).not.toMatch(
+      /access-|refresh-token-|id-token-/,
+    )
   })
 
   it('issues a new session id at every sign-in and drops the previous session', async () => {
@@ -121,6 +121,28 @@ describe('GET /auth/callback', () => {
 
     expect(response.headers.get('location')).toBe('/')
     expect(storage.map.size).toBe(0)
+  })
+
+  it('refuses an ID token without a subject and keeps an existing session', async () => {
+    const { signIn, request, oidc, storage, logs } = bffHarness()
+    const { sessionCookie } = await signIn()
+    const login = await request('/auth/login', { headers: { cookie: sessionCookie } })
+    const state = new URL(login.headers.get('location')!).searchParams.get('state')!
+    const complete = oidc.completeAuthorization.bind(oidc)
+    oidc.completeAuthorization = async (url, checks) => ({
+      ...(await complete(url, checks)),
+      claims: undefined,
+    })
+    const callback = oidc.callbackUrl(`${appOrigin}/auth/callback`, state)
+
+    const response = await request(callback.pathname + callback.search, {
+      headers: { cookie: `${sessionCookie}; ${cookie(login, transactionCookieName)}` },
+    })
+
+    expect(response.headers.get('location')).toBe('/')
+    expect(cookie(response, sessionCookieName)).toBeUndefined()
+    expect(storage.map.size).toBe(1)
+    expect(logs).toContain('Sign-in failed (rejected).')
   })
 
   it('lands signed out without a transaction cookie', async () => {
@@ -224,6 +246,17 @@ describe('POST /auth/logout', () => {
 
     expect(response.status).toBe(403)
     expect(storage.map.size).toBe(1)
+  })
+
+  it('refuses a logout without X-PrintX-Request before looking up the session', async () => {
+    const { request } = bffHarness()
+
+    const response = await request('/auth/logout', {
+      method: 'POST',
+      headers: { origin: appOrigin },
+    })
+
+    expect(response.status).toBe(403)
   })
 
   it('accepts Sec-Fetch-Site: same-origin when Origin is missing', async () => {
