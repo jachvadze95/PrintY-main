@@ -1,20 +1,18 @@
-using System.Reflection;
-using System.Xml.Linq;
 using NetArchTest.Rules;
 
-namespace ArchitectureTests;
+namespace PrintX.ArchitectureTests;
 
 /// <summary>
 /// The PrintX architecture suite (docs/standards/coding.md, rules 1 to 3; ADR 0011). Modules and projects are found from
-/// <c>src/PrintX</c> and <c>src/PrintY</c>, so a new module is checked without editing this suite. Each rule is checked
-/// twice: on the project files, because a project reference no code uses is invisible to NetArchTest, and on the
-/// compiled types, because a type can reach another project through a transitive reference.
+/// <c>src/PrintX</c> and <c>src/PrintY</c> (<see cref="ProductSource"/>), so a new module is checked without editing this
+/// suite. Each rule is checked twice: on the project files, because a project reference no code uses is invisible to
+/// NetArchTest, and on the compiled types, because a type can reach another project through a transitive reference.
 /// </summary>
 public sealed class PrintXArchitectureTests
 {
     private const string Contracts = "Contracts";
 
-    private static readonly string[] _layers = ["Domain", "Application", "Infrastructure", "Endpoints", Contracts];
+    private static readonly IReadOnlyList<string> _layers = ProductSource.Layers;
 
     /// <summary>
     /// What every module's Domain may use besides itself and its own Contracts (<see cref="DomainAllowedNamespaces"/>): the
@@ -23,13 +21,11 @@ public sealed class PrintXArchitectureTests
     /// </summary>
     private static readonly string[] _domainSharedNamespaces = ["System", "BuildingBlocks.Domain", "Microsoft.CodeCoverage"];
 
-    private static readonly string _repositoryRoot = FindRepositoryRoot();
-
     public static TheoryData<string> ModuleProjects => [.. PrintXModules().SelectMany(module => _layers.Select(layer => $"{module}.{layer}"))];
 
     public static TheoryData<string> Modules => [.. PrintXModules()];
 
-    public static TheoryData<string> PrintXProjects => [.. ProductProjects("PrintX").Select(Path.GetFileNameWithoutExtension).OfType<string>()];
+    public static TheoryData<string> PrintXProjects => [.. ProductSource.PrintX.ProjectFiles.Select(SourceTree.ProjectName)];
 
     [Fact]
     public void The_suite_covers_the_Accounts_Catalog_and_Generation_modules()
@@ -43,8 +39,8 @@ public sealed class PrintXArchitectureTests
     [MemberData(nameof(Modules))]
     public void Module_has_the_five_projects(string module)
     {
-        var projects = Directory.EnumerateFiles(ModuleDirectory(module), "*.csproj", SearchOption.AllDirectories)
-            .Select(Path.GetFileNameWithoutExtension)
+        var projects = SourceTree.ProjectFiles(Path.Join(ProductSource.PrintX.ModulesDirectory, module))
+            .Select(SourceTree.ProjectName)
             .Order(StringComparer.Ordinal);
 
         Assert.Equal(_layers.Select(layer => $"{module}.{layer}").Order(StringComparer.Ordinal), projects);
@@ -100,7 +96,7 @@ public sealed class PrintXArchitectureTests
     [MemberData(nameof(PrintXProjects))]
     public void PrintX_project_does_not_reference_PrintY_projects(string project)
     {
-        var printYDirectory = Path.Join(_repositoryRoot, "src", "PrintY") + Path.DirectorySeparatorChar;
+        var printYDirectory = ProductSource.PrintY.ProductDirectory + Path.DirectorySeparatorChar;
 
         var violations = ProjectReferences(ProjectFile(project))
             .Where(reference => reference.StartsWith(printYDirectory, StringComparison.OrdinalIgnoreCase));
@@ -112,7 +108,7 @@ public sealed class PrintXArchitectureTests
     [MemberData(nameof(PrintXProjects))]
     public void PrintX_types_do_not_depend_on_PrintY(string project)
     {
-        string[] printY = ["PrintY", .. ProductProjects("PrintY").Select(Path.GetFileNameWithoutExtension).OfType<string>()];
+        string[] printY = ["PrintY", .. ProductSource.PrintY.ProjectFiles.Select(SourceTree.ProjectName)];
 
         var result = Types.InAssembly(Load(project)).ShouldNot().HaveDependencyOnAny(printY).GetResult();
 
@@ -183,13 +179,7 @@ public sealed class PrintXArchitectureTests
             .OfType<string>()
             .Where(reference => reference != "BuildingBlocks.Domain" && reference != $"{module}.{Contracts}");
 
-    private static IReadOnlyList<string> PrintXModules() =>
-        [.. Directory.EnumerateDirectories(Path.Join(_repositoryRoot, "src", "PrintX", "Modules"))
-            .Select(Path.GetFileName)
-            .OfType<string>()
-            .Order(StringComparer.Ordinal)];
-
-    private static string ModuleDirectory(string module) => Path.Join(_repositoryRoot, "src", "PrintX", "Modules", module);
+    private static IReadOnlyList<string> PrintXModules() => ProductSource.PrintX.Modules;
 
     private static string ModuleOf(string project) => project[..project.IndexOf('.', StringComparison.Ordinal)];
 
@@ -201,57 +191,16 @@ public sealed class PrintXArchitectureTests
     private static string[] OtherModuleInternals(string? ownModule) =>
         [.. PrintXModules()
             .Where(module => module != ownModule)
-            .SelectMany(module => _layers.Where(layer => layer != Contracts).Select(layer => $"{module}.{layer}"))];
-
-    private static IEnumerable<string> ProductProjects(string product) =>
-        Directory.EnumerateFiles(Path.Join(_repositoryRoot, "src", product), "*.csproj", SearchOption.AllDirectories)
-            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}node_modules{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+            .SelectMany(module => ProductSource.InternalLayers.Select(layer => $"{module}.{layer}"))];
 
     private static string ProjectFile(string project) =>
-        Assert.Single(ProductProjects("PrintX"), path => Path.GetFileNameWithoutExtension(path) == project);
+        Assert.Single(ProductSource.PrintX.ProjectFiles, path => SourceTree.ProjectName(path) == project);
 
-    private static IEnumerable<string> ProjectReferences(string projectPath)
-    {
-        var projectDirectory = Path.GetDirectoryName(projectPath)!;
-        return Items(projectPath, "ProjectReference")
-            .Select(include => Path.GetFullPath(Path.Join(projectDirectory, include.Replace('\\', Path.DirectorySeparatorChar))));
-    }
+    private static IEnumerable<string> ProjectReferences(string projectPath) => SourceTree.ProjectReferences(projectPath);
 
-    private static IEnumerable<string> PackageReferences(string projectPath) => Items(projectPath, "PackageReference");
+    private static IEnumerable<string> PackageReferences(string projectPath) => SourceTree.PackageReferences(projectPath);
 
-    private static IEnumerable<string> Items(string projectPath, string itemName) =>
-        XDocument.Load(projectPath)
-            .Descendants()
-            .Where(element => element.Name.LocalName == itemName)
-            .Select(element => element.Attribute("Include")?.Value)
-            .OfType<string>();
+    private static System.Reflection.Assembly Load(string project) => SourceTree.Load(project);
 
-    private static Assembly Load(string project)
-    {
-        try
-        {
-            return Assembly.Load(project);
-        }
-        catch (FileNotFoundException ex)
-        {
-            Assert.Fail($"src project '{project}' is not referenced from ArchitectureTests.csproj, so it cannot be checked. {ex.Message}");
-            throw;
-        }
-    }
-
-    private static string Describe(NetArchTest.Rules.TestResult result) =>
-        "Violating types: " + string.Join(", ", result.FailingTypeNames ?? []);
-
-    private static string FindRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Join(directory.FullName, "PrintVerse.slnx")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName ?? throw new InvalidOperationException("PrintVerse.slnx not found above the test output directory.");
-    }
+    private static string Describe(NetArchTest.Rules.TestResult result) => SourceTree.Describe(result);
 }

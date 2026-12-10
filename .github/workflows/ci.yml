@@ -6,6 +6,8 @@ name: CI
 # - Containers: image build on PRs and push to GHCR on master (ADR 0009) arrive with the
 #   first service Dockerfile (F-07 / F-09). That job gets its own `packages: write`.
 # Legacy root projects (Identity/, PrintY.*/) are not built; they are deleted in F-14.
+# `npm audit` reads the live advisory database, so a new high advisory can turn an unrelated
+# PR red. That is intended: no high or critical finding merges (docs/standards/security.md).
 
 on:
   pull_request:
@@ -113,6 +115,30 @@ jobs:
       - name: Audit (high and above)
         run: npm audit --audit-level=high
 
+      # `--if-present` below would pass quietly if a workspace lost a script. Every workspace
+      # must have lint, typecheck and test. An app also needs build; a workspace is an app when it
+      # depends on nuxt or vite directly (PrintX.Web; PrintY admin later), not when it merely has
+      # a `dev` script, which an app could lose along with build.
+      - name: Workspaces declare the checked scripts
+        run: |
+          node --input-type=module <<'EOF'
+          import { readFileSync } from 'node:fs'
+          const root = JSON.parse(readFileSync('package.json', 'utf8'))
+          let missing = 0
+          for (const workspace of root.workspaces) {
+            const manifest = JSON.parse(readFileSync(`${workspace}/package.json`, 'utf8'))
+            const { scripts = {}, dependencies = {}, devDependencies = {} } = manifest
+            const deps = { ...dependencies, ...devDependencies }
+            const isApp = 'nuxt' in deps || 'vite' in deps
+            const required = ['lint', 'typecheck', 'test', ...(isApp ? ['build'] : [])]
+            for (const script of required.filter((name) => !scripts[name])) {
+              console.log(`::error file=${workspace}/package.json::${workspace} has no "${script}" script`)
+              missing++
+            }
+          }
+          process.exit(missing ? 1 : 0)
+          EOF
+
       # Regenerates the PrintX API client from the committed OpenAPI document and fails on any
       # difference from the committed client under src/Frontend.Shared/src/api (#139).
       - name: Generated API client is current
@@ -160,3 +186,31 @@ jobs:
       # Known legacy leaks are allowlisted by exact commit and path only (#2).
       - name: Scan git history
         run: gitleaks git --redact --verbose --no-banner --config .gitleaks.toml .
+
+  # ADR 0016 / 0018: released contract samples are frozen. A PR may add files under
+  # tests/Contracts/Samples/, never modify, rename or delete one. --no-renames turns a rename
+  # into a delete plus an add, so the delete is caught. The three-dot diff compares with the
+  # merge base, so a file added and then edited within the same PR still counts as an addition.
+  frozen-samples:
+    name: Frozen contract samples unchanged
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that no existing sample changed
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed="$(git diff --no-renames --diff-filter=DMT --name-status "origin/$BASE_REF...HEAD" -- tests/Contracts/Samples/)"
+          if [ -n "$changed" ]; then
+            echo "::error::Frozen samples are never edited, renamed or deleted; add a new file instead (ADR 0016, ADR 0018)."
+            echo "$changed"
+            exit 1
+          fi
+          echo "No existing file under tests/Contracts/Samples/ was modified, renamed or deleted."

@@ -11,7 +11,9 @@ var printxDb = postgres.AddDatabase("printx-db", databaseName: "printx");
 var printyDb = postgres.AddDatabase("printy-db", databaseName: "printy");
 
 // ADR 0012: Wolverine over RabbitMQ between modules and between PrintX and PrintY.
-builder.AddRabbitMQ("rabbitmq")
+// The product APIs carry their integration events over it (ADR 0016); the reference gives each one
+// ConnectionStrings:rabbitmq with the generated password, so no credentials are committed.
+var rabbitmq = builder.AddRabbitMQ("rabbitmq")
     .WithManagementPlugin()
     .WithDataVolume();
 
@@ -32,20 +34,26 @@ var keycloak = builder.AddKeycloak("keycloak", port: 18080)
     .WithRealmImport("../../deploy/keycloak")
     .WithEnvironment("PRINTY_AGENT_CLIENT_SECRET", printyAgentClientSecret);
 
-// PrintX API (#87): its own database and the Keycloak realm for token validation (ADR 0004).
+// PrintX API (#87): its own database, the broker (#178) and the Keycloak realm for token validation (ADR 0004).
 var printxApi = builder.AddDotnetProject("printx-api", "../PrintX/PrintX.Api/PrintX.Api.csproj")
     .WithReference(printxDb)
     .WaitFor(printxDb)
+    .WithReference(rabbitmq)
+    .WaitFor(rabbitmq)
     .WithReference(keycloak)
     .WaitFor(keycloak);
 
-// PrintY API (#82): its own database and the Keycloak realm for token validation (ADR 0004).
+// PrintY API (#82): its own database, the broker (#178) and the Keycloak realm for token validation (ADR 0004).
 // The keycloak reference gives it services:keycloak:http:0, from which it builds the realm URL.
+// It applies its module migrations at startup, which only local runs and tests do (#136).
 builder.AddDotnetProject("printy-api", "../PrintY/PrintY.Api/PrintY.Api.csproj")
     .WithReference(printyDb)
     .WaitFor(printyDb)
+    .WithReference(rabbitmq)
+    .WaitFor(rabbitmq)
     .WithReference(keycloak)
-    .WaitFor(keycloak);
+    .WaitFor(keycloak)
+    .WithEnvironment("Database__MigrateOnStartup", "true");
 
 // PrintX web app (#91): Nuxt dev server with npm. It must listen on 5173, the redirect URI and web
 // origin of the printx-web client in the realm export (AppHost.UnitTests checks both match).

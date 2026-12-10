@@ -48,6 +48,7 @@ describe('UiButton', () => {
 
     await button.trigger('click')
 
+    expect((button.element as HTMLButtonElement).disabled).toBe(true)
     expect(clicks).toBe(0)
   })
 })

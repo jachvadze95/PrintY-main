@@ -2,6 +2,7 @@ using System.Reflection;
 using BuildingBlocks.Application.Messaging;
 using BuildingBlocks.Infrastructure.Auth;
 using BuildingBlocks.Infrastructure.Http;
+using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Infrastructure.Persistence;
 using BuildingBlocks.Infrastructure.Serialization;
 using Microsoft.AspNetCore.Builder;
@@ -23,13 +24,16 @@ public static class ModuleHostExtensions
 
     internal const string DocumentGenerationAuthority = "https://openapi.invalid/realms/printverse";
 
+    internal const string DocumentGenerationBroker = "amqp://openapi.invalid";
+
     /// <summary>
-    /// ProblemDetails with a <c>code</c>, typed ID JSON, Keycloak authentication for <see cref="ModuleHost.Audience"/>,
-    /// OpenAPI with the bearer scheme on every operation that is not <c>AllowAnonymous</c>, each module's services, and Wolverine: <c>AddMessagingHost</c>, the module pipeline for the host
+    /// ProblemDetails with a <c>code</c> (a registered unique violation becomes its module's error, see
+    /// <see cref="UniqueConstraintErrorsExtensions.AddUniqueConstraintError"/>), typed ID JSON, Keycloak authentication for <see cref="ModuleHost.Audience"/>,
+    /// OpenAPI with the bearer scheme on every operation that is not <c>AllowAnonymous</c> and typed IDs as uuid strings, each module's services, and Wolverine: <c>AddMessagingHost</c>, the module pipeline for the host
     /// assembly and every module's application assembly, then each module's persistence.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// The connection string is missing, or a module did not call <c>AddModuleDbContext</c> for its schema.
+    /// The database connection string is missing, the broker's when the host has a <see cref="ModuleHost.Broker"/>, or a module did not call <c>AddModuleDbContext</c> for its schema.
     /// </exception>
     public static TBuilder AddModuleHost<TBuilder>(this TBuilder builder, ModuleHost host)
         where TBuilder : IHostApplicationBuilder
@@ -44,6 +48,7 @@ public static class ModuleHostExtensions
             {
                 [$"ConnectionStrings:{host.ConnectionName}"] = DocumentGenerationConnectionString,
                 [$"{KeycloakAuthenticationOptions.SectionName}:Authority"] = DocumentGenerationAuthority,
+                [$"ConnectionStrings:{IntegrationEventBroker.ConnectionName}"] = DocumentGenerationBroker,
             });
         }
 
@@ -54,12 +59,21 @@ public static class ModuleHostExtensions
                 $"Connection string '{host.ConnectionName}' is missing (ConnectionStrings:{host.ConnectionName}, set by the AppHost reference).");
         }
 
+        var brokerConnectionString = builder.Configuration.GetConnectionString(IntegrationEventBroker.ConnectionName);
+        if (host.Broker is not null && string.IsNullOrWhiteSpace(brokerConnectionString))
+        {
+            throw new InvalidOperationException(
+                $"Connection string '{IntegrationEventBroker.ConnectionName}' is missing (ConnectionStrings:{IntegrationEventBroker.ConnectionName}, set by the AppHost reference).");
+        }
+
         builder.Services.AddApiProblemDetails();
+        builder.Services.AddExceptionHandler<UniqueConstraintExceptionHandler>();
         builder.Services.AddStronglyTypedIdJson();
         builder.AddKeycloakAuthentication(host.Audience);
         builder.Services.AddOpenApi(options => options
             .AddDocumentTransformer<BearerSecurityTransformer>()
-            .AddOperationTransformer<BearerSecurityTransformer>());
+            .AddOperationTransformer<BearerSecurityTransformer>()
+            .AddSchemaTransformer<StronglyTypedIdSchemaTransformer>());
         builder.Services.AddSingleton(new ModuleCatalog(host.Modules));
 
         foreach (var module in host.Modules)
@@ -67,10 +81,11 @@ public static class ModuleHostExtensions
             module.AddServices(builder);
         }
 
-        builder.UseWolverine(options => ConfigureMessaging(options, host, connectionString));
+        builder.UseWolverine(options => ConfigureMessaging(options, host, connectionString, brokerConnectionString));
         if (generatingDocument)
         {
             builder.Services.DisableAllWolverineMessagePersistence();
+            builder.Services.ConfigureWolverine(options => options.StubAllExternalTransports());
         }
 
         return builder;
@@ -100,9 +115,15 @@ public static class ModuleHostExtensions
         return app;
     }
 
-    private static void ConfigureMessaging(WolverineOptions options, ModuleHost host, string connectionString)
+    private static void ConfigureMessaging(WolverineOptions options, ModuleHost host, string connectionString, string? brokerConnectionString)
     {
         options.AddMessagingHost(connectionString);
+        options.AddIntegrationEvents(host.IntegrationEvents ?? []);
+        if (host.Broker is not null)
+        {
+            options.AddIntegrationEventBroker(brokerConnectionString!, host.Broker);
+        }
+
         options.AddModulePipeline(host.HostAssembly);
 
         foreach (var module in host.Modules)

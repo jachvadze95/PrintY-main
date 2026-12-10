@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <!-- WebApplicationFactory<Program>: the real PrintY.Api host in memory. -->
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <!-- Real PostgreSQL with the fleet schema migrated at startup (docs/standards/testing.md). -->
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\..\src\PrintY\PrintY.Api\PrintY.Api.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Testing\BuildingBlocks.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

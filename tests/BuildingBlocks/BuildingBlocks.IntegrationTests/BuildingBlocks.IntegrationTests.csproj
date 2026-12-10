@@ -5,6 +5,8 @@
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <!-- Real PostgreSQL for the outbox and inbox tests (docs/standards/testing.md). -->
     <PackageReference Include="Testcontainers.PostgreSql" />
+    <!-- Real RabbitMQ for the outbox-to-broker-to-inbox tests (ADR 0016). -->
+    <PackageReference Include="Testcontainers.RabbitMq" />
     <!-- Compiles Wolverine's generated handler code at runtime. -->
     <PackageReference Include="WolverineFx.RuntimeCompilation" />
   </ItemGroup>
@@ -14,6 +16,13 @@
     <ProjectReference Include="..\..\..\src\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\BuildingBlocks.Testing\BuildingBlocks.Testing.csproj" />
     <ProjectReference Include="..\BuildingBlocks.IntegrationTests.Gadgets\BuildingBlocks.IntegrationTests.Gadgets.csproj" />
+    <ProjectReference Include="..\..\..\src\Contracts\Contracts\Contracts.csproj" />
+  </ItemGroup>
+
+  <!-- The frozen samples (ADR 0016) and wire snapshots of the integration events, for the messaging tests. -->
+  <ItemGroup>
+    <None Include="..\..\Contracts\Samples\**\*.json" LinkBase="Samples" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Contracts\Contracts.Tests\Snapshots\*.json" LinkBase="Snapshots" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

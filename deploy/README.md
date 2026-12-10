@@ -1,6 +1,6 @@
 # deploy
 
-Deployment assets: Docker Compose files for the beta VPS (ADR 0009), the Keycloak realm export (`keycloak/printverse-realm.json`, imported by `src/AppHost`; see the README "Sign in" section), and infrastructure config.
+Deployment assets: Docker Compose files for the beta host, the product owner's Linux homelab until go-live (ADR 0009, 0020), the Keycloak realm export (`keycloak/printverse-realm.json`, imported by `src/AppHost`; see the README "Sign in" section), and infrastructure config.
 No secrets here; they come from the environment.
 
 ## Keycloak realm secret
@@ -10,3 +10,21 @@ No secrets here; they come from the environment.
 ## Secrets on the beta host
 
 The beta host (ADR 0009; the owner's Linux homelab machine, per ADR 0020, pending in #145) gets every secret from environment variables in a `.env` file next to the Compose file, created on the host, owned by the deploying user and `chmod 600`. `.env` and `.env.*` are git-ignored and excluded from Docker build contexts; never commit one, and never copy a value from git history into it. Keep it out of unencrypted backups and dotfile sync. Compose references each secret as `${NAME:?}`. Naming, layering and what to do on a leak: `docs/standards/security.md`, "Secrets policy".
+
+## Dead letters
+
+Integration events between PrintX and PrintY (ADR 0016) can end up in two places, depending on where they failed:
+
+- **The broker's dead-letter queue holds messages that could not be read.** Each intake queue has one: `printy.order-intake.dead-letter` and `printx.order-updates.dead-letter`. A message lands there when the consumer cannot deserialize it, for example a null in a non-nullable field (ADR 0018). Nothing was handled. Wolverine re-publishes the message there itself, with `exception-message` and `exception-stack` headers added.
+  - **Inspect:** in the RabbitMQ management UI, go to Queues, open the dead-letter queue and use Get messages with the "Nack message requeue true" ack mode, so each message stays in the queue. The page shows the properties, the headers and the JSON body. The routing key shown is the dead-letter queue's name; the `type` property holds the `MessageType`.
+  - **Move, never reject:** a message leaves this queue only by being moved. Each dead-letter queue dead-letters on to `wolverine-dead-letter-queue`, an exchange we never declare, so a rejected message (Reject requeue false) is dropped.
+  - **Replay (move):** after the producer or the consumer is fixed, go to Exchanges, open the producer's exchange (`printx.print-orders` for PrintY's intake, `printy.print-orders` for PrintX's) and use Publish message:
+    - Routing key: the `type` property (the `MessageType`), not the routing key shown on the dead letter.
+    - Properties: copy `type`, `content_type` (`application/json`) and `delivery_mode` (2), and set a new `message_id` (any new GUID). Wolverine's inbox recorded the failed delivery under the old `message_id` and drops a message that reuses it.
+    - Headers: copy `deduplication-id` unchanged. Wolverine needs it to deliver the event, and the consumer module drops a second message with the same value, so an accidental double replay is harmless. The `exception-*` headers can be left out.
+    - Payload: the body as shown.
+
+    Then remove the original with Get messages in the "Automatic ack" ack mode, which acknowledges it and does not reject it. `HandlerFailureTests.cs` (below) checks this move.
+- **Wolverine's dead-letter tables hold handler failures.** A message that was read but whose handler failed goes to `<module schema>.wolverine_dead_letters` for the module whose handler failed, in the **consuming** host's database: `printx` for the events PrintY publishes on `printy.print-orders`, `printy` for those PrintX publishes. Other modules' handlers are unaffected. No retry policy is configured for these handlers, so the first exception dead-letters the message.
+  - **Inspect** (in the consuming host's database): `SELECT id, message_type, exception_type, exception_message, failed_at FROM <schema>.wolverine_dead_letters ORDER BY failed_at DESC;`
+  - **Replay** (in the same database): after the fix is deployed, run `UPDATE <schema>.wolverine_dead_letters SET replayable = true WHERE id = '<id>';`. Wolverine moves the row back to that module's inbox and runs the handler again. `tests/BuildingBlocks/BuildingBlocks.IntegrationTests/Messaging/HandlerFailureTests.cs` checks this.

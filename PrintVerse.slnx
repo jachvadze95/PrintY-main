@@ -54,6 +54,9 @@
   <Folder Name="/tests/ArchitectureTests/">
     <Project Path="tests/ArchitectureTests/ArchitectureTests.csproj" />
   </Folder>
+  <Folder Name="/tests/ArchitectureTesting/">
+    <Project Path="tests/ArchitectureTesting/ArchitectureTesting.csproj" />
+  </Folder>
   <Folder Name="/tests/Contracts/">
     <Project Path="tests/Contracts/Contracts.Tests/Contracts.Tests.csproj" />
   </Folder>
@@ -71,11 +74,17 @@
   </Folder>
   <Folder Name="/tests/PrintX/">
     <Project Path="tests/PrintX/PrintX.Api.IntegrationTests/PrintX.Api.IntegrationTests.csproj" />
+    <Project Path="tests/PrintX/PrintX.ArchitectureTests/PrintX.ArchitectureTests.csproj" />
   </Folder>
   <Folder Name="/tests/PrintY/">
     <Project Path="tests/PrintY/PrintY.Api.IntegrationTests/PrintY.Api.IntegrationTests.csproj" />
     <Project Path="tests/PrintY/PrintY.ArchitectureTests/PrintY.ArchitectureTests.csproj" />
     <Project Path="tests/PrintY/PrintY.SlicerWorker.TestProcess/PrintY.SlicerWorker.TestProcess.csproj" />
     <Project Path="tests/PrintY/PrintY.SlicerWorker.UnitTests/PrintY.SlicerWorker.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/PrintY/Modules/" />
+  <Folder Name="/tests/PrintY/Modules/Fleet/">
+    <Project Path="tests/PrintY/Modules/Fleet/Fleet.IntegrationTests/Fleet.IntegrationTests.csproj" />
+    <Project Path="tests/PrintY/Modules/Fleet/Fleet.UnitTests/Fleet.UnitTests.csproj" />
   </Folder>
 </Solution>

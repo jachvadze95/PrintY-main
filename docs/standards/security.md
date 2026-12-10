@@ -43,7 +43,7 @@ In the AppHost, every secret is an Aspire parameter declared with `secret: true`
 | Local (Aspire) | Aspire secret parameters, generated on first run where possible and stored in `~/.aspire/secrets/<UserSecretsId>/Development.json` (`UserSecretsId` in `src/AppHost/AppHost.csproj`). Read them in the Aspire dashboard (resource details). |
 | Local (a single project without the AppHost) | `dotnet user-secrets set "<Key>" "<value>" --project <csproj>`. |
 | CI (GitHub Actions) | GitHub environment secrets, passed to the step that needs them as `env:`. Never echoed; workflows keep `permissions` minimal. |
-| Beta host (ADR 0009; the owner's Linux homelab machine is the amendment in ADR 0020, pending in #145) | Environment variables from a `.env` file next to the Compose file, readable only by the deploying user (`chmod 600`). The `.env` is created on the host and never committed. Compose references each secret as `${NAME:?}` so a missing value stops `docker compose up`. |
+| Beta host (ADR 0009; the owner's Linux homelab machine is the amendment in ADR 0020) | Environment variables from a `.env` file next to the Compose file, readable only by the deploying user (`chmod 600`). The `.env` is created on the host and never committed. Compose references each secret as `${NAME:?}` so a missing value stops `docker compose up`. |
 
 `.gitignore` excludes `.env`, `.env.*` (except a placeholder-only `.env.example`), `appsettings.*.Local.json` and `*.jwk`; `.dockerignore` keeps the same files out of image build contexts. There is no vault product; if one is adopted later it needs an ADR.
 

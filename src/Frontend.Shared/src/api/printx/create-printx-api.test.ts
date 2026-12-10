@@ -81,4 +81,12 @@ describe('createPrintxApi', () => {
       'Bearer bob',
     ])
   })
+
+  it('makes { client } required by the SDK functions, so no call falls back to a global client', () => {
+    // Type check (vue-tsc): calling without a client does not compile.
+    // @ts-expect-error -- the generated SDK requires options.client (openapi-ts.config.ts)
+    const withoutClient = () => getCurrentUser()
+
+    expect(withoutClient).toThrow(TypeError)
+  })
 })

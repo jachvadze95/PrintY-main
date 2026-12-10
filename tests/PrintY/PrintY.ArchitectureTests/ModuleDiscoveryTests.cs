@@ -9,26 +9,26 @@ namespace PrintY.ArchitectureTests;
 /// </summary>
 public sealed class ModuleDiscoveryTests
 {
-    public static TheoryData<string> Modules => [.. PrintYSource.Modules];
+    public static TheoryData<string> Modules => [.. ProductSource.PrintY.Modules];
 
     public static TheoryData<string> Projects =>
-        [.. PrintYSource.Modules.SelectMany(module => PrintYSource.Layers.Select(layer => $"{module}.{layer}")), .. PrintYSource.Processes];
+        [.. ProductSource.PrintY.ModuleProjects, .. ProductSource.PrintY.Processes];
 
     [Fact]
     public void The_modules_and_processes_are_found()
     {
-        Assert.Contains("Fleet", PrintYSource.Modules);
-        Assert.Contains("PrintY.Api", PrintYSource.Processes);
-        Assert.Contains("PrintY.SlicerWorker", PrintYSource.Processes);
+        Assert.Contains("Fleet", ProductSource.PrintY.Modules);
+        Assert.Contains("PrintY.Api", ProductSource.PrintY.Processes);
+        Assert.Contains("PrintY.SlicerWorker", ProductSource.PrintY.Processes);
     }
 
     [Theory]
     [MemberData(nameof(Modules))]
     public void A_module_has_exactly_the_five_standard_projects(string module)
     {
-        var expected = PrintYSource.Layers.Select(layer => PrintYSource.ProjectFile(module, layer)).Order(StringComparer.Ordinal);
+        var expected = ProductSource.Layers.Select(layer => ProductSource.PrintY.ProjectFile(module, layer)).Order(StringComparer.Ordinal);
 
-        var actual = PrintYSource.ProjectFiles(Path.Join(PrintYSource.ModulesDirectory, module));
+        var actual = SourceTree.ProjectFiles(Path.Join(ProductSource.PrintY.ModulesDirectory, module));
 
         Assert.Equal(expected, actual);
     }
@@ -37,7 +37,7 @@ public sealed class ModuleDiscoveryTests
     [MemberData(nameof(Projects))]
     public void A_PrintY_project_is_loadable_by_the_suite(string project)
     {
-        var assembly = PrintYSource.Load(project);
+        var assembly = SourceTree.Load(project);
 
         Assert.Equal(project, assembly.GetName().Name);
     }
@@ -46,7 +46,7 @@ public sealed class ModuleDiscoveryTests
     [MemberData(nameof(Modules))]
     public void A_module_is_in_the_PrintY_Api_module_list(string module)
     {
-        var moduleType = PrintYSource.Load(module, "Infrastructure").GetType($"{module}.Infrastructure.{module}Module");
+        var moduleType = SourceTree.Load(module, "Infrastructure").GetType($"{module}.Infrastructure.{module}Module");
 
         Assert.NotNull(moduleType);
         Assert.True(typeof(IModule).IsAssignableFrom(moduleType), $"{moduleType} does not implement {nameof(IModule)}.");

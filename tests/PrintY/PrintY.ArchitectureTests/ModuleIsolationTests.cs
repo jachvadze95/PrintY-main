@@ -6,15 +6,15 @@ namespace PrintY.ArchitectureTests;
 /// </summary>
 public sealed class ModuleIsolationTests
 {
-    public static TheoryData<string> Modules => [.. PrintYSource.Modules];
+    public static TheoryData<string> Modules => [.. ProductSource.PrintY.Modules];
 
     [Theory]
     [MemberData(nameof(Modules))]
     public void A_module_does_not_depend_on_another_modules_internals(string module)
     {
-        var otherModulesInternals = PrintYSource.Modules.Where(other => other != module).SelectMany(InternalNamespaces).ToList();
+        var otherModulesInternals = ProductSource.PrintY.Modules.Where(other => other != module).SelectMany(InternalNamespaces).ToList();
 
-        var violations = PrintYSource.TypesDependingOn(PrintYSource.ModuleAssemblies(module), otherModulesInternals);
+        var violations = SourceTree.TypesDependingOn(SourceTree.ModuleAssemblies(module), otherModulesInternals);
 
         Assert.True(violations.Count == 0, "Types using another module's internals: " + string.Join(", ", violations));
     }
@@ -23,7 +23,7 @@ public sealed class ModuleIsolationTests
     [MemberData(nameof(Modules))]
     public void A_modules_projects_do_not_reference_another_modules_internals(string module)
     {
-        var violations = PrintYSource.ProjectFiles(Path.Join(PrintYSource.ModulesDirectory, module))
+        var violations = SourceTree.ProjectFiles(Path.Join(ProductSource.PrintY.ModulesDirectory, module))
             .SelectMany(project => InternalReferencesOutside(project, module))
             .ToList();
 
@@ -33,7 +33,7 @@ public sealed class ModuleIsolationTests
     [Fact]
     public void The_type_rule_detects_a_use_of_a_modules_internals_from_outside()
     {
-        var violations = PrintYSource.TypesDependingOn([PrintYSource.Load("PrintY.Api")], InternalNamespaces("Fleet"));
+        var violations = SourceTree.TypesDependingOn([SourceTree.Load("PrintY.Api")], InternalNamespaces("Fleet"));
 
         Assert.Equal(["PrintY.Api.PrintYModules"], violations);
     }
@@ -41,7 +41,7 @@ public sealed class ModuleIsolationTests
     [Fact]
     public void The_project_rule_detects_a_reference_to_a_modules_internals_from_outside()
     {
-        var api = Path.Join(PrintYSource.PrintYDirectory, "PrintY.Api", "PrintY.Api.csproj");
+        var api = Path.Join(ProductSource.PrintY.ProductDirectory, "PrintY.Api", "PrintY.Api.csproj");
 
         var violations = InternalReferencesOutside(api, owner: null);
 
@@ -49,16 +49,16 @@ public sealed class ModuleIsolationTests
     }
 
     private static IEnumerable<string> InternalNamespaces(string module) =>
-        PrintYSource.InternalLayers.Select(layer => $"{module}.{layer}");
+        ProductSource.InternalLayers.Select(layer => $"{module}.{layer}");
 
     /// <summary>
     /// References from <paramref name="project"/> into a module other than <paramref name="owner"/>, to a project other
     /// than that module's <c>Contracts</c>.
     /// </summary>
     private static IEnumerable<string> InternalReferencesOutside(string project, string? owner) =>
-        PrintYSource.ProjectReferences(project)
-            .Where(reference => reference.StartsWith(PrintYSource.ModulesDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            .Select(reference => (Module: Path.GetRelativePath(PrintYSource.ModulesDirectory, reference).Split(Path.DirectorySeparatorChar)[0], Name: PrintYSource.ProjectName(reference)))
+        SourceTree.ProjectReferences(project)
+            .Where(reference => reference.StartsWith(ProductSource.PrintY.ModulesDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            .Select(reference => (Module: Path.GetRelativePath(ProductSource.PrintY.ModulesDirectory, reference).Split(Path.DirectorySeparatorChar)[0], Name: SourceTree.ProjectName(reference)))
             .Where(target => target.Module != owner && target.Name != $"{target.Module}.Contracts")
-            .Select(target => $"{PrintYSource.ProjectName(project)} -> {target.Name}");
+            .Select(target => $"{SourceTree.ProjectName(project)} -> {target.Name}");
 }

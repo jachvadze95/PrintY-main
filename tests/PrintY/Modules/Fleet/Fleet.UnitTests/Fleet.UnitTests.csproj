@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Fleet domain rules and validators (docs/standards/testing.md: unit tests for every domain rule). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\..\src\PrintY\Modules\Fleet\Fleet.Application\Fleet.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Testing\BuildingBlocks.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

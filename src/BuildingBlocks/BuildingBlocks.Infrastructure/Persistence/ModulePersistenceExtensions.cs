@@ -5,7 +5,10 @@ using BuildingBlocks.Infrastructure.Serialization;
 using JasperFx;
 using JasperFx.CodeGeneration;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Wolverine;
 using Wolverine.Configuration;
 using Wolverine.EntityFrameworkCore;
@@ -39,7 +42,9 @@ public static partial class ModulePersistenceExtensions
     /// <see cref="EventIdProperty"/> of every outgoing message as its deduplication id, and message serialization that
     /// writes strongly typed IDs as bare GUID strings, as HTTP does. Host startup fails if no module
     /// calls <see cref="MessagingPipelineExtensions.AddModulePipeline"/>, which would silently ignore
-    /// <see cref="RequiresAuthorizationAttribute"/> and validators.
+    /// <see cref="RequiresAuthorizationAttribute"/> and validators. Also adds the startup migration runner of the
+    /// module DbContexts, which runs only when <c>Database:MigrateOnStartup</c> is true (<see cref="ModuleDbContextTypes"/>), as the
+    /// first hosted service, so the migrations finish before messaging starts.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -55,11 +60,13 @@ public static partial class ModulePersistenceExtensions
     /// still be idempotent (docs/standards/coding.md, rule 7).
     /// </para>
     /// <para>
-    /// Messages are serialized by Wolverine's default System.Text.Json serializer (its default options: camelCase,
-    /// case-insensitive reads) plus <see cref="StronglyTypedIdJsonConverterFactory"/>, so a typed ID in a message is
-    /// <c>"printerId":"0193a1b2-..."</c>, not <c>{"value":...}</c>, and an invalid or empty one fails to deserialize.
-    /// A host that calls <c>UseSystemTextJsonForSerialization</c> after this replaces that serializer and must call
-    /// <see cref="StronglyTypedIdJsonExtensions.AddStronglyTypedIdConverters"/> in its own configuration.
+    /// Messages are serialized by the host's one <see cref="ModuleMessageSerializer"/>. Module messages use Wolverine's
+    /// default System.Text.Json options (camelCase, case-insensitive reads) plus
+    /// <see cref="StronglyTypedIdJsonConverterFactory"/>, so a typed ID in a message is <c>"printerId":"0193a1b2-..."</c>,
+    /// not <c>{"value":...}</c>, and an invalid or empty one fails to deserialize. Integration events registered with
+    /// <see cref="IntegrationEventExtensions.AddIntegrationEvents"/> use <see cref="IntegrationJson.Options"/>. A host
+    /// must not call <c>UseSystemTextJsonForSerialization</c> or set another default serializer afterwards: that would
+    /// replace both.
     /// </para>
     /// </remarks>
     public static WolverineOptions AddMessagingHost(this WolverineOptions options, string connectionString)
@@ -72,9 +79,22 @@ public static partial class ModulePersistenceExtensions
             throw new InvalidOperationException($"{nameof(AddMessagingHost)} is already called for this host.");
         }
 
-        options.Services.AddSingleton(new ModulePersistenceRegistry());
+        var registry = new ModulePersistenceRegistry();
+        options.Services.AddSingleton(registry);
+
+        // First of all hosted services: hosted services start in registration order, so the migrations finish before
+        // Wolverine's runtime starts its listeners and recovers persisted messages whose handlers use the tables.
+        options.Services.Insert(0, ServiceDescriptor.Singleton<IHostedService>(services => new ModuleMigrationRunner(
+            services,
+            services.GetRequiredService<IConfiguration>(),
+            registry.DbContexts,
+            services.GetRequiredService<ILogger<ModuleMigrationRunner>>())));
         options.MultipleHandlerBehavior = MultipleHandlerBehavior.Separated;
-        options.UseSystemTextJsonForSerialization(json => json.AddStronglyTypedIdConverters());
+        var integrationEvents = new IntegrationEventRegistry();
+        options.Services.AddSingleton(integrationEvents);
+        var moduleJson = Wolverine.Runtime.Serialization.SystemTextJsonSerializer.DefaultOptions();
+        moduleJson.AddStronglyTypedIdConverters();
+        options.DefaultSerializer = new ModuleMessageSerializer(moduleJson, integrationEvents);
         options.PersistMessagesWithPostgresql(connectionString, HostSchema);
         options.UseEntityFrameworkCoreTransactions();
         options.Policies.AutoApplyTransactions();
@@ -185,6 +205,16 @@ public static partial class ModulePersistenceExtensions
     {
         ArgumentNullException.ThrowIfNull(options);
         return FindRegistry(options)?.Schemas.ToList() ?? [];
+    }
+
+    /// <summary>
+    /// The DbContext types registered with <see cref="AddModuleDbContext{TDbContext}"/> for this host, whose migrations
+    /// run at startup when <c>Database:MigrateOnStartup</c> is true.
+    /// </summary>
+    public static IReadOnlyCollection<Type> ModuleDbContextTypes(this WolverineOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return FindRegistry(options)?.DbContexts.ToList() ?? [];
     }
 
     private static ModulePersistenceRegistry? FindRegistry(WolverineOptions options) =>
