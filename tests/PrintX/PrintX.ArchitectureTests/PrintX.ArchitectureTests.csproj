@@ -29,6 +29,21 @@
     <ProjectReference Include="..\..\..\src\PrintX\Modules\Generation\Generation.Domain\Generation.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\PrintX\Modules\Generation\Generation.Endpoints\Generation.Endpoints.csproj" />
     <ProjectReference Include="..\..\..\src\PrintX\Modules\Generation\Generation.Infrastructure\Generation.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintX\Modules\Marketplace\Marketplace.Application\Marketplace.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintX\Modules\Marketplace\Marketplace.Contracts\Marketplace.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintX\Modules\Marketplace\Marketplace.Domain\Marketplace.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintX\Modules\Marketplace\Marketplace.Endpoints\Marketplace.Endpoints.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintX\Modules\Marketplace\Marketplace.Infrastructure\Marketplace.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintX\Modules\Orders\Orders.Application\Orders.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintX\Modules\Orders\Orders.Contracts\Orders.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintX\Modules\Orders\Orders.Domain\Orders.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintX\Modules\Orders\Orders.Endpoints\Orders.Endpoints.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintX\Modules\Orders\Orders.Infrastructure\Orders.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintX\Modules\Billing\Billing.Application\Billing.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintX\Modules\Billing\Billing.Contracts\Billing.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintX\Modules\Billing\Billing.Domain\Billing.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintX\Modules\Billing\Billing.Endpoints\Billing.Endpoints.csproj" />
+    <ProjectReference Include="..\..\..\src\PrintX\Modules\Billing\Billing.Infrastructure\Billing.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

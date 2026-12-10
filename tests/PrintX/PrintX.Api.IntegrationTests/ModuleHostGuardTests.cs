@@ -14,7 +14,7 @@ public sealed class ModuleHostGuardTests
 {
     private const string ConnectionString = "Host=localhost;Database=printx";
 
-    public static TheoryData<string> Schemas => ["accounts", "catalog", "generation"];
+    public static TheoryData<string> Schemas => ["accounts", "catalog", "generation", "marketplace", "orders", "billing"];
 
     [Fact]
     public void Host_wired_like_AddModuleHost_passes()

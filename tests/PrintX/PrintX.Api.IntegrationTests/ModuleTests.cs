@@ -4,21 +4,24 @@ using Npgsql;
 
 namespace PrintX.Api.IntegrationTests;
 
-/// <summary>The started PrintX.Api host runs the Accounts, Catalog and Generation modules, each in its own schema (#89).</summary>
+/// <summary>The started PrintX.Api host runs the six PrintX modules, each in its own schema (#89).</summary>
 public sealed class ModuleTests(PrintXApiFactory api)
 {
     [Fact]
-    public void Host_runs_the_Accounts_Catalog_and_Generation_modules()
+    public void Host_runs_the_six_PrintX_modules()
     {
         var catalog = api.Services.GetRequiredService<ModuleCatalog>();
 
-        Assert.Equal(["accounts", "catalog", "generation"], catalog.Modules.Select(module => module.Schema));
+        Assert.Equal(["accounts", "catalog", "generation", "marketplace", "orders", "billing"], catalog.Modules.Select(module => module.Schema));
     }
 
     [Theory]
     [InlineData("accounts")]
     [InlineData("catalog")]
     [InlineData("generation")]
+    [InlineData("marketplace")]
+    [InlineData("orders")]
+    [InlineData("billing")]
     public async Task Startup_creates_the_module_schema_with_its_outbox_and_inbox_tables(string schema)
     {
         var tables = await TablesAsync(schema);

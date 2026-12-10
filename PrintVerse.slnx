@@ -21,6 +21,13 @@
     <Project Path="src/PrintX/Modules/Accounts/Accounts.Endpoints/Accounts.Endpoints.csproj" />
     <Project Path="src/PrintX/Modules/Accounts/Accounts.Infrastructure/Accounts.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/src/PrintX/Modules/Billing/">
+    <Project Path="src/PrintX/Modules/Billing/Billing.Application/Billing.Application.csproj" />
+    <Project Path="src/PrintX/Modules/Billing/Billing.Contracts/Billing.Contracts.csproj" />
+    <Project Path="src/PrintX/Modules/Billing/Billing.Domain/Billing.Domain.csproj" />
+    <Project Path="src/PrintX/Modules/Billing/Billing.Endpoints/Billing.Endpoints.csproj" />
+    <Project Path="src/PrintX/Modules/Billing/Billing.Infrastructure/Billing.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/PrintX/Modules/Catalog/">
     <Project Path="src/PrintX/Modules/Catalog/Catalog.Application/Catalog.Application.csproj" />
     <Project Path="src/PrintX/Modules/Catalog/Catalog.Contracts/Catalog.Contracts.csproj" />
@@ -34,6 +41,20 @@
     <Project Path="src/PrintX/Modules/Generation/Generation.Domain/Generation.Domain.csproj" />
     <Project Path="src/PrintX/Modules/Generation/Generation.Endpoints/Generation.Endpoints.csproj" />
     <Project Path="src/PrintX/Modules/Generation/Generation.Infrastructure/Generation.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/PrintX/Modules/Marketplace/">
+    <Project Path="src/PrintX/Modules/Marketplace/Marketplace.Application/Marketplace.Application.csproj" />
+    <Project Path="src/PrintX/Modules/Marketplace/Marketplace.Contracts/Marketplace.Contracts.csproj" />
+    <Project Path="src/PrintX/Modules/Marketplace/Marketplace.Domain/Marketplace.Domain.csproj" />
+    <Project Path="src/PrintX/Modules/Marketplace/Marketplace.Endpoints/Marketplace.Endpoints.csproj" />
+    <Project Path="src/PrintX/Modules/Marketplace/Marketplace.Infrastructure/Marketplace.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/PrintX/Modules/Orders/">
+    <Project Path="src/PrintX/Modules/Orders/Orders.Application/Orders.Application.csproj" />
+    <Project Path="src/PrintX/Modules/Orders/Orders.Contracts/Orders.Contracts.csproj" />
+    <Project Path="src/PrintX/Modules/Orders/Orders.Domain/Orders.Domain.csproj" />
+    <Project Path="src/PrintX/Modules/Orders/Orders.Endpoints/Orders.Endpoints.csproj" />
+    <Project Path="src/PrintX/Modules/Orders/Orders.Infrastructure/Orders.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/PrintY/">
     <Project Path="src/PrintY/PrintY.Api/PrintY.Api.csproj" />

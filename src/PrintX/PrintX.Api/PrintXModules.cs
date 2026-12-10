@@ -1,7 +1,10 @@
 using Accounts.Infrastructure;
+using Billing.Infrastructure;
 using BuildingBlocks.Infrastructure.Hosting;
 using Catalog.Infrastructure;
 using Generation.Infrastructure;
+using Marketplace.Infrastructure;
+using Orders.Infrastructure;
 
 namespace PrintX.Api;
 
@@ -16,5 +19,8 @@ public static class PrintXModules
         new AccountsModule(),
         new CatalogModule(),
         new GenerationModule(),
+        new MarketplaceModule(),
+        new OrdersModule(),
+        new BillingModule(),
     ];
 }
