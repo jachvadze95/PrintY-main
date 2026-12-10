@@ -3,6 +3,7 @@ import { memoryStorage } from './memory-storage'
 
 const runtimeConfig = vi.hoisted(() => ({
   appOrigin: 'http://localhost:5173',
+  printxApiUrl: 'http://localhost:5280',
   oidc: { issuer: 'http://localhost:18080/realms/printverse', clientId: 'printx-web' },
   session: { secret: 'a-test-only-seal-password-of-40-chars!!!', insecureLocalhost: false },
 }))

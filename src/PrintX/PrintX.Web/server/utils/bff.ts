@@ -9,10 +9,14 @@ import { type AccessTokenSource, createAccessTokenSource } from './token-refresh
 export interface Bff {
   /** The app's own origin; redirect URIs and the CSRF Origin check use it, never the Host header. */
   appOrigin: string
+  /** PrintX.Api base URL (server-only config); the only upstream of the /api proxy. */
+  apiUrl: string
   settings: SessionSettings
   store: SessionStore
   oidc: OidcClient
   tokens: AccessTokenSource
+  /** Upstream calls of the proxy; replaced in tests. */
+  fetch: typeof globalThis.fetch
   log: (message: string) => void
   now: () => number
 }
@@ -20,9 +24,10 @@ export interface Bff {
 let bff: Bff | undefined
 
 /**
- * The BFF built from server-only runtime config (`NUXT_OIDC_*`, `NUXT_SESSION_*` and
- * `NUXT_APP_ORIGIN`), once per server. Throws SessionConfigError when the seal password or the
- * dev flag is invalid; the dev flag is refused outright outside `nuxt dev`, whatever the origin.
+ * The BFF built from server-only runtime config (`NUXT_OIDC_*`, `NUXT_SESSION_*`,
+ * `NUXT_APP_ORIGIN`, `NUXT_PRINTX_API_URL`), once per server. Throws SessionConfigError when
+ * the seal password or the dev flag is invalid; the dev flag is refused outright outside
+ * `nuxt dev`, whatever the origin.
  */
 export function useBff(): Bff {
   if (bff) {
@@ -47,10 +52,12 @@ export function useBff(): Bff {
   })
   bff = {
     appOrigin,
+    apiUrl: config.printxApiUrl,
     settings,
     store,
     oidc,
     tokens: createAccessTokenSource({ store, oidc, log }),
+    fetch: globalThis.fetch,
     log,
     now: Date.now,
   }

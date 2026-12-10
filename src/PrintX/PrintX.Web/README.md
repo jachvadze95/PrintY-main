@@ -31,3 +31,19 @@ rotates refresh tokens with zero reuse, so if PrintX.Web ever runs more than one
 shared session store, the refresh also needs a lock across instances (for example in the shared
 store). Without one, two instances race the rotation and one of them signs the user out. See
 `server/utils/token-refresh.ts`.
+
+### The `/api` proxy
+
+`/api/**` is forwarded to `NUXT_PRINTX_API_URL` with the session's access token
+(`server/utils/api-proxy.ts`). Every call needs `X-PrintX-Request: 1`. Responses have a 30 s
+and 10 MiB limit; a response that breaks mid-stream ends the connection.
+
+| Request                                                                                            | Answer                                                       |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| No session cookie                                                                                  | Forwarded without a token; the API decides.                  |
+| Live session                                                                                       | Forwarded with `Authorization: Bearer`.                      |
+| Session cookie, but the session is gone (expired, refused refresh, or a restart emptied the store) | **401** and the cookie is cleared, not an anonymous forward. |
+| Keycloak unreachable during a refresh                                                              | 503; the session is kept.                                    |
+
+After a restart, a signed-in user's first `/api` call therefore gets 401, public endpoints
+included. The browser auth client (part 3 of #152) treats a 401 from `/api` as signed out.
