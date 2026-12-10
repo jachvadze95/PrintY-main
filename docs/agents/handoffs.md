@@ -46,13 +46,13 @@ Decisions taken: <anything not in the brief, with reason>
 Open: <what is left, risks, questions>
 ```
 
-The lead verifies the evidence (re-runs or checks CI) before accepting it.
+At most ~15 lines. Evidence is the last lines of output or a CI link, not full logs; detail lives on the PR or issue. The lead verifies the evidence (checks CI or re-runs) before accepting it.
 
 ## Review loop
 
 1. `reviewer` posts its review on the PR (`Verdict: APPROVE` or `Verdict: CHANGES REQUESTED`).
 2. The lead sends blocking findings back to the same developer agent with the review link.
-3. Optional findings are either fixed in the same pass or turned into issues; never silently dropped.
+3. Optional findings are fixed in the same pass only when cheap (about 10 changed lines or fewer) or security-related; the rest go into one follow-up issue per PR, linked from the PR. Never silently dropped.
 4. Only an approved, green PR goes to the owner.
 
 ## Escalation to the owner
