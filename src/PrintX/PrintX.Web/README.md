@@ -30,6 +30,9 @@ and treats a 401 as signed out; a 503 keeps the session.
 - `NUXT_SESSION_INSECURE_LOCALHOST=true` drops `Secure` and the `__Host-` prefix for plain
   `http://localhost` development only; the server refuses it outside `nuxt dev` and for any
   other origin.
+- Safari rejects `Secure` cookies over `http://localhost`, so local sign-in needs Chromium or
+  Firefox, or `NUXT_SESSION_INSECURE_LOCALHOST=true` when running `npm run dev` yourself. The
+  AppHost does not set it.
 
 ### Sessions and the refresh lock
 
