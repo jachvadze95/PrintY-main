@@ -22,9 +22,39 @@ permissions:
   contents: read
 
 jobs:
+  # A pull request that changes only docs, markdown, agent instructions or issue templates builds
+  # no image. A job skipped by its job-level `if` reports "Success", so required checks do not hang.
+  # Push to master never goes through this filter: every commit gets its images.
+  changes:
+    name: Detect code changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
+    steps:
+      # The PR checkout is the merge commit; depth 2 keeps HEAD^1 (the base tip) available.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Detect code changes
+        id: detect
+        run: |
+          set -euo pipefail
+          files="$(git diff --no-renames --name-only HEAD^1 HEAD)"
+          echo "Changed files:"; echo "$files"
+          docs='^(docs/|\.claude/|\.github/ISSUE_TEMPLATE/|\.github/PULL_REQUEST_TEMPLATE|.*\.md$)'
+          if echo "$files" | grep -Evq "$docs"; then code=true; else code=false; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "code=$code"
+
   build:
     name: Build ${{ matrix.image }}
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
