@@ -23,7 +23,7 @@
 
 ## Legacy to port
 
-`PrintY.PrinterManager` (repo root) has Printer, Filament, PrintJob entities, add commands + validators, pipeline behaviours and `SlicerService`. Its `Todo.txt` lists the planned features, now epics Y1-Y7.
+The legacy `PrintY.PrinterManager` (Printer, Filament, PrintJob, add commands, `SlicerService`) was ported in F-09 and F-10 and deleted in #228; it is in git history. Its `Todo.txt` (repo root `PrintY.PrinterManager/Todo.txt`) lists the planned features, now epics Y1-Y7, and stays until #14.
 
 ## Roles
 
