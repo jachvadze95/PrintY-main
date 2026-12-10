@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Orders domain (print orders, quotes, status from PrintY). May reference only BuildingBlocks.Domain and Orders.Contracts (owner decision, 2026-12-09; PrintXArchitectureTests). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Domain\BuildingBlocks.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

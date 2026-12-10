@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Billing persistence and adapters, and BillingModule, the module's registration in PrintX.Api. It references the
+    Endpoints project only so BillingModule can map the module's endpoints.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Billing.Application\Billing.Application.csproj" />
+    <ProjectReference Include="..\Billing.Endpoints\Billing.Endpoints.csproj" />
+  </ItemGroup>
+
+</Project>

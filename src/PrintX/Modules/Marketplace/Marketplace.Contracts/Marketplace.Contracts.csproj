@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What other PrintX modules may use from Marketplace: its public messages and IDs (docs/standards/coding.md, rule 1). -->
+
+</Project>

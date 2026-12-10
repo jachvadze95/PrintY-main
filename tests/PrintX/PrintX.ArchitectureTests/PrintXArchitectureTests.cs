@@ -28,11 +28,11 @@ public sealed class PrintXArchitectureTests
     public static TheoryData<string> PrintXProjects => [.. ProductSource.PrintX.ProjectFiles.Select(SourceTree.ProjectName)];
 
     [Fact]
-    public void The_suite_covers_the_Accounts_Catalog_and_Generation_modules()
+    public void The_suite_covers_all_six_PrintX_modules()
     {
         var modules = PrintXModules();
 
-        Assert.Superset(new HashSet<string>(["Accounts", "Catalog", "Generation"]), new HashSet<string>(modules));
+        Assert.Superset(new HashSet<string>(["Accounts", "Catalog", "Generation", "Marketplace", "Orders", "Billing"]), new HashSet<string>(modules));
     }
 
     [Theory]

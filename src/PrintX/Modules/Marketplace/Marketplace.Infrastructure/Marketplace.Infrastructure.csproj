@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Marketplace persistence and adapters, and MarketplaceModule, the module's registration in PrintX.Api. It references the
+    Endpoints project only so MarketplaceModule can map the module's endpoints.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Marketplace.Application\Marketplace.Application.csproj" />
+    <ProjectReference Include="..\Marketplace.Endpoints\Marketplace.Endpoints.csproj" />
+  </ItemGroup>
+
+</Project>

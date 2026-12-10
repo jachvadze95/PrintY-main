@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Orders persistence and adapters, and OrdersModule, the module's registration in PrintX.Api. It references the
+    Endpoints project only so OrdersModule can map the module's endpoints.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Orders.Application\Orders.Application.csproj" />
+    <ProjectReference Include="..\Orders.Endpoints\Orders.Endpoints.csproj" />
+  </ItemGroup>
+
+</Project>
