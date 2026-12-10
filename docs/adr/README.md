@@ -25,6 +25,7 @@ Every significant technical decision is recorded here. Agents must follow accept
 | [0019](0019-printx-web-bff-sign-in.md) | PrintX web sign-in uses a backend for frontend | Proposed |
 | [0020](0020-homelab-hosting-until-go-live.md) | Owner's Linux homelab hosts everything until go-live; PrusaSlicer runs on the host | Proposed |
 | [0021](0021-payments-provider-open-georgia-first.md) | Payment provider stays open; Georgia is the launch market | Proposed |
+| [0022](0022-printer-connectivity-edge-agent.md) | Printer connectivity through an outbound .NET edge agent and printer connectors | Proposed |
 | [0023](0023-first-3d-model-trellis-user-chosen-model.md) | First 3D model TRELLIS, user-chosen model | Proposed |
 
 ADRs 0001-0010 record the defaults of the approved plan (2026-12-08). The product owner can still override any of them in issue #1.
