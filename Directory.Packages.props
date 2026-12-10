@@ -77,4 +77,10 @@
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Security pins: transitive packages lifted past a known vulnerability. Remove a pin once the direct dependency brings a patched version. -->
+    <!-- GHSA-jhxf-6qff-p2jg (CVE-2026-128145): 10.0.0-10.0.15 vulnerable; arrives through Microsoft.IdentityModel.Tokens 8.19.2. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
+
 </Project>
