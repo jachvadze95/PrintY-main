@@ -18,12 +18,12 @@ The owner decided that creator is opt-in and self-service, with no approval step
 5. **Token pickup.** The access token lives 5 minutes. The BFF refresh grant (ADR 0019 decision 5) is expected to reissue it with `creator`, and a real-Keycloak test must prove that. The endpoint returns `sessionRefreshRequired`; a follow-up BFF slice adds a forced `POST /auth/refresh` that the frontend calls. Forced re-login is the fallback only.
 6. **Failures.** Keycloak 5xx, timeout or network error: 503 with `Retry-After`. Unknown user: 404. Keycloak 400, 401 or 403 (our own misconfiguration): generic 500, logged without secrets.
 7. **Permission scope of the service account: owner decision needed.**
-   - **A. Fine-grained admin permissions v2** (Keycloak 26.2 and later): `map-roles` limited to the `creator` role. A leaked secret can grant only `creator`. Trade-off: it needs the pinned Keycloak version to support it, and the realm import to carry it; otherwise it is set up by script.
+   - **A. Fine-grained admin permissions v2** (Keycloak 26.2 and later): `map-role` on the `creator` role only, plus a users permission (for example `view`) so the account can target users. A leaked secret can grant only `creator`. Trade-off: it needs the pinned Keycloak version to support it, and the realm import to carry it; otherwise it is set up by script.
    - **B. `realm-management` `manage-users`:** simple and importable, but it cannot be limited to one role. A leaked secret could grant `printx-admin` to any user, or edit and disable users.
    - **Recommendation: A.** If the implementer finds A cannot be imported or run on the pinned version, B ships only with the owner's explicit acceptance of that blast radius at merge. The PR that implements this is an owner merge in any case (authorization, secrets, realm config; ADR 0024).
 
 ## Consequences
-- ADR 0004 stays as written; its client list gains `printx-accounts` (confidential, service account) and its "APIs only validate JWTs" gains this one admin call. ADR 0004 gets a status line pointing here.
+- ADR 0004 gets only a status line pointing here, its text is not edited; its client list gains `printx-accounts` (confidential, service account) and its "APIs only validate JWTs" gains this one admin call.
 - #247 is reworked from #251: keep the profile-provisioning refactor and the concurrency test; drop the flag, migration and profile changes.
 - New package: `Testcontainers.Keycloak` (MIT) for one real-Keycloak test, with its reason in the PR.
 - A compromised PrintX.Api can now change roles within the scope chosen in decision 7; this is the main new risk, and the reason for recommending A.
