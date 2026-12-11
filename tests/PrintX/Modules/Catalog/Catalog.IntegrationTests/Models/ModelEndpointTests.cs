@@ -57,6 +57,15 @@ public sealed class ModelEndpointTests(CatalogApiFactory api)
     }
 
     [Fact]
+    public async Task Getting_a_model_with_an_id_that_is_not_a_guid_returns_400_problem_details()
+    {
+        using var response = await api.SendAsync(new(HttpMethod.Get, "/api/v1/models/not-a-guid"), api.Token(Guid.NewGuid()));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
     public async Task Listing_returns_only_own_models_newest_first_and_pages_them()
     {
         var owner = api.Token(Guid.NewGuid());
