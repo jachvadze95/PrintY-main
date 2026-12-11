@@ -37,6 +37,7 @@ public sealed class PrintXApiResourceTests
     [Theory]
     [InlineData("printx-db")]
     [InlineData("keycloak")]
+    [InlineData("keycloak-bootstrap")]
     public async Task PrintX_api_waits_for_the_resource(string resource)
     {
         var api = await PrintXApiAsync();

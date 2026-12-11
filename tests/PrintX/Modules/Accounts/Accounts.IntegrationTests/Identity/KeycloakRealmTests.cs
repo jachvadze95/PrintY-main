@@ -78,6 +78,16 @@ public sealed class KeycloakRealmTests(KeycloakRealmTests.RealmFixture keycloak)
         Assert.Equal(HttpStatusCode.Forbidden, status);
     }
 
+    // The adapter posts to the user id it has and never searches, so the permissions grant no view: a leaked secret reads no profile.
+    [Fact]
+    public async Task The_service_account_cannot_read_a_user()
+    {
+        var user = await keycloak.CreateUserAsync();
+
+        Assert.Equal(HttpStatusCode.Forbidden, await keycloak.ServiceAccountCallAsync(HttpMethod.Get, $"users/{user.Id}"));
+        Assert.Equal(HttpStatusCode.Forbidden, await keycloak.ServiceAccountCallAsync(HttpMethod.Get, $"users/{user.Id}/role-mappings/realm"));
+    }
+
     [Fact]
     public async Task The_service_account_cannot_reset_a_password()
     {

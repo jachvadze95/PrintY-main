@@ -4,7 +4,7 @@
 # What it sets up in the `printverse` realm, so that the service account can map the `creator` realm role and nothing else:
 #   1. turns on admin permissions for the realm (creates the `admin-permissions` client);
 #   2. a Role policy for the realm role `printx-accounts-delegate`, which only the service account user holds;
-#   3. permission `printx-accounts-users`: scopes `view` and `map-roles` on all Users, for that policy;
+#   3. permission `printx-accounts-users`: scope `map-roles` on all Users, for that policy (no `view`: it cannot read a profile);
 #   4. permission `printx-accounts-map-creator`: scope `map-role` on the Role `creator` only, for that policy.
 # No other permission exists, so mapping any other role, resetting a password, or deleting a user is refused (403).
 #
@@ -32,14 +32,26 @@ POLICY="printx-accounts-delegate"
 # First string value of a JSON key in the input: json_first id.
 json_first() { grep -o "\"$1\":\"[^\"]*\"" | head -n 1 | cut -d '"' -f 4; }
 
+# Secrets stay out of argv (visible in `ps`): the password is in a curl config file, the bearer token in a header file,
+# both mode 0600 in a private directory that is removed on exit.
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+chmod 700 "$WORK"
+umask 077
+# In a quoted curl config value a backslash and a double quote are escaped.
+cfg_escape() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+{
+  echo 'data-urlencode = "grant_type=password"'
+  echo 'data-urlencode = "client_id=admin-cli"'
+  printf 'data-urlencode = "username=%s"\n' "$(cfg_escape "$KEYCLOAK_ADMIN")"
+  printf 'data-urlencode = "password=%s"\n' "$(cfg_escape "$KEYCLOAK_ADMIN_PASSWORD")"
+} > "$WORK/token.conf"
+
 # The master realm token; Keycloak may still be importing the realm, so wait for it.
 TOKEN=""
 tries=0
 while [ -z "$TOKEN" ]; do
-  TOKEN="$(curl -s \
-    --data-urlencode "grant_type=password" --data-urlencode "client_id=admin-cli" \
-    --data-urlencode "username=$KEYCLOAK_ADMIN" --data-urlencode "password=$KEYCLOAK_ADMIN_PASSWORD" \
-    "$KEYCLOAK_URL/realms/master/protocol/openid-connect/token" | json_first access_token || true)"
+  TOKEN="$(curl -s -K "$WORK/token.conf" "$KEYCLOAK_URL/realms/master/protocol/openid-connect/token" | json_first access_token || true)"
   if [ -z "$TOKEN" ]; then
     tries=$((tries + 1))
     if [ "$tries" -ge 90 ]; then
@@ -49,16 +61,17 @@ while [ -z "$TOKEN" ]; do
     sleep 2
   fi
 done
+printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" > "$WORK/auth.conf"
 
 # api METHOD PATH [curl args]: fails (non-zero) on an HTTP error.
 api() {
   method="$1"; path="$2"; shift 2
-  curl -sS -f -X "$method" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" "$@" "$KEYCLOAK_URL/admin/realms/$REALM$path"
+  curl -sS -f -K "$WORK/auth.conf" -X "$method" -H "Content-Type: application/json" "$@" "$KEYCLOAK_URL/admin/realms/$REALM$path"
 }
 
 # The realm import creates the realm asynchronously with the container: wait until it answers.
 tries=0
-until curl -s -f -H "Authorization: Bearer $TOKEN" "$KEYCLOAK_URL/admin/realms/$REALM" > /dev/null; do
+until curl -s -f -K "$WORK/auth.conf" "$KEYCLOAK_URL/admin/realms/$REALM" > /dev/null; do
   tries=$((tries + 1))
   if [ "$tries" -ge 90 ]; then
     echo "bootstrap: realm $REALM not found at $KEYCLOAK_URL" >&2
@@ -97,8 +110,9 @@ add_permission() {
   fi
 }
 
-# view lets the service account find the user, map-roles lets it map roles to them: all users, as the user is not known in advance.
-add_permission "printx-accounts-users" "\"resourceType\":\"Users\",\"scopes\":[\"view\",\"map-roles\"],\"policies\":[\"$POLICY\"]"
+# map-roles lets it map roles to a user, any user as it is not known in advance. No `view`: the adapter posts to the user id it
+# already has and never searches, so the service account cannot read a profile.
+add_permission "printx-accounts-users" "\"resourceType\":\"Users\",\"scopes\":[\"map-roles\"],\"policies\":[\"$POLICY\"]"
 # map-role on the creator role alone: no permission exists for any other role, so any other role is refused.
 add_permission "printx-accounts-map-creator" "\"resourceType\":\"Roles\",\"scopes\":[\"map-role\"],\"resources\":[\"$CREATOR_ROLE_ID\"],\"policies\":[\"$POLICY\"]"
 

@@ -68,7 +68,7 @@ var keycloak = builder.AddKeycloak("keycloak", port: 18080, adminPassword: keycl
 
 // Fine-grained admin permissions of printx-accounts (ADR 0025, option 7A): the realm import cannot carry them, so this one-shot
 // container runs the idempotent script once Keycloak is up, and exits. It is the same script a deploy runs (deploy/README.md).
-builder.AddContainer("keycloak-bootstrap", "curlimages/curl", "8.11.1")
+var keycloakBootstrap = builder.AddContainer("keycloak-bootstrap", "curlimages/curl", "8.11.1")
     .WithEntrypoint("/bin/sh")
     .WithBindMount("../../deploy/keycloak/bootstrap-accounts-permissions.sh", "/bootstrap.sh", isReadOnly: true)
     .WithArgs("/bootstrap.sh")
@@ -84,6 +84,8 @@ var printxApi = builder.AddDotnetProject("printx-api", "../PrintX/PrintX.Api/Pri
     .WaitFor(rabbitmq)
     .WithReference(keycloak)
     .WaitFor(keycloak)
+    // Turning the creator role on needs the permissions the bootstrap creates: start only after it has finished.
+    .WaitForCompletion(keycloakBootstrap)
     .WithEnvironment("FileStorage__Local__RootPath", Path.GetFullPath(Path.Join(builder.AppHostDirectory, "..", "..", ".data", "printx-files")))
     .WithEnvironment("Keycloak__Admin__ClientSecret", printxAccountsClientSecret);
 
