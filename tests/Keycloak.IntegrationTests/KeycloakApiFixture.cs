@@ -119,11 +119,29 @@ public sealed partial class KeycloakApiFixture : WebApplicationFactory<Program>,
     /// </summary>
     public async Task<JsonObject> SignInAsync(TestUser user, string scope)
     {
+        var (error, token) = await TrySignInAsync(user, scope);
+        Assert.True(token is not null, $"Keycloak refused the sign-in with scope '{scope}': {error}");
+        return token;
+    }
+
+    /// <summary>
+    /// <see cref="SignInAsync"/>, but when Keycloak refuses the first request (an <c>error</c> on the redirect URI, as for a scope the
+    /// client may not have) the error comes back instead of failing.
+    /// </summary>
+    public async Task<(string? Error, JsonObject? Token)> TrySignInAsync(TestUser user, string scope)
+    {
         var verifier = Base64Url(RandomNumberGenerator.GetBytes(48));
         var state = Base64Url(RandomNumberGenerator.GetBytes(16));
 
         using var browser = NewBrowser();
         using var loginPage = await browser.GetAsync(AuthorizeUrl(scope, state, verifier), TestContext.Current.CancellationToken);
+        if (loginPage.StatusCode == HttpStatusCode.Found)
+        {
+            var refused = System.Web.HttpUtility.ParseQueryString(loginPage.Headers.Location!.Query)["error"];
+            Assert.False(string.IsNullOrEmpty(refused), $"Unexpected redirect {loginPage.Headers.Location}");
+            return (refused, null);
+        }
+
         var html = await loginPage.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.True(loginPage.StatusCode == HttpStatusCode.OK, $"Login page: {(int)loginPage.StatusCode} {Location(loginPage)} {html}");
 
@@ -152,7 +170,7 @@ public sealed partial class KeycloakApiFixture : WebApplicationFactory<Program>,
         var code = query["code"];
         Assert.False(string.IsNullOrEmpty(code), $"No code in the redirect {redirect}");
 
-        return await TokenAsync(new Dictionary<string, string>
+        var token = await TokenAsync(new Dictionary<string, string>
         {
             ["grant_type"] = "authorization_code",
             ["client_id"] = WebClient,
@@ -161,22 +179,7 @@ public sealed partial class KeycloakApiFixture : WebApplicationFactory<Program>,
             ["redirect_uri"] = WebRedirectUri,
             ["code_verifier"] = verifier,
         });
-    }
-
-    /// <summary>
-    /// The first request of the code flow with <paramref name="scope"/>, and the redirect Keycloak answers with when it refuses the
-    /// request (an error on the redirect URI); empty when it shows the login page.
-    /// </summary>
-    public async Task<string?> AuthorizationErrorAsync(string scope)
-    {
-        using var browser = NewBrowser();
-        var verifier = Base64Url(RandomNumberGenerator.GetBytes(48));
-        using var response = await browser.GetAsync(
-            AuthorizeUrl(scope, Base64Url(RandomNumberGenerator.GetBytes(16)), verifier),
-            TestContext.Current.CancellationToken);
-        return response.StatusCode == HttpStatusCode.Found
-            ? System.Web.HttpUtility.ParseQueryString(response.Headers.Location!.Query)["error"]
-            : null;
+        return (null, token);
     }
 
     private static HttpClient NewBrowser() => new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
@@ -186,7 +189,6 @@ public sealed partial class KeycloakApiFixture : WebApplicationFactory<Program>,
         + $"?client_id={WebClient}&response_type=code&scope={Uri.EscapeDataString(scope)}"
         + $"&redirect_uri={Uri.EscapeDataString(WebRedirectUri)}&state={state}"
         + $"&code_challenge={Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))}&code_challenge_method=S256";
-
 
     /// <summary>The <c>printy-agent</c> client credentials grant.</summary>
     public Task<JsonObject> AgentTokenAsync() => TokenAsync(new Dictionary<string, string>

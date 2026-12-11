@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 
 namespace Keycloak.IntegrationTests;
 
@@ -35,13 +36,22 @@ public sealed class RealmLoginTests(KeycloakApiFixture keycloak)
     }
 
     [Fact]
-    public async Task Asking_for_offline_access_is_refused_so_no_offline_token_can_be_issued()
+    public async Task Asking_for_offline_access_never_gives_an_offline_token()
     {
-        // The realm export leaves offline_access out of the client's scopes (#72). Keycloak 26.8 answers the request with
-        // an invalid_scope error on the redirect URI, before any login, rather than ignoring the scope.
-        var error = await keycloak.AuthorizationErrorAsync("openid offline_access");
+        // The realm export leaves offline_access out of the client's scopes (#72). Keycloak 26.8 refuses the request with
+        // invalid_scope; a version that ignores the scope instead must still issue no offline token.
+        var user = await keycloak.CreateUserAsync();
 
-        Assert.Equal("invalid_scope", error);
+        var (error, token) = await keycloak.TrySignInAsync(user, "openid offline_access");
+
+        if (token is null)
+        {
+            Assert.Equal("invalid_scope", error);
+            return;
+        }
+
+        Assert.DoesNotContain("offline_access", token["scope"]!.GetValue<string>().Split(' '));
+        Assert.Equal("Refresh", Tokens.Type(Tokens.Claims(token["refresh_token"]!.GetValue<string>())));
     }
 
     [Fact]
@@ -64,7 +74,9 @@ public sealed class RealmLoginTests(KeycloakApiFixture keycloak)
 
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.True(response.StatusCode == HttpStatusCode.OK, $"{(int)response.StatusCode} {body}");
-        Assert.Contains("\"user\"", body, StringComparison.Ordinal);
+        var me = JsonNode.Parse(body)!;
+        Assert.Equal(Tokens.Claims(token["access_token"]!.GetValue<string>())["sub"]!.GetValue<string>(), me["subject"]!.GetValue<string>());
+        Assert.Contains("user", me["roles"]!.AsArray().Select(r => r!.GetValue<string>()));
     }
 
     [Fact]
