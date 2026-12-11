@@ -43,6 +43,11 @@
         "description": "PrintX user who sells models. Opt-in: PrintX.Api assigns it on request. Id pinned (KeycloakAdminOptions)."
       },
       {
+        "id": "7e2f4a9c-1d83-4b65-a0c7-3f9d6e5b8a12",
+        "name": "printx-accounts-delegate",
+        "description": "Held only by the printx-accounts service account. Its admin permissions (bootstrap-accounts-permissions.sh) allow mapping the creator role."
+      },
+      {
         "name": "printx-admin",
         "description": "Administrator of PrintX. Grants nothing in PrintY."
       },
@@ -85,24 +90,18 @@
     {
       "client": "printy-admin",
       "roles": ["operator", "printy-admin"]
+    },
+    {
+      "client": "printx-accounts",
+      "roles": ["printx-accounts-delegate"]
     }
   ],
-  "clientScopeMappings": {
-    "realm-management": [
-      {
-        "client": "printx-accounts",
-        "roles": ["manage-users"]
-      }
-    ]
-  },
   "users": [
     {
       "username": "service-account-printx-accounts",
       "enabled": true,
       "serviceAccountClientId": "printx-accounts",
-      "clientRoles": {
-        "realm-management": ["manage-users"]
-      }
+      "realmRoles": ["printx-accounts-delegate"]
     }
   ],
   "clients": [
@@ -265,7 +264,7 @@
     {
       "clientId": "printx-accounts",
       "name": "PrintX Accounts (role admin)",
-      "description": "Service account of PrintX.Api: assigns the creator realm role (ADR 0004). Client credentials only, holds only manage-users. Secret from PRINTX_ACCOUNTS_CLIENT_SECRET. Scope kc-admin-api: Keycloak 26.8.2+ rejects admin API tokens without it.",
+      "description": "Service account of PrintX.Api: assigns the creator realm role (ADR 0025). Client credentials only; secret from PRINTX_ACCOUNTS_CLIENT_SECRET. Needs scope kc-admin-api (Keycloak 26.8.2+).",
       "enabled": true,
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",

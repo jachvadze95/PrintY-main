@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <None Include="..\..\..\..\..\deploy\keycloak\printverse-realm.json" Link="Keycloak\printverse-realm.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\..\..\deploy\keycloak\bootstrap-accounts-permissions.sh" Link="Keycloak\bootstrap-accounts-permissions.sh" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

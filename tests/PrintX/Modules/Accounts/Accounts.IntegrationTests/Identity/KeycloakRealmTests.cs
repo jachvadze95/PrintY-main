@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Accounts.Application.Identity;
@@ -64,6 +65,42 @@ public sealed class KeycloakRealmTests(KeycloakRealmTests.RealmFixture keycloak)
             () => keycloak.RoleAdmin(secret: "not-the-secret").AssignRealmRoleAsync(user.Id, RealmRoles.Creator, TestContext.Current.CancellationToken));
     }
 
+    // ADR 0025 option 7A: the same token that may map creator may do nothing else. Each call targets a real user.
+    [Fact]
+    public async Task The_service_account_cannot_map_any_other_role()
+    {
+        var user = await keycloak.CreateUserAsync();
+        var admin = await keycloak.RoleIdAsync(RealmRoles.PrintXAdmin);
+
+        var status = await keycloak.ServiceAccountCallAsync(
+            HttpMethod.Post, $"users/{user.Id}/role-mappings/realm", new[] { new { id = admin, name = RealmRoles.PrintXAdmin } });
+
+        Assert.Equal(HttpStatusCode.Forbidden, status);
+    }
+
+    [Fact]
+    public async Task The_service_account_cannot_reset_a_password()
+    {
+        var user = await keycloak.CreateUserAsync();
+
+        var status = await keycloak.ServiceAccountCallAsync(
+            HttpMethod.Put, $"users/{user.Id}/reset-password", new { type = "password", value = "Taken-Over-1234!", temporary = false });
+
+        Assert.Equal(HttpStatusCode.Forbidden, status);
+    }
+
+    [Fact]
+    public async Task The_service_account_cannot_delete_a_user()
+    {
+        var user = await keycloak.CreateUserAsync();
+
+        var status = await keycloak.ServiceAccountCallAsync(HttpMethod.Delete, $"users/{user.Id}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, status);
+        // The user is still there and can sign in.
+        Assert.NotNull((await keycloak.SignInAsync(user)).AccessToken);
+    }
+
     private static List<string> RolesOf(string accessToken)
     {
         var token = new JwtSecurityTokenHandler().ReadJwtToken(accessToken);
@@ -110,6 +147,52 @@ public sealed class KeycloakRealmTests(KeycloakRealmTests.RealmFixture keycloak)
             client["directAccessGrantsEnabled"] = true;
             using var update = await SendAsync(HttpMethod.Put, Url($"clients/{client["id"]!.GetValue<string>()}"), admin, JsonContent.Create(client));
             update.EnsureSuccessStatusCode();
+
+            await RunBootstrapAsync();
+        }
+
+        // The script the AppHost and the deploy run after the realm import: fine-grained permissions of printx-accounts (ADR 0025).
+        // Run twice: it must be idempotent.
+        private async Task RunBootstrapAsync()
+        {
+            for (var run = 1; run <= 2; run++)
+            {
+                var info = new System.Diagnostics.ProcessStartInfo("sh") { RedirectStandardOutput = true, RedirectStandardError = true };
+                info.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "Keycloak", "bootstrap-accounts-permissions.sh"));
+                info.Environment["KEYCLOAK_URL"] = _container.GetBaseAddress().TrimEnd('/');
+                info.Environment["KEYCLOAK_ADMIN"] = "admin";
+                info.Environment["KEYCLOAK_ADMIN_PASSWORD"] = AdminPassword;
+                using var process = System.Diagnostics.Process.Start(info)!;
+                var output = await Task.WhenAll(process.StandardOutput.ReadToEndAsync(), process.StandardError.ReadToEndAsync());
+                await process.WaitForExitAsync();
+                Assert.True(process.ExitCode == 0, $"bootstrap run {run} exited {process.ExitCode}: {output[0]} {output[1]}");
+            }
+        }
+
+        /// <summary>The status of a call to the admin API made with the service account's own token, as PrintX.Api would.</summary>
+        public async Task<HttpStatusCode> ServiceAccountCallAsync(HttpMethod method, string path, object? body = null)
+        {
+            var token = await ServiceAccountTokenAsync();
+            using var response = await SendAsync(method, Url(path), token, body is null ? null : JsonContent.Create(body));
+            return response.StatusCode;
+        }
+
+        public async Task<string> RoleIdAsync(string name)
+        {
+            using var response = await SendAsync(HttpMethod.Get, Url($"roles/{name}"), await AdminTokenAsync(), content: null);
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync<JsonObject>())!["id"]!.GetValue<string>();
+        }
+
+        private async Task<string> ServiceAccountTokenAsync()
+        {
+            var token = await TokenAsync(new Dictionary<string, string>
+            {
+                ["grant_type"] = "client_credentials",
+                ["client_id"] = "printx-accounts",
+                ["client_secret"] = AccountsSecret,
+            });
+            return token["access_token"]!.GetValue<string>();
         }
 
         public async ValueTask DisposeAsync()
