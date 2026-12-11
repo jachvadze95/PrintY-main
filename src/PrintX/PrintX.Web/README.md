@@ -10,6 +10,9 @@ npm run typecheck
 npm test
 ```
 
+End-to-end sign-in journey (Playwright, needs the AppHost stack running):
+`npm run e2e -w @printverse/printx-web-e2e`, see `tests/PrintX/PrintX.Web.E2E/README.md`.
+
 ## BFF sign-in
 
 The browser never holds a token. The server resolves the session on each request and hands the

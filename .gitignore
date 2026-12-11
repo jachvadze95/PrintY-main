@@ -382,3 +382,8 @@ src/**/coverage/
 !.env.example
 appsettings.*.Local.json
 *.jwk
+
+# Playwright
+test-results/
+playwright-report/
+!tests/PrintX/PrintX.Web.E2E/
