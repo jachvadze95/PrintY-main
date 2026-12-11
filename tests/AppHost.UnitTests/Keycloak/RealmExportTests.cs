@@ -161,7 +161,9 @@ public sealed partial class RealmExportTests
     }
 
     // ADR 0004 (amended): PrintX.Api gives a user the creator role through the admin API with this client. It holds only
-    // manage-users: it can map roles, so a leaked secret could also map printx-admin (accepted and recorded on #247).
+    // manage-users: it can map roles, but also reset the password of and delete any user, so a leaked secret is account
+    // takeover of every user, not only a printx-admin grant. ADR 0025 option 7A (fine-grained map-roles on creator only)
+    // is the narrower alternative; plain manage-users is the risk the owner accepts or declines at merge.
     [Fact]
     public void Accounts_client_is_a_confidential_service_account_with_only_manage_users()
     {

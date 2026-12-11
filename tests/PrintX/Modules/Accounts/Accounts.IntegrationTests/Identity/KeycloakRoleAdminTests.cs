@@ -98,12 +98,14 @@ public sealed class KeycloakRoleAdminTests : IDisposable
     }
 
     [Fact]
-    public async Task An_unknown_role_is_a_misconfiguration()
+    public async Task A_404_is_an_unknown_user_whatever_the_message_says()
     {
         _keycloak.AssignStatus = HttpStatusCode.NotFound;
-        _keycloak.AssignBody = """{"error":"Role not found"}""";
+        _keycloak.AssignBody = """{"error":"Utilisateur introuvable"}""";
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => AssignAsync());
+        var result = await AssignAsync();
+
+        Assert.Equal(AccountsErrors.UserNotFound, result.Error);
     }
 
     [Theory]

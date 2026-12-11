@@ -54,13 +54,9 @@ public sealed partial class KeycloakRoleAdmin(
                 return await ToResultAsync(response, cancellationToken);
             }
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex) when (KeycloakOutage.Is(ex, cancellationToken))
         {
-            throw new IdentityProviderUnavailableException("Keycloak could not be reached.", ex);
-        }
-        catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
-        {
-            throw new IdentityProviderUnavailableException("Keycloak did not answer in time.", ex);
+            throw new IdentityProviderUnavailableException("Keycloak could not be reached or did not answer in time.", ex);
         }
     }
 
@@ -92,12 +88,16 @@ public sealed partial class KeycloakRoleAdmin(
         }
 
         var error = await ReadErrorAsync(response, cancellationToken);
-        if (response.StatusCode == HttpStatusCode.NotFound && error.Contains("User", StringComparison.OrdinalIgnoreCase))
+
+        // 404 is the user: Keycloak's message text is not a stable contract, so it is not matched. A wrong pinned role id is a
+        // 404 too; it is logged here, and the real-Keycloak test fails first if the export and the options disagree.
+        if (response.StatusCode == HttpStatusCode.NotFound)
         {
+            NotFound(logger, error);
             return AccountsErrors.UserNotFound;
         }
 
-        // 400, 401 after the retry, 403, or 404 for the role: the client, its permissions, the role id or the realm is wrong.
+        // 400, 401 after the retry or 403: the client, its permissions, the role id or the realm is wrong.
         Misconfigured(logger, $"Keycloak answered {status} ({error})");
         throw new InvalidOperationException($"Keycloak refused the role assignment with {status}.");
     }
@@ -123,6 +123,9 @@ public sealed partial class KeycloakRoleAdmin(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Keycloak admin access is misconfigured: {Reason}")]
     private static partial void Misconfigured(ILogger logger, string reason);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Keycloak answered the role assignment with 404 ({Error}); treated as an unknown user")]
+    private static partial void NotFound(ILogger logger, string error);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Keycloak answered the role assignment with {Status}")]
     private static partial void ServerError(ILogger logger, int status);
