@@ -6,7 +6,8 @@
   },
   "nav": {
     "label": "Main",
-    "profile": "Profile"
+    "profile": "Profile",
+    "viewer": "Viewer"
   },
   "home": {
     "title": "Create, share and print 3D models",
@@ -27,5 +28,15 @@
     "subject": "User ID",
     "roles": "Roles",
     "noRoles": "No roles"
+  },
+  "viewer": {
+    "title": "3D viewer",
+    "intro": "Choose an STL file from your computer to look at it. The file stays in your browser and is not uploaded.",
+    "chooseFile": "STL file",
+    "empty": "No file chosen yet.",
+    "loading": "Loading the model…",
+    "error": "This file could not be read as an STL model.",
+    "tooLarge": "This file is larger than {max} MB. Choose a smaller STL file.",
+    "label": "3D view of {name}. Drag to rotate, scroll or plus and minus keys to zoom, right-drag or arrow keys to move."
   }
 }
