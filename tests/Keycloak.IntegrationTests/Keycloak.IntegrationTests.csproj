@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <!-- WebApplicationFactory<Program>: the real PrintX.Api host in memory, validating tokens of the real Keycloak. -->
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <!-- Real Keycloak with the committed realm export (#88); same version as the other Testcontainers modules. -->
+    <PackageReference Include="Testcontainers.Keycloak" />
+    <!-- Real PostgreSQL for the host's Wolverine message store (docs/standards/testing.md). -->
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <!-- The broker the host provisions and connects to at startup (ADR 0016). -->
+    <PackageReference Include="Testcontainers.RabbitMq" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PrintX\PrintX.Api\PrintX.Api.csproj" />
+    <ProjectReference Include="..\BuildingBlocks\BuildingBlocks.Testing\BuildingBlocks.Testing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\deploy\keycloak\printverse-realm.json" Link="Keycloak\printverse-realm.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
