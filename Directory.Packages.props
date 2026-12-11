@@ -74,6 +74,8 @@
     <!-- Core library for building the CI slice-test image (#96); same version as the modules below. -->
     <PackageVersion Include="Testcontainers" Version="4.17.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
+    <!-- Real Keycloak with the committed realm export, for the creator-role test (#247); same version as the other Testcontainers. -->
+    <PackageVersion Include="Testcontainers.Keycloak" Version="4.17.0" />
     <!-- RabbitMQ for the outbox-to-broker-to-inbox test (ADR 0016); same version as Testcontainers.PostgreSql. -->
     <PackageVersion Include="Testcontainers.RabbitMq" Version="4.17.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />

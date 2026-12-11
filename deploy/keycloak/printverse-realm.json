@@ -38,8 +38,9 @@
         "description": "Signed-in PrintX user: owns models, places orders. Granted to every new account."
       },
       {
+        "id": "b6d3c1a2-5f47-4e8b-9a10-2c7e4d8f1a36",
         "name": "creator",
-        "description": "PrintX user who sells models."
+        "description": "PrintX user who sells models. Self-service: PrintX.Api (client printx-accounts) assigns it on request. The id is pinned so that client needs no role lookup (KeycloakAdminOptions.DefaultCreatorRoleId)."
       },
       {
         "name": "printx-admin",
@@ -84,6 +85,24 @@
     {
       "client": "printy-admin",
       "roles": ["operator", "printy-admin"]
+    }
+  ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "printx-accounts",
+        "roles": ["manage-users"]
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "service-account-printx-accounts",
+      "enabled": true,
+      "serviceAccountClientId": "printx-accounts",
+      "clientRoles": {
+        "realm-management": ["manage-users"]
+      }
     }
   ],
   "clients": [
@@ -242,6 +261,30 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "printx-accounts",
+      "name": "PrintX Accounts (role admin)",
+      "description": "Service account of PrintX.Api: gives a signed-in user the creator realm role through the Keycloak admin API (ADR 0004, amended). Confidential client, client credentials only, only the realm-management role manage-users. The secret is supplied at runtime from the PRINTX_ACCOUNTS_CLIENT_SECRET environment variable.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${PRINTX_ACCOUNTS_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "consentRequired": false,
+      "fullScopeAllowed": false,
+      "protocol": "openid-connect",
+      "redirectUris": [],
+      "webOrigins": [],
+      "defaultClientScopes": ["acr", "roles", "basic"],
+      "optionalClientScopes": [],
+      "attributes": {
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false"
+      }
     }
   ]
 }

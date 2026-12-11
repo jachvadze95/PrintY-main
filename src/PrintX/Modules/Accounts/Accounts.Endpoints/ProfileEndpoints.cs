@@ -1,3 +1,4 @@
+using Accounts.Application.Features.Profile.EnableCreator;
 using Accounts.Application.Features.Profile.GetProfile;
 using Accounts.Application.Features.Profile.UpdateProfile;
 using Accounts.Application.Profiles;
@@ -38,7 +39,23 @@ public static class ProfileEndpoints
             .WithDescription(UpdateProfileValidator.Rules)
             .ProducesValidationProblem();
 
+        group.MapPost("/creator", EnableCreatorAsync)
+            .WithName("EnableCreator")
+            .WithSummary("Gives the signed-in user the creator role (a Keycloak realm role); idempotent.")
+            .WithDescription("sessionRefreshRequired is true when the role was just assigned: the current access token does not carry it yet, so the session must refresh.")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
         return group;
+    }
+
+    internal static async Task<Results<Ok<CreatorResponse>, ProblemHttpResult>> EnableCreatorAsync(
+        IMessageBus bus, CancellationToken cancellationToken)
+    {
+        var result = await bus.InvokeAsync<Result<CreatorResponse>>(new EnableCreatorCommand(), cancellationToken);
+        return result.Match<Results<Ok<CreatorResponse>, ProblemHttpResult>>(
+            response => TypedResults.Ok(response),
+            error => error.ToProblem());
     }
 
     internal static async Task<Results<Ok<ProfileResponse>, ProblemHttpResult>> GetAsync(

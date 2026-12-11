@@ -96,6 +96,63 @@
         ]
       }
     },
+    "/api/v1/accounts/profile/creator": {
+      "post": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Gives the signed-in user the creator role (a Keycloak realm role); idempotent.",
+        "description": "sessionRefreshRequired is true when the role was just assigned: the current access token does not carry it yet, so the session must refresh.",
+        "operationId": "EnableCreator",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/models": {
       "post": {
         "tags": [
@@ -464,6 +521,21 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "CreatorResponse": {
+        "required": [
+          "creator",
+          "sessionRefreshRequired"
+        ],
+        "type": "object",
+        "properties": {
+          "creator": {
+            "type": "boolean"
+          },
+          "sessionRefreshRequired": {
+            "type": "boolean"
           }
         }
       },

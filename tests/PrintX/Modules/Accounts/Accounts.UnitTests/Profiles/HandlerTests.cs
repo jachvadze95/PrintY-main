@@ -1,9 +1,13 @@
+using Accounts.Application.Features.Profile.EnableCreator;
 using Accounts.Application.Features.Profile.GetProfile;
 using Accounts.Application.Features.Profile.UpdateProfile;
+using Accounts.Application.Identity;
 using Accounts.Application.Profiles;
 using Accounts.Domain;
 using Accounts.Domain.Profiles;
 using BuildingBlocks.Application.Messaging;
+using BuildingBlocks.Application.Security;
+using BuildingBlocks.Domain.Results;
 using BuildingBlocks.Testing.Time;
 
 namespace Accounts.UnitTests.Profiles;
@@ -86,6 +90,70 @@ public sealed class HandlerTests
         Assert.Equal(AccountsErrors.Unauthenticated, result.Error);
     }
 
+    [Fact]
+    public async Task Enabling_the_creator_role_assigns_it_to_the_caller_and_asks_for_a_session_refresh()
+    {
+        var roles = new FakeRoles();
+
+        var result = await EnableCreatorHandler.HandleAsync(new(), new FakeUser(User, "Ann"), roles, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new CreatorResponse(Creator: true, SessionRefreshRequired: true), result.Value);
+        Assert.Equal([(User, RealmRoles.Creator)], roles.Assigned);
+    }
+
+    [Fact]
+    public async Task Enabling_the_creator_role_when_the_token_has_it_makes_no_call()
+    {
+        var roles = new FakeRoles();
+
+        var result = await EnableCreatorHandler.HandleAsync(new(), new FakeUser(User, "Ann", RealmRoles.Creator), roles, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new CreatorResponse(Creator: true, SessionRefreshRequired: false), result.Value);
+        Assert.Empty(roles.Assigned);
+    }
+
+    [Fact]
+    public async Task Enabling_the_creator_role_twice_without_a_new_token_is_idempotent()
+    {
+        var roles = new FakeRoles();
+        var user = new FakeUser(User, "Ann");
+
+        var first = await EnableCreatorHandler.HandleAsync(new(), user, roles, TestContext.Current.CancellationToken);
+        var second = await EnableCreatorHandler.HandleAsync(new(), user, roles, TestContext.Current.CancellationToken);
+
+        Assert.Equal(first.Value, second.Value);
+    }
+
+    [Fact]
+    public async Task Enabling_the_creator_role_for_a_user_the_identity_provider_does_not_know_fails_not_found()
+    {
+        var roles = new FakeRoles { Failure = AccountsErrors.UserNotFound };
+
+        var result = await EnableCreatorHandler.HandleAsync(new(), new FakeUser(User, "Ann"), roles, TestContext.Current.CancellationToken);
+
+        Assert.Equal(AccountsErrors.UserNotFound, result.Error);
+    }
+
+    [Fact]
+    public async Task Enabling_the_creator_role_lets_an_identity_provider_outage_surface()
+    {
+        var roles = new FakeRoles { Outage = true };
+
+        await Assert.ThrowsAsync<IdentityProviderUnavailableException>(
+            () => EnableCreatorHandler.HandleAsync(new(), new FakeUser(User, "Ann"), roles, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Enabling_the_creator_role_without_a_caller_subject_fails_unauthenticated()
+    {
+        var roles = new FakeRoles();
+
+        var result = await EnableCreatorHandler.HandleAsync(new(), new FakeUser(null, null), roles, TestContext.Current.CancellationToken);
+
+        Assert.Equal(AccountsErrors.Unauthenticated, result.Error);
+        Assert.Empty(roles.Assigned);
+    }
+
     [Theory]
     [InlineData("Annie", true)]
     [InlineData("  Annie  ", true)]
@@ -106,7 +174,7 @@ public sealed class HandlerTests
         Assert.Equal(nameof(UpdateProfileCommand.DisplayName), Assert.Single(result.Errors).PropertyName);
     }
 
-    private sealed class FakeUser(string? subject, string? name) : ICurrentUser
+    private sealed class FakeUser(string? subject, string? name, params string[] roles) : ICurrentUser
     {
         public bool IsAuthenticated => subject is not null;
 
@@ -114,7 +182,7 @@ public sealed class HandlerTests
 
         public string? Name => name;
 
-        public bool IsInRole(string role) => false;
+        public bool IsInRole(string role) => roles.Contains(role);
     }
 
     private sealed class FakeProfiles : IProfileRepository
@@ -136,6 +204,31 @@ public sealed class HandlerTests
             Added.Add(profile);
             Existing ??= profile;
             return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeRoles : IIdentityRoleAdmin
+    {
+        public List<(string Subject, string Role)> Assigned { get; } = [];
+
+        public Error? Failure { get; init; }
+
+        public bool Outage { get; init; }
+
+        public Task<Result> AssignRealmRoleAsync(string subject, string role, CancellationToken cancellationToken)
+        {
+            if (Outage)
+            {
+                throw new IdentityProviderUnavailableException();
+            }
+
+            if (Failure is { } failure)
+            {
+                return Task.FromResult<Result>(failure);
+            }
+
+            Assigned.Add((subject, role));
+            return Task.FromResult(Result.Success());
         }
     }
 }

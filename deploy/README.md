@@ -25,7 +25,9 @@ No secrets here; they come from the environment.
 
 `keycloak/printverse-realm.json` also holds `${PRINTX_WEB_CLIENT_SECRET}` for the `printx-web` client, which is confidential since ADR 0019 (the Nuxt server signs in with it). Treat it exactly like `PRINTY_AGENT_CLIENT_SECRET`: the Keycloak service gets `PRINTX_WEB_CLIENT_SECRET: ${PRINTX_WEB_CLIENT_SECRET:?}`, and the `printx-web` service gets the same value as `NUXT_OIDC_CLIENT_SECRET`. The AppHost generates it as the parameter `printx-web-client-secret`.
 
-**An existing local Keycloak data volume skips the realm import**, so it keeps the old public `printx-web` client and sign-in fails. Reset it once: stop the AppHost, delete the Keycloak data volume (Docker Desktop, Volumes, the `keycloak` one), start again. Local dev users in it are lost; recreate them.
+The realm export also holds `${PRINTX_ACCOUNTS_CLIENT_SECRET}` for `printx-accounts`, the service account PrintX.Api uses to give a user the `creator` realm role through the Keycloak admin API (#247, opt-in creator). Same handling again: Keycloak gets `PRINTX_ACCOUNTS_CLIENT_SECRET`, and `printx-api` gets the same value as `Keycloak__Admin__ClientSecret` (the AppHost parameter `printx-accounts-client-secret`). The client holds only `manage-users` on `realm-management`. Because `manage-users` cannot be limited to one role, a leaked secret could also grant `printx-admin`: keep it out of logs and files, and rotate it by changing the variable on both sides. The `creator` role id is pinned in the export (the adapter posts it), so a realm that was not imported from this file needs `Keycloak__Admin__CreatorRoleId` set to its own id.
+
+**An existing local Keycloak data volume skips the realm import**, so it keeps the old public `printx-web` client and sign-in fails (and has no `printx-accounts` client, so turning the creator role on fails). Reset it once: stop the AppHost, delete the Keycloak data volume (Docker Desktop, Volumes, the `keycloak` one), start again. Local dev users in it are lost; recreate them.
 
 ## Secrets on the beta host
 

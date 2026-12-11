@@ -1,6 +1,5 @@
 using Accounts.Application.Profiles;
 using Accounts.Domain;
-using Accounts.Domain.Profiles;
 using BuildingBlocks.Application.Messaging;
 using BuildingBlocks.Domain.Results;
 
@@ -24,21 +23,7 @@ public static class GetProfileHandler
             return AccountsErrors.Unauthenticated;
         }
 
-        if (await profiles.GetAsync(userId, cancellationToken) is { } existing)
-        {
-            return ProfileResponse.From(existing);
-        }
-
-        var created = UserProfile.CreateDefault(userId, currentUser.Name, clock);
-        if (created.IsFailure)
-        {
-            return created.Error;
-        }
-
-        await profiles.AddIfMissingAsync(created.Value, cancellationToken);
-
-        // Read back: with a concurrent first request, the profile of whichever insert won.
-        var stored = await profiles.GetAsync(userId, cancellationToken);
-        return stored is null ? ProfileResponse.From(created.Value) : ProfileResponse.From(stored);
+        var profile = await ProfileProvisioner.GetOrCreateAsync(userId, currentUser.Name, profiles, clock, cancellationToken);
+        return profile.IsFailure ? profile.Error : ProfileResponse.From(profile.Value);
     }
 }
