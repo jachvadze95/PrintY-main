@@ -14,5 +14,12 @@ public interface ICurrentUser
     /// </summary>
     string? Subject { get; }
 
+    /// <summary>
+    /// The name the identity provider gives the caller: the token's <c>name</c> claim, else <c>preferred_username</c>.
+    /// <see langword="null"/> when the caller is not authenticated or the token carries neither. For defaults such as a
+    /// first display name only; never an identifier. Implementations that do not know it can keep the default.
+    /// </summary>
+    string? Name => null;
+
     bool IsInRole(string role);
 }

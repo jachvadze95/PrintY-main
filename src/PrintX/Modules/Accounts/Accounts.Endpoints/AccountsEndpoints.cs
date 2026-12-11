@@ -10,9 +10,9 @@ public static class AccountsEndpoints
     public const string Prefix = "/api/v1/accounts";
 
     /// <summary>
-    /// Maps the Accounts module's endpoint group. It has no endpoints yet; each slice maps its own route on the group
-    /// and still declares its authorization (docs/standards/api.md). The group requires an authenticated user, so a
-    /// route added without a declaration is not anonymous.
+    /// Maps the Accounts module's endpoint group and its slices' routes. Each slice declares its authorization
+    /// (docs/standards/api.md); the group also requires an authenticated user, so a route added without a declaration is
+    /// not anonymous.
     /// </summary>
     public static RouteGroupBuilder MapAccountsEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -20,6 +20,7 @@ public static class AccountsEndpoints
 
         var group = endpoints.MapGroup(Prefix).WithTags("Accounts");
         group.RequireAuthorization();
+        group.MapProfileEndpoints();
         return group;
     }
 }

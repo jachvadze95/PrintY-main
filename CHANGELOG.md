@@ -4,6 +4,11 @@ User-visible changes to PrintX and PrintY. The format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+### 2026-12-11
+
+#### Added
+- PrintX: Accounts profile, with reading your own profile and renaming its display name (#241).
+
 ### 2026-12-10
 
 #### Added

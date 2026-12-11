@@ -6,6 +6,12 @@ public static class KeycloakClaimTypes
     /// <summary>Stable id of the user or service account. The only claim that identifies a user in logs.</summary>
     public const string Subject = "sub";
 
+    /// <summary>The user's full name, when the realm releases it.</summary>
+    public const string Name = "name";
+
+    /// <summary>The user's login name.</summary>
+    public const string PreferredUsername = "preferred_username";
+
     /// <summary>The client the token was issued to.</summary>
     public const string AuthorizedParty = "azp";
 

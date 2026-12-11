@@ -14,5 +14,11 @@ public sealed class HttpContextCurrentUser(IHttpContextAccessor httpContextAcces
 
     public string? Subject => AuthenticatedUser?.FindFirst(KeycloakClaimTypes.Subject)?.Value;
 
+    public string? Name =>
+        FirstNonBlank(AuthenticatedUser?.FindFirst(KeycloakClaimTypes.Name)?.Value, AuthenticatedUser?.FindFirst(KeycloakClaimTypes.PreferredUsername)?.Value);
+
     public bool IsInRole(string role) => AuthenticatedUser?.IsInRole(role) == true;
+
+    private static string? FirstNonBlank(string? first, string? second) =>
+        !string.IsNullOrWhiteSpace(first) ? first : !string.IsNullOrWhiteSpace(second) ? second : null;
 }
