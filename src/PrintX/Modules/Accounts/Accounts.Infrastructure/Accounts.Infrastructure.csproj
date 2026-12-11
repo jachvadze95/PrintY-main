@@ -5,6 +5,11 @@
     Endpoints project only so AccountsModule can map the module's endpoints.
   -->
   <ItemGroup>
+    <!-- dotnet ef migrations add (AccountsDesignTimeDbContextFactory); design time only, not shipped. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Infrastructure\BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\Accounts.Application\Accounts.Application.csproj" />
     <ProjectReference Include="..\Accounts.Endpoints\Accounts.Endpoints.csproj" />

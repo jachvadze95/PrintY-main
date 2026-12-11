@@ -107,6 +107,10 @@
     <File Path="Directory.Packages.props" />
     <File Path="global.json" />
   </Folder>
+  <Folder Name="/tests/PrintX/Modules/Accounts/">
+    <Project Path="tests/PrintX/Modules/Accounts/Accounts.IntegrationTests/Accounts.IntegrationTests.csproj" />
+    <Project Path="tests/PrintX/Modules/Accounts/Accounts.UnitTests/Accounts.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/tests/PrintX/">
     <Project Path="tests/PrintX/PrintX.Api.IntegrationTests/PrintX.Api.IntegrationTests.csproj" />
     <Project Path="tests/PrintX/PrintX.ArchitectureTests/PrintX.ArchitectureTests.csproj" />
