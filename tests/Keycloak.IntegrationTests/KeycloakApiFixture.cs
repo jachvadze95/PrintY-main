@@ -120,34 +120,28 @@ public sealed partial class KeycloakApiFixture : WebApplicationFactory<Program>,
     public async Task<JsonObject> SignInAsync(TestUser user, string scope)
     {
         var verifier = Base64Url(RandomNumberGenerator.GetBytes(48));
-        var challenge = Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
         var state = Base64Url(RandomNumberGenerator.GetBytes(16));
 
-        // Its own handler: the login cookies belong to this one sign-in, and redirects are read, not followed.
-        using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = true };
-        using var browser = new HttpClient(handler);
-
-        var authorize = $"{Authority}/protocol/openid-connect/auth"
-            + $"?client_id={WebClient}&response_type=code&scope={Uri.EscapeDataString(scope)}"
-            + $"&redirect_uri={Uri.EscapeDataString(WebRedirectUri)}&state={state}"
-            + $"&code_challenge={challenge}&code_challenge_method=S256";
-        using var loginPage = await browser.GetAsync(authorize, TestContext.Current.CancellationToken);
+        using var browser = NewBrowser();
+        using var loginPage = await browser.GetAsync(AuthorizeUrl(scope, state, verifier), TestContext.Current.CancellationToken);
         var html = await loginPage.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.True(loginPage.StatusCode == HttpStatusCode.OK, $"Login page: {(int)loginPage.StatusCode} {Location(loginPage)} {html}");
 
         var action = LoginFormAction().Match(html);
         Assert.True(action.Success, $"No login form in the page: {html}");
-        var postUrl = WebUtility.HtmlDecode(action.Groups["action"].Value);
 
-        using var submit = await browser.PostAsync(
-            postUrl,
-            new FormUrlEncodedContent(new Dictionary<string, string>
+        // The cookies are carried by hand: Keycloak marks them Secure, which a cookie container would not send over http.
+        using var post = new HttpRequestMessage(HttpMethod.Post, WebUtility.HtmlDecode(action.Groups["action"].Value))
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["username"] = user.Name,
                 ["password"] = user.Password,
                 ["credentialId"] = string.Empty,
             }),
-            TestContext.Current.CancellationToken);
+        };
+        post.Headers.Add("Cookie", string.Join("; ", loginPage.Headers.GetValues("Set-Cookie").Select(c => c.Split(';')[0])));
+        using var submit = await browser.SendAsync(post, TestContext.Current.CancellationToken);
         var submitBody = await submit.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.True(submit.StatusCode == HttpStatusCode.Found, $"Login post: {(int)submit.StatusCode} {submitBody}");
 
@@ -168,6 +162,31 @@ public sealed partial class KeycloakApiFixture : WebApplicationFactory<Program>,
             ["code_verifier"] = verifier,
         });
     }
+
+    /// <summary>
+    /// The first request of the code flow with <paramref name="scope"/>, and the redirect Keycloak answers with when it refuses the
+    /// request (an error on the redirect URI); empty when it shows the login page.
+    /// </summary>
+    public async Task<string?> AuthorizationErrorAsync(string scope)
+    {
+        using var browser = NewBrowser();
+        var verifier = Base64Url(RandomNumberGenerator.GetBytes(48));
+        using var response = await browser.GetAsync(
+            AuthorizeUrl(scope, Base64Url(RandomNumberGenerator.GetBytes(16)), verifier),
+            TestContext.Current.CancellationToken);
+        return response.StatusCode == HttpStatusCode.Found
+            ? System.Web.HttpUtility.ParseQueryString(response.Headers.Location!.Query)["error"]
+            : null;
+    }
+
+    private static HttpClient NewBrowser() => new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
+
+    private string AuthorizeUrl(string scope, string state, string verifier) =>
+        $"{Authority}/protocol/openid-connect/auth"
+        + $"?client_id={WebClient}&response_type=code&scope={Uri.EscapeDataString(scope)}"
+        + $"&redirect_uri={Uri.EscapeDataString(WebRedirectUri)}&state={state}"
+        + $"&code_challenge={Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))}&code_challenge_method=S256";
+
 
     /// <summary>The <c>printy-agent</c> client credentials grant.</summary>
     public Task<JsonObject> AgentTokenAsync() => TokenAsync(new Dictionary<string, string>

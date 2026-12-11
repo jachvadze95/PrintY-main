@@ -24,14 +24,24 @@ public sealed class RealmLoginTests(KeycloakApiFixture keycloak)
     }
 
     [Fact]
-    public async Task Asking_for_offline_access_still_gives_a_normal_refresh_token()
+    public async Task The_web_login_gives_a_normal_refresh_token_not_an_offline_one()
     {
         var user = await keycloak.CreateUserAsync();
 
-        var token = await keycloak.SignInAsync(user, "openid offline_access");
+        var token = await keycloak.SignInAsync(user, "openid");
 
         var refresh = Tokens.Claims(token["refresh_token"]!.GetValue<string>());
         Assert.True(Tokens.Type(refresh) == "Refresh", $"Expected a Refresh token, got: {Tokens.Describe(refresh)}");
+    }
+
+    [Fact]
+    public async Task Asking_for_offline_access_is_refused_so_no_offline_token_can_be_issued()
+    {
+        // The realm export leaves offline_access out of the client's scopes (#72). Keycloak 26.8 answers the request with
+        // an invalid_scope error on the redirect URI, before any login, rather than ignoring the scope.
+        var error = await keycloak.AuthorizationErrorAsync("openid offline_access");
+
+        Assert.Equal("invalid_scope", error);
     }
 
     [Fact]
