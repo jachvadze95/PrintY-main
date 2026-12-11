@@ -28,6 +28,9 @@ public sealed class ModelFileInspector(ModelFileFormat format) : IDisposable
     /// <summary>A 3MF with more ZIP entries than this is not accepted: opening a ZIP reads every entry into memory.</summary>
     private const int ThreeMfMaxEntries = 10_000;
 
+    /// <summary>A 3MF whose ZIP central directory is larger than this (1 MiB) is not accepted: ZipArchive reads the whole directory into memory.</summary>
+    private const uint ThreeMfMaxDirectoryBytes = 1024 * 1024;
+
     private static readonly byte[] _zipSignature = [0x50, 0x4B, 0x03, 0x04];
 
     private readonly IncrementalHash _hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -147,7 +150,8 @@ public sealed class ModelFileInspector(ModelFileFormat format) : IDisposable
             if (buffer[i] == 0x50 && buffer[i + 1] == 0x4B && buffer[i + 2] == 0x05 && buffer[i + 3] == 0x06)
             {
                 var entries = BinaryPrimitives.ReadUInt16LittleEndian(buffer.AsSpan(i + 10));
-                return entries is > 0 and <= ThreeMfMaxEntries;
+                var directoryBytes = BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(i + 12));
+                return entries is > 0 and <= ThreeMfMaxEntries && directoryBytes <= ThreeMfMaxDirectoryBytes;
             }
         }
 

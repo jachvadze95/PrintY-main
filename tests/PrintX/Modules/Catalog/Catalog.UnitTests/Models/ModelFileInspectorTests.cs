@@ -132,6 +132,17 @@ public sealed class ModelFileInspectorTests
     }
 
     [Fact]
+    public void A_3mf_whose_central_directory_claims_more_than_1_MiB_is_refused_without_reading_it()
+    {
+        var bytes = ModelFileTestData.ThreeMf();
+        // The end-of-central-directory record is the last 22 bytes (no comment); its directory size is a UInt32 at offset 12.
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(bytes.Length - 22 + 12), 2 * 1024 * 1024);
+        using var stream = new MemoryStream(bytes);
+
+        Assert.False(ModelFileInspector.HasThreeMfModelEntry(stream));
+    }
+
+    [Fact]
     public void Size_and_sha256_are_of_the_whole_content_however_it_is_chunked()
     {
         var bytes = ModelFileTestData.AsciiStl();

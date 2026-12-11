@@ -11,6 +11,8 @@ namespace Catalog.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            // The generated AddColumn for "xmin" (the row-version concurrency token) was removed on purpose:
+            // xmin is a PostgreSQL system column that every table already has, so it cannot be added.
             migrationBuilder.AddColumn<string>(
                 name: "file_format",
                 schema: "catalog",
@@ -62,6 +64,7 @@ namespace Catalog.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // No DropColumn for "xmin": it is a system column (see Up).
             migrationBuilder.DropColumn(
                 name: "file_format",
                 schema: "catalog",
