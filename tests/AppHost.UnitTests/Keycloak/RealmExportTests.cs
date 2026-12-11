@@ -180,6 +180,8 @@ public sealed partial class RealmExportTests
         Assert.Empty(StringArray(client, "webOrigins"));
         Assert.Empty(ScopedRoles(realm, "printx-accounts"));
         Assert.DoesNotContain("offline_access", StringArray(client, "defaultClientScopes"));
+        // Keycloak 26.8.2 rejects admin API tokens that lack this scope (and the admin API audience it adds) with a 401.
+        Assert.Contains("kc-admin-api", StringArray(client, "defaultClientScopes"));
         Assert.Empty(StringArray(client, "optionalClientScopes"));
         Assert.False(client.TryGetProperty("protocolMappers", out _));
 

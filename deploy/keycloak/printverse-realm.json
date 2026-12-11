@@ -265,7 +265,7 @@
     {
       "clientId": "printx-accounts",
       "name": "PrintX Accounts (role admin)",
-      "description": "Service account of PrintX.Api: assigns the creator realm role (ADR 0004). Client credentials only, holds only manage-users. Secret from PRINTX_ACCOUNTS_CLIENT_SECRET.",
+      "description": "Service account of PrintX.Api: assigns the creator realm role (ADR 0004). Client credentials only, holds only manage-users. Secret from PRINTX_ACCOUNTS_CLIENT_SECRET. Scope kc-admin-api: Keycloak 26.8.2+ rejects admin API tokens without it.",
       "enabled": true,
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",
@@ -279,7 +279,7 @@
       "protocol": "openid-connect",
       "redirectUris": [],
       "webOrigins": [],
-      "defaultClientScopes": ["acr", "roles", "basic"],
+      "defaultClientScopes": ["acr", "roles", "basic", "kc-admin-api"],
       "optionalClientScopes": [],
       "attributes": {
         "oauth2.device.authorization.grant.enabled": "false",

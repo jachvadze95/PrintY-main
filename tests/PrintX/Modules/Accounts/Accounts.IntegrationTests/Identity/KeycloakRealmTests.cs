@@ -87,7 +87,6 @@ public sealed class KeycloakRealmTests(KeycloakRealmTests.RealmFixture keycloak)
             .WithUsername("admin")
             .WithPassword(AdminPassword)
             .WithRealm(Path.Combine(AppContext.BaseDirectory, "Keycloak", "printverse-realm.json"))
-            .WithEnvironment("KC_LOG_LEVEL", "INFO,org.keycloak.services:debug,org.keycloak.authentication:debug,org.keycloak.protocol:debug")
             .WithEnvironment("PRINTX_WEB_CLIENT_SECRET", WebSecret)
             .WithEnvironment("PRINTX_ACCOUNTS_CLIENT_SECRET", AccountsSecret)
             .WithEnvironment("PRINTY_AGENT_CLIENT_SECRET", "test-printy-agent-secret-0123456789")
@@ -208,9 +207,7 @@ public sealed class KeycloakRealmTests(KeycloakRealmTests.RealmFixture keycloak)
             // What the admin API itself says to this token.
             using var probe = await SendAsync(HttpMethod.Get, Url("users?max=1"), accessToken, content: null);
             var probeBody = await probe.Content.ReadAsStringAsync();
-            var (stdout, stderr) = await _container.GetLogsAsync();
-            var lines = (stdout + "\n" + stderr).Split('\n').Where(l => l.Contains("WARN", StringComparison.Ordinal) || l.Contains("ERROR", StringComparison.Ordinal) || l.Contains("DEBUG", StringComparison.Ordinal)).TakeLast(25);
-            return $"{claims}. GET users: {(int)probe.StatusCode} {probe.Headers.WwwAuthenticate} {probeBody[..Math.Min(300, probeBody.Length)]}. LOG: {string.Join(" | ", lines)}";
+            return $"{claims}. GET users: {(int)probe.StatusCode} {probeBody[..Math.Min(300, probeBody.Length)]}";
         }
 
         private async Task<string> AdminTokenAsync()
