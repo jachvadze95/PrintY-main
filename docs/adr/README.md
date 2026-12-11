@@ -7,7 +7,7 @@ Every significant technical decision is recorded here. Agents must follow accept
 | [0001](0001-monorepo.md) | One monorepo for PrintX and PrintY | Accepted |
 | [0002](0002-dotnet-and-vue.md) | .NET 10 backend, Vue 3 / Nuxt frontend | Accepted |
 | [0003](0003-postgresql.md) | PostgreSQL, one schema per module | Accepted |
-| [0004](0004-keycloak.md) | Keycloak for identity | Accepted; `printx-web` client type amended by 0019; clients and admin-API call amended by 0025 (Proposed) |
+| [0004](0004-keycloak.md) | Keycloak for identity | Accepted; `printx-web` client type amended by 0019; clients and admin-API call amended by 0025 |
 | [0005](0005-common-library.md) | Archive the Common repo | Accepted |
 | [0006](0006-ai-generation-providers.md) | AI generation through provider adapters | Accepted; beta order and key scope superseded by 0017 |
 | [0007](0007-printer-ownership.md) | Multi-owner printer network | Accepted |
@@ -28,7 +28,7 @@ Every significant technical decision is recorded here. Agents must follow accept
 | [0022](0022-printer-connectivity-edge-agent.md) | Printer connectivity through an outbound .NET edge agent and printer connectors | Accepted (#165, 2026-12-10) |
 | [0023](0023-first-3d-model-trellis-user-chosen-model.md) | First 3D model TRELLIS, user-chosen model | Accepted (#157, 2026-12-10) |
 | [0024](0024-lead-merges-all-but-security-and-deployment.md) | The lead merges everything except security and deployment PRs | Proposed (#206) |
-| [0025](0025-creator-role-via-keycloak-admin-api.md) | Self-service creator role through the Keycloak admin API | Proposed (#247) |
+| [0025](0025-creator-role-via-keycloak-admin-api.md) | Self-service creator role through the Keycloak admin API | Accepted (#247, 2026-12-11, option 7A) |
 
 ADRs 0001-0010 record the defaults of the approved plan (2026-12-08). The product owner can still override any of them in issue #1.
 
