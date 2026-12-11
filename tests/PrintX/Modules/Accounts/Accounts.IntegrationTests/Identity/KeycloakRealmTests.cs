@@ -49,11 +49,12 @@ public sealed class KeycloakRealmTests(KeycloakRealmTests.RealmFixture keycloak)
     }
 
     [Fact]
-    public async Task A_user_that_does_not_exist_is_not_found()
+    public async Task A_user_that_does_not_exist_is_refused_like_any_user_the_account_may_not_read()
     {
-        var result = await keycloak.AssignAsync(Guid.NewGuid().ToString());
-
-        Assert.Equal(AccountsErrors.UserNotFound, result.Error);
+        // Without a view permission Keycloak does not say whether a user exists: it answers 403 for an unknown id, as for a user
+        // the service account has no view on. The adapter cannot tell that from a missing bootstrap, so it does not guess a
+        // 404: a user deleted after sign-in (rare, the token lives 5 minutes) ends as a generic 500.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => keycloak.AssignAsync(Guid.NewGuid().ToString()));
     }
 
     [Fact]
