@@ -34,8 +34,20 @@ json_first() { grep -o "\"$1\":\"[^\"]*\"" | head -n 1 | cut -d '"' -f 4; }
 
 # Secrets stay out of argv (visible in `ps`): the password is in a curl config file, the bearer token in a header file,
 # both mode 0600 in a private directory that is removed on exit.
+#
+# A CR or LF in the user name or password would end the line in the curl config file and start another option, so both are rejected.
+nl="$(printf '\nX')"; nl="${nl%X}"
+cr="$(printf '\rX')"; cr="${cr%X}"
+case "$KEYCLOAK_ADMIN$KEYCLOAK_ADMIN_PASSWORD" in
+  *"$nl"* | *"$cr"*)
+    echo "bootstrap: KEYCLOAK_ADMIN and KEYCLOAK_ADMIN_PASSWORD must not contain a carriage return or a line feed" >&2
+    exit 1
+    ;;
+esac
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
+trap 'rm -rf "$WORK"; exit 130' INT
+trap 'rm -rf "$WORK"; exit 143' TERM
 chmod 700 "$WORK"
 umask 077
 # In a quoted curl config value a backslash and a double quote are escaped.
