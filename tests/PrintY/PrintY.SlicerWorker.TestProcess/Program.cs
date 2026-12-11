@@ -10,6 +10,9 @@ using System.Text.Json;
 //   spawn-and-exit <n> starts a sleeping child of itself, writes "<child pid>" to pids.txt, writes n characters "x"
 //                      to stdout and exits, leaving the child holding stdout and stderr open. Its own PID is not
 //                      written: it exits by design, so the PID may already belong to another process when it is read
+//   orphan-chain       starts "orphan-parent", waits for it to exit and exits 0: a grandchild outlives the process
+//                      and its own parent (the case a tree kill cannot reach). Stdio is redirected, so no pipe is held
+//   orphan-parent      starts a sleeping child, writes "<child pid>" to pids.txt and exits at once
 //   sleep              sleeps until killed
 //   flood              writes 10 MB to stdout
 //   exit <n>           exits with code n
@@ -21,6 +24,8 @@ return args switch
         .ToDictionary(e => (string)e.Key, e => (string?)e.Value, StringComparer.Ordinal)),
     ["spawn-and-sleep"] => await SpawnAndSleepAsync(),
     ["spawn-and-exit", var chars] => await SpawnAndExitAsync(int.Parse(chars, CultureInfo.InvariantCulture)),
+    ["orphan-chain"] => await OrphanChainAsync(),
+    ["orphan-parent"] => await OrphanParentAsync(),
     ["sleep"] => await SleepAsync(),
     ["flood"] => await FloodAsync(),
     ["exit", var code] => int.Parse(code, CultureInfo.InvariantCulture),
@@ -60,12 +65,34 @@ static async Task<int> SpawnAndExitAsync(int chars)
     return 0;
 }
 
-static Process StartSleepingChild()
+static async Task<int> OrphanChainAsync()
 {
-    // Not redirected, so the child inherits this process's stdout and stderr.
-    var startInfo = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+    using var parent = StartHelper("orphan-parent", redirect: true);
+    await parent.WaitForExitAsync();
+    return 0;
+}
+
+static async Task<int> OrphanParentAsync()
+{
+    using var child = StartHelper("sleep", redirect: true);
+    await WritePidsAsync($"{child.Id}");
+    return 0;
+}
+
+static Process StartSleepingChild() => StartHelper("sleep", redirect: false);
+
+static Process StartHelper(string mode, bool redirect)
+{
+    // Not redirected: the child inherits this process's stdout and stderr. Redirected: it holds no pipe of the caller.
+    var startInfo = new ProcessStartInfo(Environment.ProcessPath!)
+    {
+        UseShellExecute = false,
+        RedirectStandardInput = redirect,
+        RedirectStandardOutput = redirect,
+        RedirectStandardError = redirect,
+    };
     startInfo.ArgumentList.Add(Environment.GetCommandLineArgs()[0]);
-    startInfo.ArgumentList.Add("sleep");
+    startInfo.ArgumentList.Add(mode);
     return Process.Start(startInfo)!;
 }
 

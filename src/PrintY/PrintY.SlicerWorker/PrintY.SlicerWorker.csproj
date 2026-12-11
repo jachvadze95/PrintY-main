@@ -6,6 +6,8 @@
   -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
+    <!-- Only for the source-generated [LibraryImport] stubs in Processes/Native (#201); hand-written code has no unsafe blocks. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>

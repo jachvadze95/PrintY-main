@@ -15,11 +15,11 @@ namespace PrintY.SlicerWorker.Processes;
 /// the wait for the end of its output is bounded by <see cref="OutputGracePeriod"/>, because a child it started can
 /// keep the pipes open. Output that is not complete by then is reported as truncated. The wait for the exit after a
 /// kill is bounded the same way. On every path, including an unexpected exception, a process that has not exited is
-/// killed with its tree. A child that outlives a normal exit of its parent cannot be found by the tree kill; containing
-/// it (a process group or Job Object) is a follow-up in #201.
+/// killed with its tree. A child that outlives its parent is out of reach of the tree kill, so every run is also put under
+/// an <see cref="IProcessContainment"/> (Linux: child subreaper and sweep; Windows: Job Object), released on every path (#201).
 /// </para>
 /// </summary>
-public sealed class ProcessRunner(TimeProvider timeProvider, ILogger<ProcessRunner> logger) : IProcessRunner
+public sealed class ProcessRunner : IProcessRunner
 {
     /// <summary>Fixed locale, so tools format numbers the same way on every host.</summary>
     public const string Locale = "C.UTF-8";
@@ -29,21 +29,62 @@ public sealed class ProcessRunner(TimeProvider timeProvider, ILogger<ProcessRunn
 
     private const int ReadBufferChars = 4096;
 
+    /// <summary>
+    /// One slicer run at a time per worker process, on every OS: the Linux sweep kills every child of the worker, so
+    /// two concurrent runs would kill each other. A static is right here, because what it guards is the OS process.
+    /// To slice in parallel, run more worker processes.
+    /// </summary>
+    private static readonly SemaphoreSlim _runLock = new(1, 1);
+
+    private readonly TimeProvider _timeProvider;
+    private readonly ILogger<ProcessRunner> _logger;
+    private readonly IProcessContainment _containment;
+
+    /// <summary>Uses the containment of the current OS; on an unsupported OS this throws, so the worker fails at startup.</summary>
+    public ProcessRunner(TimeProvider timeProvider, ILogger<ProcessRunner> logger)
+        : this(timeProvider, logger, ProcessContainment.ForCurrentOs())
+    {
+    }
+
+    internal ProcessRunner(TimeProvider timeProvider, ILogger<ProcessRunner> logger, IProcessContainment containment)
+    {
+        _timeProvider = timeProvider;
+        _logger = logger;
+        _containment = containment;
+    }
+
     public async Task<ProcessOutcome> RunAsync(ProcessSpec spec, CancellationToken cancellationToken)
     {
         Validate(spec);
         cancellationToken.ThrowIfCancellationRequested();
 
+        await _runLock.WaitAsync(cancellationToken);
+        try
+        {
+            return await RunLockedAsync(spec, cancellationToken);
+        }
+        finally
+        {
+            _runLock.Release();
+        }
+    }
+
+    private async Task<ProcessOutcome> RunLockedAsync(ProcessSpec spec, CancellationToken cancellationToken)
+    {
         using var process = new Process { StartInfo = CreateStartInfo(spec) };
-        using var timeout = new CancellationTokenSource(spec.Timeout, timeProvider);
+
+        // The timeout starts with the process, not while the run waits for the lock.
+        using var timeout = new CancellationTokenSource(spec.Timeout, _timeProvider);
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
 
         process.Start();
+        IProcessScope? scope = null;
         OutputCapture? stdout = null;
         OutputCapture? stderr = null;
         var stopFailureLogged = false;
         try
         {
+            scope = _containment.Begin(process);
             process.StandardInput.Close();
             stdout = new OutputCapture(process.StandardOutput, spec.MaxCapturedChars);
             stderr = new OutputCapture(process.StandardError, spec.MaxCapturedChars);
@@ -59,7 +100,7 @@ public sealed class ProcessRunner(TimeProvider timeProvider, ILogger<ProcessRunn
                 if (stopFailure is not null)
                 {
                     // Logged before the cancellation check, so a caller's cancellation cannot hide it.
-                    ProcessLog.TreeNotStopped(logger, stopFailure, process.Id);
+                    ProcessLog.TreeNotStopped(_logger, stopFailure, process.Id);
                     stopFailureLogged = true;
                 }
 
@@ -85,7 +126,18 @@ public sealed class ProcessRunner(TimeProvider timeProvider, ILogger<ProcessRunn
             stderr?.Abandon();
             if (!HasExited(process) && TryKillTree(process) is { } killFailure && !stopFailureLogged)
             {
-                ProcessLog.TreeNotStopped(logger, killFailure, process.Id);
+                ProcessLog.TreeNotStopped(_logger, killFailure, process.Id);
+            }
+
+            // After the bounded output wait, so a lingering child's effect on the output is unchanged. Never throws.
+            if (scope is not null)
+            {
+                if (await scope.KillRemainingAsync() is { } sweepFailure)
+                {
+                    ProcessLog.ContainmentFailed(_logger, sweepFailure, process.Id);
+                }
+
+                scope.Dispose();
             }
         }
     }
@@ -96,7 +148,7 @@ public sealed class ProcessRunner(TimeProvider timeProvider, ILogger<ProcessRunn
         var killFailure = TryKillTree(process);
         try
         {
-            await process.WaitForExitAsync(CancellationToken.None).WaitAsync(OutputGracePeriod, timeProvider);
+            await process.WaitForExitAsync(CancellationToken.None).WaitAsync(OutputGracePeriod, _timeProvider);
             return killFailure;
         }
         catch (TimeoutException ex)
@@ -109,7 +161,7 @@ public sealed class ProcessRunner(TimeProvider timeProvider, ILogger<ProcessRunn
     {
         try
         {
-            await Task.WhenAll(stdout.Completion, stderr.Completion).WaitAsync(OutputGracePeriod, timeProvider);
+            await Task.WhenAll(stdout.Completion, stderr.Completion).WaitAsync(OutputGracePeriod, _timeProvider);
             return true;
         }
         catch (TimeoutException)

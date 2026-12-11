@@ -134,9 +134,28 @@ public static class TestProcess
         try
         {
             using var process = Open(tracked);
-            return process is not null && !process.HasExited;
+            return process is not null && !process.HasExited && !IsZombie(tracked.Id);
         }
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>A zombie (exited, not yet reaped) still holds its PID, so it counts as not gone: the worker must reap what it kills.</summary>
+    private static bool IsZombie(int pid)
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return false;
+        }
+
+        try
+        {
+            var stat = File.ReadAllText($"/proc/{pid}/stat");
+            return stat[(stat.LastIndexOf(')') + 2)..].StartsWith('Z');
+        }
+        catch (IOException)
         {
             return false;
         }

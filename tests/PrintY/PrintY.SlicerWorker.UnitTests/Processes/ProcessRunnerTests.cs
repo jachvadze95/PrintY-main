@@ -7,6 +7,7 @@ using PrintY.SlicerWorker.UnitTests.TestSupport;
 namespace PrintY.SlicerWorker.UnitTests.Processes;
 
 /// <summary>The real runner against PrintY.SlicerWorker.TestProcess. No slicer, no network.</summary>
+[Collection(RealProcesses.Name)]
 public sealed class ProcessRunnerTests : IAsyncDisposable
 {
     private const int TestTimeoutMs = 120_000;
