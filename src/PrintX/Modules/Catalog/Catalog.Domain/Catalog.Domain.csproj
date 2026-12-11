@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Catalog domain (models, versions, files, folders, tags). May reference only BuildingBlocks.Domain and Catalog.Contracts (owner decision, 2026-12-09; PrintXArchitectureTests). -->
+  <!-- Catalog domain (models, versions, files, folders, tags). References only BuildingBlocks.Domain and its own Contracts, where its typed IDs live (owner decision, 2026-12-09; PrintXArchitectureTests). -->
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\BuildingBlocks\BuildingBlocks.Domain\BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\Catalog.Contracts\Catalog.Contracts.csproj" />
   </ItemGroup>
 
 </Project>
