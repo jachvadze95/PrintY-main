@@ -28,6 +28,7 @@ Every significant technical decision is recorded here. Agents must follow accept
 | [0022](0022-printer-connectivity-edge-agent.md) | Printer connectivity through an outbound .NET edge agent and printer connectors | Accepted (#165, 2026-12-10) |
 | [0023](0023-first-3d-model-trellis-user-chosen-model.md) | First 3D model TRELLIS, user-chosen model | Accepted (#157, 2026-12-10) |
 | [0024](0024-lead-merges-all-but-security-and-deployment.md) | The lead merges everything except security and deployment PRs | Proposed (#206) |
+| [0025](0025-creator-role-via-keycloak-admin-api.md) | Self-service creator role through the Keycloak admin API | Proposed (#247) |
 
 ADRs 0001-0010 record the defaults of the approved plan (2026-12-08). The product owner can still override any of them in issue #1.
 
