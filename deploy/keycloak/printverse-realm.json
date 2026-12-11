@@ -40,7 +40,7 @@
       {
         "id": "b6d3c1a2-5f47-4e8b-9a10-2c7e4d8f1a36",
         "name": "creator",
-        "description": "PrintX user who sells models. Self-service: PrintX.Api (client printx-accounts) assigns it on request. The id is pinned so that client needs no role lookup (KeycloakAdminOptions.DefaultCreatorRoleId)."
+        "description": "PrintX user who sells models. Opt-in: PrintX.Api assigns it on request. Id pinned (KeycloakAdminOptions)."
       },
       {
         "name": "printx-admin",
@@ -265,7 +265,7 @@
     {
       "clientId": "printx-accounts",
       "name": "PrintX Accounts (role admin)",
-      "description": "Service account of PrintX.Api: gives a signed-in user the creator realm role through the Keycloak admin API (ADR 0004, amended). Confidential client, client credentials only, only the realm-management role manage-users. The secret is supplied at runtime from the PRINTX_ACCOUNTS_CLIENT_SECRET environment variable.",
+      "description": "Service account of PrintX.Api: assigns the creator realm role (ADR 0004). Client credentials only, holds only manage-users. Secret from PRINTX_ACCOUNTS_CLIENT_SECRET.",
       "enabled": true,
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",

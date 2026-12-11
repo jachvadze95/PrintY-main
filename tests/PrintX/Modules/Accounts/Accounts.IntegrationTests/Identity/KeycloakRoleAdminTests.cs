@@ -23,8 +23,13 @@ public sealed class KeycloakRoleAdminTests : IDisposable
 
     private readonly TestTimeProvider _clock = new(new DateTimeOffset(2030, 1, 1, 12, 0, 0, TimeSpan.Zero));
     private readonly StubKeycloak _keycloak = new();
+    private KeycloakAdminTokens? _tokens;
 
-    public void Dispose() => _keycloak.Dispose();
+    public void Dispose()
+    {
+        _tokens?.Dispose();
+        _keycloak.Dispose();
+    }
 
     [Fact]
     public async Task It_fetches_a_service_account_token_and_posts_the_creator_role_for_the_user()
@@ -168,10 +173,11 @@ public sealed class KeycloakRoleAdminTests : IDisposable
 
     private async Task<Result> AssignAsync(string? secret = "test-secret", string role = RealmRoles.Creator)
     {
+        // One token cache for the test, as in the host (a singleton); the client and the adapter are made per call.
         var options = Options.Create(new KeycloakAdminOptions { ClientSecret = secret });
-        using var http = new HttpClient(_keycloak) { BaseAddress = new Uri("http://keycloak.test/") };
-        using var tokens = new KeycloakAdminTokens(options, _clock);
-        var admin = new KeycloakRoleAdmin(http, tokens, options, NullLogger<KeycloakRoleAdmin>.Instance);
+        _tokens ??= new KeycloakAdminTokens(options, _clock);
+        using var http = new HttpClient(_keycloak, disposeHandler: false) { BaseAddress = new Uri("http://keycloak.test/") };
+        var admin = new KeycloakRoleAdmin(http, _tokens, options, NullLogger<KeycloakRoleAdmin>.Instance);
         return await admin.AssignRealmRoleAsync(User, role, TestContext.Current.CancellationToken);
     }
 
