@@ -38,8 +38,14 @@
         "description": "Signed-in PrintX user: owns models, places orders. Granted to every new account."
       },
       {
+        "id": "b6d3c1a2-5f47-4e8b-9a10-2c7e4d8f1a36",
         "name": "creator",
-        "description": "PrintX user who sells models."
+        "description": "PrintX user who sells models. Opt-in: PrintX.Api assigns it on request. Id pinned (KeycloakAdminOptions)."
+      },
+      {
+        "id": "7e2f4a9c-1d83-4b65-a0c7-3f9d6e5b8a12",
+        "name": "printx-accounts-delegate",
+        "description": "Held only by the printx-accounts service account. Its admin permissions (bootstrap-accounts-permissions.sh) allow mapping the creator role."
       },
       {
         "name": "printx-admin",
@@ -84,6 +90,18 @@
     {
       "client": "printy-admin",
       "roles": ["operator", "printy-admin"]
+    },
+    {
+      "client": "printx-accounts",
+      "roles": ["printx-accounts-delegate"]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-printx-accounts",
+      "enabled": true,
+      "serviceAccountClientId": "printx-accounts",
+      "realmRoles": ["printx-accounts-delegate"]
     }
   ],
   "clients": [
@@ -242,6 +260,30 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "printx-accounts",
+      "name": "PrintX Accounts (role admin)",
+      "description": "Service account of PrintX.Api: assigns the creator realm role (ADR 0025). Client credentials only; secret from PRINTX_ACCOUNTS_CLIENT_SECRET. Needs scope kc-admin-api (Keycloak 26.8.2+).",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${PRINTX_ACCOUNTS_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "consentRequired": false,
+      "fullScopeAllowed": false,
+      "protocol": "openid-connect",
+      "redirectUris": [],
+      "webOrigins": [],
+      "defaultClientScopes": ["acr", "roles", "basic", "kc-admin-api"],
+      "optionalClientScopes": [],
+      "attributes": {
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false"
+      }
     }
   ]
 }
