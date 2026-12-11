@@ -113,7 +113,8 @@ public sealed class ModelFileEndpointTests(CatalogApiFactory api)
 
         await AssertProblem(other, HttpStatusCode.NotFound, CatalogErrors.ModelNotFound.Code);
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, notMultipartOnOther.StatusCode);
+        // The framework rejects a non-multipart body by content type, before routing to the handler, for every model alike.
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, notMultipartOnOther.StatusCode);
         Assert.Empty(await Keys(model));
     }
 
@@ -125,7 +126,7 @@ public sealed class ModelFileEndpointTests(CatalogApiFactory api)
 
         using var response = await api.SendAsync(new(HttpMethod.Post, $"/api/v1/models/{model}/file") { Content = JsonContent.Create(new { }) }, owner);
 
-        await AssertProblem(response, HttpStatusCode.UnsupportedMediaType, CatalogErrors.ModelFileNotMultipart.Code);
+        await AssertProblem(response, HttpStatusCode.UnsupportedMediaType, "Request.UnsupportedMediaType");
     }
 
     [Fact]
