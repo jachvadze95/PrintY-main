@@ -1,5 +1,6 @@
 using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Testing.Auth;
+using BuildingBlocks.Testing.Storage;
 using BuildingBlocks.Testing.Time;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -71,6 +72,7 @@ public sealed class PrintXApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseSetting($"ConnectionStrings:{PrintXModules.ConnectionName}", _postgres.GetConnectionString());
         builder.UseSetting($"ConnectionStrings:{IntegrationEventBroker.ConnectionName}", _rabbitMq.GetConnectionString());
         builder.UseSetting("Keycloak:Authority", Issuer.Authority);
+        builder.UseInMemoryFileStorage(new InMemoryFileStorage());
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureTestServices(services =>
         {

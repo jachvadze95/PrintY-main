@@ -18,6 +18,7 @@ User-visible changes to PrintX and PrintY. The format follows [Keep a Changelog]
 - PrintY: Materials, with filament types and getting a filament (#197, #203, #210).
 - PrintY: print jobs, with adding a print job with its file and getting a print job (#209, #215, #219).
 - PrintX: Catalog models, with creating a model record and reading your own models, one or a page of them (#239).
+- PrintX: attach one model file (STL, 3MF or OBJ, up to 100 MB) to your own model; the server checks the extension and the content (#246).
 
 #### Changed
 - PrintY: the slicer accepts STL models only until a patched PrusaSlicer is in place; 3MF and OBJ come back with #230 (#231).

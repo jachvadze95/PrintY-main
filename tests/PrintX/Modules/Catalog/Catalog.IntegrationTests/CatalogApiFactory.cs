@@ -1,6 +1,7 @@
 using BuildingBlocks.Infrastructure.Auth;
 using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Testing.Auth;
+using BuildingBlocks.Testing.Storage;
 using BuildingBlocks.Testing.Time;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -25,11 +26,17 @@ public sealed class CatalogApiFactory : WebApplicationFactory<Program>, IAsyncLi
     public static readonly DateTimeOffset Start = new(2030, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    /// <summary>The upload limit of the host under test, small so the over-limit test stays fast.</summary>
+    public const long MaxFileBytes = 64 * 1024;
+
     private readonly TestTimeProvider _clock = new(Start);
 
     public CatalogApiFactory() => Issuer = new TestTokenIssuer(_clock);
 
     public TestTokenIssuer Issuer { get; }
+
+    /// <summary>The file storage of the host under test.</summary>
+    public InMemoryFileStorage Files { get; } = new();
 
     /// <summary>Moves the host's clock on, so models created one after the other get distinct creation times.</summary>
     public void Advance(TimeSpan by) => _clock.Advance(by);
@@ -74,6 +81,8 @@ public sealed class CatalogApiFactory : WebApplicationFactory<Program>, IAsyncLi
         builder.UseSetting($"ConnectionStrings:{IntegrationEventBroker.ConnectionName}", "amqp://stubbed.invalid");
         builder.UseSetting("Keycloak:Authority", Issuer.Authority);
         builder.UseSetting("Database:MigrateOnStartup", "true");
+        builder.UseSetting("Catalog:ModelFiles:MaxSizeBytes", MaxFileBytes.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseInMemoryFileStorage(Files);
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureTestServices(services =>
         {

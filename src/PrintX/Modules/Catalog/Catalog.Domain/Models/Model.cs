@@ -44,6 +44,23 @@ public sealed class Model
     /// <summary>When the model was created, in UTC.</summary>
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>The model's one file, or <see langword="null"/> before an upload. Replacing and versions come later.</summary>
+    public ModelFile? File { get; private set; }
+
+    /// <summary>Attaches the file. A model has one file: a second one is a conflict.</summary>
+    public Result AttachFile(ModelFile file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+
+        if (File is not null)
+        {
+            return CatalogErrors.ModelFileAlreadyExists;
+        }
+
+        File = file;
+        return Result.Success();
+    }
+
     /// <summary>
     /// A new model. Name and description are put in NFC and trimmed (<see cref="TextNormalizer"/>); the name is required,
     /// a blank description becomes <see langword="null"/>.

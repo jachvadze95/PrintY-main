@@ -1,6 +1,7 @@
 using BuildingBlocks.Infrastructure.Auth;
 using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Testing.Auth;
+using BuildingBlocks.Testing.Storage;
 using BuildingBlocks.Testing.Time;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -93,6 +94,7 @@ public sealed class AccountsApiFactory : WebApplicationFactory<Program>, IAsyncL
         builder.UseSetting($"ConnectionStrings:{IntegrationEventBroker.ConnectionName}", "amqp://stubbed.invalid");
         builder.UseSetting("Keycloak:Authority", Issuer.Authority);
         builder.UseSetting("Database:MigrateOnStartup", "true");
+        builder.UseInMemoryFileStorage(new InMemoryFileStorage());
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureTestServices(services =>
         {

@@ -108,6 +108,10 @@ public sealed class HandlerTests
 
         public void Add(Model model) => Added.Add(model);
 
+        public Task<Model?> GetOwnedAsync(ModelId id, string ownerId, CancellationToken cancellationToken) => Task.FromResult<Model?>(null);
+
+        public Task<bool> TrySaveAsync(CancellationToken cancellationToken) => Task.FromResult(true);
+
         public Task<ModelResponse?> GetAsync(ModelId id, string ownerId, CancellationToken cancellationToken)
         {
             AskedFor = (id, ownerId);
