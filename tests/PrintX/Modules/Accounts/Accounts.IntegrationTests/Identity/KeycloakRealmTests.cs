@@ -200,8 +200,14 @@ public sealed class KeycloakRealmTests(KeycloakRealmTests.RealmFixture keycloak)
                 return $"{(int)response.StatusCode} {body}";
             }
 
-            var token = new JwtSecurityTokenHandler().ReadJwtToken(JsonNode.Parse(body)!["access_token"]!.GetValue<string>());
-            return string.Join("; ", token.Claims.Where(c => c.Type is "iss" or "aud" or "azp" or "sub" or "resource_access" or "realm_access" or "scope" or "typ").Select(c => $"{c.Type}={c.Value}"));
+            var accessToken = JsonNode.Parse(body)!["access_token"]!.GetValue<string>();
+            var token = new JwtSecurityTokenHandler().ReadJwtToken(accessToken);
+            var claims = string.Join("; ", token.Claims.Where(c => c.Type is "iss" or "aud" or "azp" or "sub" or "resource_access" or "realm_access" or "scope" or "typ").Select(c => $"{c.Type}={c.Value}"));
+
+            // What the admin API itself says to this token.
+            using var probe = await SendAsync(HttpMethod.Get, Url("users?max=1"), accessToken, content: null);
+            var probeBody = await probe.Content.ReadAsStringAsync();
+            return $"{claims}. GET users: {(int)probe.StatusCode} {probe.Headers.WwwAuthenticate} {probeBody[..Math.Min(300, probeBody.Length)]}";
         }
 
         private async Task<string> AdminTokenAsync()
