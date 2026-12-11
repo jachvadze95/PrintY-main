@@ -56,7 +56,8 @@ var printxApi = builder.AddDotnetProject("printx-api", "../PrintX/PrintX.Api/Pri
     .WithReference(rabbitmq)
     .WaitFor(rabbitmq)
     .WithReference(keycloak)
-    .WaitFor(keycloak);
+    .WaitFor(keycloak)
+    .WithEnvironment("FileStorage__Local__RootPath", Path.GetFullPath(Path.Join(builder.AppHostDirectory, "..", "..", ".data", "printx-files")));
 
 // Local file storage root of PrintY (ADR 0014): model files of print jobs. .data/ is git-ignored. The slicer worker reads
 // these files, so when it joins the AppHost it must use the same root.

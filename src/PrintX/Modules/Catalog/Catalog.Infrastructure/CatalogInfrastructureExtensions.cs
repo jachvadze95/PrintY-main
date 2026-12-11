@@ -17,6 +17,13 @@ public static class CatalogInfrastructureExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
+        var uploads = configuration.GetSection(ModelFileUploadOptions.SectionName).Get<ModelFileUploadOptions>() ?? new ModelFileUploadOptions();
+        if (uploads.MaxSizeBytes < 1)
+        {
+            throw new InvalidOperationException($"{ModelFileUploadOptions.SectionName}:MaxSizeBytes must be positive.");
+        }
+
+        services.AddSingleton(uploads);
         services.AddScoped<IModelRepository, ModelRepository>();
         services.AddScoped<IModelReader, ModelReader>();
         return services;

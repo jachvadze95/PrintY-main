@@ -3,12 +3,17 @@ using BuildingBlocks.Infrastructure.Http;
 using Catalog.Application.Features.Models.CreateModel;
 using Catalog.Application.Features.Models.GetModel;
 using Catalog.Application.Features.Models.ListModels;
+using Catalog.Application.Features.Models.UploadModelFile;
 using Catalog.Application.Models;
 using Catalog.Contracts;
+using Catalog.Domain;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Net.Http.Headers;
 using Wolverine;
 
 namespace Catalog.Endpoints;
@@ -47,7 +52,97 @@ public static class ModelEndpoints
             .WithSummary("The signed-in user's models, newest first, one page (page from 1, pageSize 1 to 100, default 20).")
             .ProducesValidationProblem();
 
+        group.MapPost("/{modelId}/file", UploadFileAsync)
+            .WithName("UploadModelFile")
+            .WithSummary("Attaches one model file (.stl, .3mf or .obj, at most 100 MB by default) to the signed-in user's model.")
+            .WithDescription("multipart/form-data with one file part. One file per model: a second upload is 409. 413 above the size limit, 422 for another extension or content that is not the format, 415 for a body that is not multipart/form-data.")
+            .Accepts<UploadModelFileForm>("multipart/form-data")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status415UnsupportedMediaType)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
         return group;
+    }
+
+    /// <summary>Room for the multipart boundaries and part headers around the file, on top of the size limit.</summary>
+    private const long MultipartOverheadBytes = 1024 * 1024;
+
+    /// <summary>
+    /// Streams the file part straight from the request body into the handler, which checks ownership first and then
+    /// stores it; nothing is buffered in memory or in a temp file here (IFormFile would buffer).
+    /// </summary>
+    internal static async Task<Results<Ok<ModelResponse>, ProblemHttpResult>> UploadFileAsync(
+        ModelId modelId, HttpRequest request, IMessageBus bus, ModelFileUploadOptions options, CancellationToken cancellationToken)
+    {
+        if (request.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
+        {
+            limit.MaxRequestBodySize = options.MaxSizeBytes + MultipartOverheadBytes;
+        }
+
+        var command = new UploadModelFileCommand(modelId, token => OpenFilePartAsync(request, token));
+        var result = await bus.InvokeAsync<Result<ModelResponse>>(command, cancellationToken);
+        return result.Match<Results<Ok<ModelResponse>, ProblemHttpResult>>(
+            model => TypedResults.Ok(model),
+            error => ToUploadProblem(error));
+    }
+
+    private static async Task<Result<ModelFileUpload>> OpenFilePartAsync(HttpRequest request, CancellationToken cancellationToken)
+    {
+        if (!MediaTypeHeaderValue.TryParse(request.ContentType, out var contentType)
+            || !contentType.MediaType.Equals("multipart/form-data", StringComparison.OrdinalIgnoreCase))
+        {
+            return CatalogErrors.ModelFileNotMultipart;
+        }
+
+        var boundary = HeaderUtilities.RemoveQuotes(contentType.Boundary).Value;
+        if (string.IsNullOrEmpty(boundary) || boundary.Length > 128)
+        {
+            return CatalogErrors.ModelFileMissing;
+        }
+
+        var reader = new MultipartReader(boundary, request.Body) { BodyLengthLimit = null };
+        try
+        {
+            while (await reader.ReadNextSectionAsync(cancellationToken) is { } section)
+            {
+                if (ContentDispositionHeaderValue.TryParse(section.ContentDisposition, out var disposition)
+                    && disposition.DispositionType.Equals("form-data")
+                    && (disposition.FileName.HasValue || disposition.FileNameStar.HasValue))
+                {
+                    var name = disposition.FileNameStar.HasValue ? disposition.FileNameStar : disposition.FileName;
+                    return new ModelFileUpload(HeaderUtilities.RemoveQuotes(name).Value, section.Body);
+                }
+            }
+        }
+        catch (InvalidDataException)
+        {
+            return CatalogErrors.ModelFileMissing;
+        }
+
+        return CatalogErrors.ModelFileMissing;
+    }
+
+    /// <summary>The error's ProblemDetails, with the statuses ErrorType has no member for: 413 and 415.</summary>
+    private static ProblemHttpResult ToUploadProblem(Error error)
+    {
+        var problem = error.ToProblemDetails();
+        if (error.Code == CatalogErrors.ModelFileTooLarge.Code)
+        {
+            problem.Status = StatusCodes.Status413PayloadTooLarge;
+            problem.Type = "https://tools.ietf.org/html/rfc9110#section-15.5.14";
+            problem.Title = "Content Too Large";
+        }
+        else if (error.Code == CatalogErrors.ModelFileNotMultipart.Code)
+        {
+            problem.Status = StatusCodes.Status415UnsupportedMediaType;
+            problem.Type = "https://tools.ietf.org/html/rfc9110#section-15.5.16";
+            problem.Title = "Unsupported Media Type";
+        }
+
+        return TypedResults.Problem(problem);
     }
 
     internal static async Task<Results<Created<ModelResponse>, ProblemHttpResult>> CreateAsync(
@@ -83,3 +178,6 @@ public static class ModelEndpoints
 
 /// <summary>The body of <c>POST /api/v1/models</c>.</summary>
 public sealed record CreateModelRequest(string Name, string? Description);
+
+/// <summary>The multipart form of <c>POST /api/v1/models/{id}/file</c>, for the OpenAPI document only: the endpoint streams the body itself.</summary>
+public sealed record UploadModelFileForm(IFormFile File);

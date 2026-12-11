@@ -25,6 +25,14 @@ export type HttpValidationProblemDetails = {
     };
 };
 
+export type IFormFile = Blob | File;
+
+export type ModelFileResponse = {
+    format: string;
+    sizeBytes: number | string;
+    isPrintable: boolean;
+};
+
 export type ModelId = string;
 
 export type ModelResponse = {
@@ -32,6 +40,7 @@ export type ModelResponse = {
     name: string;
     description: null | string;
     createdAt: string;
+    file?: null | ModelFileResponse;
 };
 
 export type PagedResponseOfModelResponse = {
@@ -57,6 +66,10 @@ export type ProfileResponse = {
 
 export type UpdateProfileRequest = {
     displayName: string;
+};
+
+export type UploadModelFileForm = {
+    file: IFormFile;
 };
 
 export type GetProfileData = {
@@ -208,6 +221,57 @@ export type GetModelResponses = {
 };
 
 export type GetModelResponse = GetModelResponses[keyof GetModelResponses];
+
+export type UploadModelFileData = {
+    body: UploadModelFileForm;
+    path: {
+        modelId: string;
+    };
+    query?: never;
+    url: '/api/v1/models/{modelId}/file';
+};
+
+export type UploadModelFileErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
+    /**
+     * Payload Too Large
+     */
+    413: ProblemDetails;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+};
+
+export type UploadModelFileError = UploadModelFileErrors[keyof UploadModelFileErrors];
+
+export type UploadModelFileResponses = {
+    /**
+     * OK
+     */
+    200: ModelResponse;
+};
+
+export type UploadModelFileResponse = UploadModelFileResponses[keyof UploadModelFileResponses];
 
 export type GetCurrentUserData = {
     body?: never;
