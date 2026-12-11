@@ -23,6 +23,18 @@ public sealed partial class RealmExportTests
         Assert.True(realm.RootElement.GetProperty("enabled").GetBoolean());
     }
 
+    // Keycloak's description columns hold 255 characters: a longer one fails the whole import and the container exits.
+    [Fact]
+    public void Every_description_fits_the_keycloak_column()
+    {
+        using var realm = LoadRealm();
+
+        var descriptions = AllProperties(realm.RootElement).Where(p => p.Name == "description" && p.Value.ValueKind == JsonValueKind.String).ToList();
+
+        Assert.NotEmpty(descriptions);
+        Assert.All(descriptions, p => Assert.True(p.Value.GetString()!.Length <= 255, p.Value.GetString()));
+    }
+
     [Theory]
     [InlineData("user")]
     [InlineData("creator")]

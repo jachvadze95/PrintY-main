@@ -5,6 +5,7 @@ using Accounts.Application.Identity;
 using Accounts.Domain;
 using Accounts.Infrastructure.Identity;
 using BuildingBlocks.Application.Security;
+using BuildingBlocks.Domain.Results;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Testcontainers.Keycloak;
@@ -26,7 +27,7 @@ public sealed class KeycloakRealmTests(KeycloakRealmTests.RealmFixture keycloak)
         Assert.DoesNotContain(RealmRoles.Creator, RolesOf(signedIn.AccessToken));
         Assert.Contains(RealmRoles.User, RolesOf(signedIn.AccessToken));
 
-        var result = await keycloak.RoleAdmin().AssignRealmRoleAsync(user.Id, RealmRoles.Creator, TestContext.Current.CancellationToken);
+        var result = await keycloak.AssignAsync(user.Id);
 
         Assert.True(result.IsSuccess, result.IsFailure ? result.Error.Message : null);
         var refreshed = await keycloak.RefreshAsync(signedIn.RefreshToken);
@@ -38,10 +39,9 @@ public sealed class KeycloakRealmTests(KeycloakRealmTests.RealmFixture keycloak)
     public async Task Assigning_the_role_twice_succeeds()
     {
         var user = await keycloak.CreateUserAsync();
-        var roles = keycloak.RoleAdmin();
 
-        var first = await roles.AssignRealmRoleAsync(user.Id, RealmRoles.Creator, TestContext.Current.CancellationToken);
-        var second = await roles.AssignRealmRoleAsync(user.Id, RealmRoles.Creator, TestContext.Current.CancellationToken);
+        var first = await keycloak.AssignAsync(user.Id);
+        var second = await keycloak.AssignAsync(user.Id);
 
         Assert.True(first.IsSuccess);
         Assert.True(second.IsSuccess);
@@ -50,7 +50,7 @@ public sealed class KeycloakRealmTests(KeycloakRealmTests.RealmFixture keycloak)
     [Fact]
     public async Task A_user_that_does_not_exist_is_not_found()
     {
-        var result = await keycloak.RoleAdmin().AssignRealmRoleAsync(Guid.NewGuid().ToString(), RealmRoles.Creator, TestContext.Current.CancellationToken);
+        var result = await keycloak.AssignAsync(Guid.NewGuid().ToString());
 
         Assert.Equal(AccountsErrors.UserNotFound, result.Error);
     }
@@ -125,15 +125,29 @@ public sealed class KeycloakRealmTests(KeycloakRealmTests.RealmFixture keycloak)
             return new KeycloakRoleAdmin(http, new KeycloakAdminTokens(options, TimeProvider.System), options, NullLogger<KeycloakRoleAdmin>.Instance);
         }
 
+        /// <summary>Assigns the role with the adapter; when Keycloak refuses, the exception also says what the service account's token carries.</summary>
+        public async Task<Result> AssignAsync(string userId)
+        {
+            try
+            {
+                return await RoleAdmin().AssignRealmRoleAsync(userId, RealmRoles.Creator, TestContext.Current.CancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new InvalidOperationException($"{ex.Message} Service account token: {await ServiceAccountClaimsAsync()}", ex);
+            }
+        }
+
         public async Task<TestUser> CreateUserAsync()
         {
-            var name = $"user-{Guid.NewGuid():N}";
+            // The realm uses the email as the username (registrationEmailAsUsername): that is the name to sign in with.
+            var name = $"user-{Guid.NewGuid():N}@example.test";
             var password = $"Pw-{Guid.NewGuid():N}-aA1!";
             var admin = await AdminTokenAsync();
             using var response = await SendAsync(HttpMethod.Post, Url("users"), admin, JsonContent.Create(new
             {
                 username = name,
-                email = $"{name}@example.test",
+                email = name,
                 emailVerified = true,
                 firstName = "Test",
                 lastName = "User",
@@ -168,6 +182,26 @@ public sealed class KeycloakRealmTests(KeycloakRealmTests.RealmFixture keycloak)
                 ["refresh_token"] = refreshToken,
             });
             return token["access_token"]!.GetValue<string>();
+        }
+
+        private async Task<string> ServiceAccountClaimsAsync()
+        {
+            using var response = await _http.PostAsync(
+                $"realms/{Realm}/protocol/openid-connect/token",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["grant_type"] = "client_credentials",
+                    ["client_id"] = "printx-accounts",
+                    ["client_secret"] = AccountsSecret,
+                }));
+            var body = await response.Content.ReadAsStringAsync();
+            if (!response.IsSuccessStatusCode)
+            {
+                return $"{(int)response.StatusCode} {body}";
+            }
+
+            var token = new JwtSecurityTokenHandler().ReadJwtToken(JsonNode.Parse(body)!["access_token"]!.GetValue<string>());
+            return string.Join("; ", token.Claims.Where(c => c.Type is "iss" or "aud" or "azp" or "sub" or "resource_access" or "realm_access" or "scope" or "typ").Select(c => $"{c.Type}={c.Value}"));
         }
 
         private async Task<string> AdminTokenAsync()
