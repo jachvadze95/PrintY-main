@@ -22,6 +22,28 @@ public sealed class ProfileEndpointTests(AccountsApiFactory api)
     }
 
     [Fact]
+    public async Task Two_concurrent_first_reads_both_return_200_with_the_same_profile()
+    {
+        var token = api.Token(Guid.NewGuid(), name: "Ann Lee");
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => api.SendAsync(new(HttpMethod.Get, Path), token)));
+
+        try
+        {
+            Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+            var bodies = await Task.WhenAll(responses.Select(r => r.Content.ReadFromJsonAsync<ProfileBody>(TestContext.Current.CancellationToken)));
+            Assert.Equal(bodies[0], bodies[1]);
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+        }
+    }
+
+    [Fact]
     public async Task The_default_name_is_the_username_when_the_token_has_no_name()
     {
         Assert.Equal("ann", (await Get(api.Token(Guid.NewGuid(), preferredUsername: "ann"))).DisplayName);

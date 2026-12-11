@@ -35,7 +35,10 @@ public static class GetProfileHandler
             return created.Error;
         }
 
-        profiles.Add(created.Value);
-        return ProfileResponse.From(created.Value);
+        await profiles.AddIfMissingAsync(created.Value, cancellationToken);
+
+        // Read back: with a concurrent first request, the profile of whichever insert won.
+        var stored = await profiles.GetAsync(userId, cancellationToken);
+        return stored is null ? ProfileResponse.From(created.Value) : ProfileResponse.From(stored);
     }
 }

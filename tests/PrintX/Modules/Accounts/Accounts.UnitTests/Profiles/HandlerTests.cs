@@ -131,6 +131,11 @@ public sealed class HandlerTests
             return Task.FromResult(Existing);
         }
 
-        public void Add(UserProfile profile) => Added.Add(profile);
+        public Task AddIfMissingAsync(UserProfile profile, CancellationToken cancellationToken)
+        {
+            Added.Add(profile);
+            Existing ??= profile;
+            return Task.CompletedTask;
+        }
     }
 }

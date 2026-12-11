@@ -34,8 +34,8 @@ public static class UpdateProfileHandler
                 return created.Error;
             }
 
-            profile = created.Value;
-            profiles.Add(profile);
+            await profiles.AddIfMissingAsync(created.Value, cancellationToken);
+            profile = await profiles.GetAsync(userId, cancellationToken) ?? created.Value;
         }
 
         var renamed = profile.Rename(command.DisplayName, clock);
