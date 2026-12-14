@@ -1,0 +1,340 @@
+name: CI
+
+# Forgejo Actions port of .github/workflows/ci.yml (runs on the PrintXYZ runner). Differences from
+# the GitHub file are marked "Forgejo:". Forgejo reads .forgejo/workflows/ when it exists and then
+# ignores .github/workflows/.
+#
+# Not yet included, added together with the first thing they would check:
+# - Frontend E2E in CI: the Playwright sign-in journey exists (tests/PrintX/PrintX.Web.E2E, #93)
+#   and runs locally against the AppHost stack. Running it here needs that stack (Keycloak,
+#   PostgreSQL, the API and the site) started in CI, which is the #13 remainder.
+# Containers are not built here: .github/workflows/images.yml builds the PrintX.Api, PrintY.Api and
+# PrintX.Web images on every PR and pushes them to GHCR on master (ADR 0009, 0020; #109). Only its
+# push job has `packages: write`.
+# `npm audit` reads the live advisory database, so a new high advisory can turn an unrelated
+# PR red. That is intended: no high or critical finding merges (docs/standards/security.md).
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# Forgejo Actions does not apply a workflow `permissions` block to its automatic token; kept so
+# the intent stays documented and so the file still reads the same as the GitHub one.
+permissions:
+  contents: read
+
+env:
+  CI: true
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  # Decides which build jobs a pull request needs. A job skipped by its job-level `if` reports
+  # "Success" to branch protection, so required checks never hang; a workflow-level `paths-ignore`
+  # would leave them "Pending" and is not used. Push to master runs everything. Secret scan and the
+  # frozen-sample check never depend on this job.
+  changes:
+    name: Detect changed areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.detect.outputs.backend }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+    steps:
+      # Forgejo: a pull_request run checks out the PR head commit, not a merge commit, so
+      # `HEAD^1 HEAD` would only be the last commit. Full history and a three-dot diff against the
+      # base branch give exactly what the PR changes (the same as GitHub's merge-commit diff).
+      - name: Checkout
+        uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Detect changed areas
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          backend=true
+          frontend=true
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            files="$(git diff --no-renames --name-only "origin/$BASE_REF...HEAD")"
+            echo "Changed files:"; echo "$files"
+            # Frontend: the npm workspaces, manifests, lockfile, Node version, the committed
+            # OpenAPI documents the client is generated from, root-level lint, format and TypeScript
+            # config, .gitattributes and .editorconfig (line endings and Prettier), and this workflow.
+            fe='^(src/Frontend\.Shared/|src/PrintX/PrintX\.Web/|src/[^/]+/[^/]+\.Api/openapi/|package\.json$|package-lock\.json$|\.npmrc$|\.nvmrc$|\.gitattributes$|\.editorconfig$|\.prettier[^/]*$|prettier\.config\.[^/]*$|eslint\.config\.[^/]*$|tsconfig[^/]*\.json$|\.github/workflows/ci\.yml$|\.forgejo/workflows/ci\.yml$)'
+            # Backend fails safe: it runs unless EVERY changed file is docs, agent instructions,
+            # issue or PR templates, or inside a frontend workspace. Anything else (build/,
+            # Directory.Build.*, globalconfig, .gitattributes, workflows, ...) runs it.
+            be_skip='^(docs/|\.claude/|\.github/ISSUE_TEMPLATE/|\.github/PULL_REQUEST_TEMPLATE|.*\.md$|src/Frontend\.Shared/|src/PrintX/PrintX\.Web/)'
+            if echo "$files" | grep -Eq "$fe"; then frontend=true; else frontend=false; fi
+            if echo "$files" | grep -Evq "$be_skip"; then backend=true; else backend=false; fi
+          fi
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+          echo "backend=$backend frontend=$frontend"
+
+  dotnet:
+    name: .NET build, format, test
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Forgejo: the NuGet cache lives inside the workspace, so the test container below (which
+    # mounts only the workspace) sees the same packages. It is outside every project directory, so
+    # no build, format or OpenAPI check reads it.
+    env:
+      NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+    steps:
+      - name: Checkout
+        uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET (global.json)
+        uses: https://github.com/actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: https://github.com/actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', 'Directory.Build.props', 'tests/Directory.Build.props', 'src/**/*.csproj', 'tests/**/*.csproj') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore PrintVerse.slnx
+
+      - name: Build (warnings as errors, analyzers)
+        run: dotnet build PrintVerse.slnx --no-restore -warnaserror
+
+      # The build regenerates each API's OpenAPI document (src/*/*.Api/openapi/*.json). A diff or a
+      # new file means an endpoint changed without its document; the frontend client is generated
+      # from these files, so they must be committed (#139).
+      - name: OpenAPI documents are committed
+        run: |
+          git diff --exit-code -- 'src/*/*.Api/openapi/*.json'
+          untracked="$(git ls-files --others --exclude-standard -- 'src/*/*.Api/openapi/*.json')"
+          if [ -n "$untracked" ]; then
+            echo "::error::OpenAPI documents not committed: $untracked"
+            exit 1
+          fi
+
+      - name: Format check
+        run: dotnet format PrintVerse.slnx --no-restore --verify-no-changes
+
+      # Forgejo: the job runs in a container on the runner host's rootless Docker, whose socket the
+      # runner mounts at /var/run/docker.sock. Testcontainers starts its containers next to the job
+      # container (not inside it), which differs from a GitHub VM in three ways:
+      # - Ports a test container publishes are bound on the runner host, not inside rootless
+      #   Docker's network, so tests reach them through the host's address. The runner host also
+      #   serves Forgejo, so that address is resolved from github.server_url at run time (no
+      #   address is written here): TESTCONTAINERS_HOST_OVERRIDE.
+      # - Ryuk (the cleanup container) bind-mounts the Docker socket by its path on the host, the
+      #   rootless socket, not /var/run/docker.sock: TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE, read
+      #   from this job container's own mounts.
+      # - A bind mount is resolved on the host, and the workspace is a Docker volume that this job
+      #   container sees at /workspace, a path the host does not have.
+      #   PrintY.SlicerWorker.ContainerTests bind-mounts a directory next to its test assembly. So
+      #   the tests run in a sibling .NET SDK container that mounts the workspace volume at the
+      #   volume's own host path, where every path a test builds also exists on the host. The
+      #   volume is mounted at /workspace too, because restore wrote absolute package paths there.
+      #   --init gives it a real PID 1 that reaps orphaned processes, as on a VM: the slicer
+      #   worker's process-tree tests check that a killed grandchild is gone.
+      #   The tests, their arguments, results and coverage are the same as on GitHub.
+      - name: Docker access for Testcontainers
+        id: docker
+        env:
+          SERVER_URL: ${{ github.server_url }}
+        run: |
+          set -euo pipefail
+          mount_of() { docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$1\"}}{{.$2}}{{end}}{{end}}" "$HOSTNAME"; }
+          socket="$(mount_of /var/run/docker.sock Source)"
+          volume="$(mount_of "$GITHUB_WORKSPACE" Name)"
+          workspace="$(mount_of "$GITHUB_WORKSPACE" Source)"
+          host="${SERVER_URL#*://}"; host="${host%%[:/]*}"
+          address="$(getent ahostsv4 "$host" | awk 'NR==1 {print $1}')"
+          if [ -z "$socket" ] || [ -z "$volume" ] || [ -z "$workspace" ] || [ -z "$address" ]; then
+            echo "::error::Could not read the Docker socket, workspace volume or host address"
+            exit 1
+          fi
+          {
+            echo "socket=$socket"
+            echo "volume=$volume"
+            echo "workspace=$workspace"
+            echo "address=$address"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Test (unit, integration, architecture)
+        env:
+          SOCKET: ${{ steps.docker.outputs.socket }}
+          VOLUME: ${{ steps.docker.outputs.volume }}
+          WS: ${{ steps.docker.outputs.workspace }}
+          ADDRESS: ${{ steps.docker.outputs.address }}
+        run: >-
+          docker run --rm --init
+          --volume "$VOLUME:$WS"
+          --volume "$VOLUME:$GITHUB_WORKSPACE"
+          --volume "$SOCKET:/var/run/docker.sock"
+          --workdir "$WS"
+          --env CI --env DOTNET_NOLOGO --env DOTNET_CLI_TELEMETRY_OPTOUT --env DOTNET_SKIP_FIRST_TIME_EXPERIENCE
+          --env "NUGET_PACKAGES=$NUGET_PACKAGES"
+          --env "TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=$SOCKET"
+          --env "TESTCONTAINERS_HOST_OVERRIDE=$ADDRESS"
+          mcr.microsoft.com/dotnet/sdk:10.0
+          dotnet test --solution PrintVerse.slnx --no-build
+          --results-directory "$WS/TestResults"
+          --report-xunit-trx
+          --coverage --coverage-output-format cobertura
+
+      # Forgejo: actions/upload-artifact v4 and later refuse to run on any server that is not
+      # github.com ("not supported on GHES"); Forgejo's fork removes that check and uploads to
+      # Forgejo's artifact store.
+      - name: Upload test results and coverage
+        if: ${{ !cancelled() }}
+        uses: https://code.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e # v4 (v4.3.1 with the GHES check disabled)
+        with:
+          name: test-results
+          path: TestResults/
+          if-no-files-found: warn
+          retention-days: 14
+
+  frontend:
+    name: Frontend lint, typecheck, test, build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Skipped (reported as success) when a PR touches no frontend file; see the `changes` job.
+    # Every step runs across all npm workspaces with
+    # --if-present, so a new workspace (src/Frontend.Shared, #138) is picked up without edits here.
+    steps:
+      - name: Checkout
+        uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node (.nvmrc) with npm cache
+        uses: https://github.com/actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install (npm ci, root workspace)
+        run: npm ci
+
+      - name: Audit (high and above)
+        run: npm audit --audit-level=high
+
+      # `--if-present` below would pass quietly if a workspace lost a script. Every workspace
+      # must have lint, typecheck and test. An app also needs build; a workspace is an app when it
+      # depends on nuxt or vite directly (PrintX.Web; PrintY admin later), not when it merely has
+      # a `dev` script, which an app could lose along with build.
+      - name: Workspaces declare the checked scripts
+        run: |
+          node --input-type=module <<'EOF'
+          import { readFileSync } from 'node:fs'
+          const root = JSON.parse(readFileSync('package.json', 'utf8'))
+          let missing = 0
+          for (const workspace of root.workspaces) {
+            const manifest = JSON.parse(readFileSync(`${workspace}/package.json`, 'utf8'))
+            const { scripts = {}, dependencies = {}, devDependencies = {} } = manifest
+            const deps = { ...dependencies, ...devDependencies }
+            const isApp = 'nuxt' in deps || 'vite' in deps
+            const required = ['lint', 'typecheck', 'test', ...(isApp ? ['build'] : [])]
+            for (const script of required.filter((name) => !scripts[name])) {
+              console.log(`::error file=${workspace}/package.json::${workspace} has no "${script}" script`)
+              missing++
+            }
+          }
+          process.exit(missing ? 1 : 0)
+          EOF
+
+      # Regenerates the PrintX API client from the committed OpenAPI document and fails on any
+      # difference from the committed client under src/Frontend.Shared/src/api (#139).
+      - name: Generated API client is current
+        run: npm run check:api -w @printverse/frontend-shared
+
+      - name: Lint (ESLint + Prettier)
+        run: npm run lint --workspaces --if-present
+
+      - name: Type check (vue-tsc)
+        run: npm run typecheck --workspaces --if-present
+
+      - name: Test (Vitest)
+        run: npm run test --workspaces --if-present
+
+      # nuxt build prints a css.devSourcemap deprecation warning from a Nuxt module, not the
+      # app config (#108). It is a warning only and does not fail the job until the module is updated.
+      - name: Build (nuxt build)
+        run: npm run build --workspaces --if-present
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - name: Checkout (full history)
+        uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install gitleaks (checksum verified)
+        run: |
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          cd "$RUNNER_TEMP/gitleaks"
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "${archive}" gitleaks
+          echo "$RUNNER_TEMP/gitleaks" >> "$GITHUB_PATH"
+
+      # Scans every commit in the repository with .gitleaks.toml (default rules + project rules).
+      # Known legacy leaks are allowlisted by exact commit and path only (#2).
+      - name: Scan git history
+        run: gitleaks git --redact --verbose --no-banner --config .gitleaks.toml .
+
+  # ADR 0016 / 0018: released contract samples are frozen. A PR may add files under
+  # tests/Contracts/Samples/, never modify, rename or delete one. --no-renames turns a rename
+  # into a delete plus an add, so the delete is caught. The three-dot diff compares with the
+  # merge base, so a file added and then edited within the same PR still counts as an addition.
+  frozen-samples:
+    name: Frozen contract samples unchanged
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout (full history)
+        uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that no existing sample changed
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed="$(git diff --no-renames --diff-filter=DMT --name-status "origin/$BASE_REF...HEAD" -- tests/Contracts/Samples/)"
+          if [ -n "$changed" ]; then
+            echo "::error::Frozen samples are never edited, renamed or deleted; add a new file instead (ADR 0016, ADR 0018)."
+            echo "$changed"
+            exit 1
+          fi
+          echo "No existing file under tests/Contracts/Samples/ was modified, renamed or deleted."
