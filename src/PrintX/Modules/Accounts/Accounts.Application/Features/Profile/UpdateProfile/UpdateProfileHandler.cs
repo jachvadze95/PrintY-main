@@ -1,6 +1,5 @@
 using Accounts.Application.Profiles;
 using Accounts.Domain;
-using Accounts.Domain.Profiles;
 using BuildingBlocks.Application.Messaging;
 using BuildingBlocks.Domain.Results;
 
@@ -25,19 +24,13 @@ public static class UpdateProfileHandler
         }
 
         // A user who renames before reading has no profile yet: it is created first, as on a read.
-        var profile = await profiles.GetAsync(userId, cancellationToken);
-        if (profile is null)
+        var found = await ProfileProvisioner.GetOrCreateAsync(userId, currentUser.Name, profiles, clock, cancellationToken);
+        if (found.IsFailure)
         {
-            var created = UserProfile.CreateDefault(userId, currentUser.Name, clock);
-            if (created.IsFailure)
-            {
-                return created.Error;
-            }
-
-            await profiles.AddIfMissingAsync(created.Value, cancellationToken);
-            profile = await profiles.GetAsync(userId, cancellationToken) ?? created.Value;
+            return found.Error;
         }
 
+        var profile = found.Value;
         var renamed = profile.Rename(command.DisplayName, clock);
         if (renamed.IsFailure)
         {

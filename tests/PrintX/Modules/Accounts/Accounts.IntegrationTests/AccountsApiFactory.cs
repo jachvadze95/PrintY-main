@@ -1,3 +1,4 @@
+using Accounts.Application.Identity;
 using BuildingBlocks.Infrastructure.Auth;
 using BuildingBlocks.Infrastructure.Messaging;
 using BuildingBlocks.Testing.Auth;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using PrintX.Api;
@@ -32,6 +34,9 @@ public sealed class AccountsApiFactory : WebApplicationFactory<Program>, IAsyncL
 
     public TestTokenIssuer Issuer { get; }
 
+    /// <summary>The identity provider's role administration the host uses: a fake, so no Keycloak is needed.</summary>
+    public FakeIdentityRoleAdmin Roles { get; } = new();
+
     /// <summary>Moves the host's clock on, so a later change gets a later update time.</summary>
     public void Advance(TimeSpan by) => _clock.Advance(by);
 
@@ -51,7 +56,7 @@ public sealed class AccountsApiFactory : WebApplicationFactory<Program>, IAsyncL
     }
 
     /// <summary>A PrintX.Api token of the given user (the <c>sub</c> claim) and, when given, the identity provider claims <c>name</c> and <c>preferred_username</c>.</summary>
-    public string Token(Guid subject, string? name = null, string? preferredUsername = null)
+    public string Token(Guid subject, string? name = null, string? preferredUsername = null, params string[] extraRoles)
     {
         var claims = new Dictionary<string, object>();
         if (name is not null)
@@ -67,7 +72,7 @@ public sealed class AccountsApiFactory : WebApplicationFactory<Program>, IAsyncL
         return Issuer.CreateToken(new TestTokenRequest(KeycloakAudiences.PrintXApi)
         {
             Subject = subject.ToString(),
-            Roles = ["user"],
+            Roles = ["user", .. extraRoles],
             Claims = claims,
         });
     }
@@ -99,6 +104,8 @@ public sealed class AccountsApiFactory : WebApplicationFactory<Program>, IAsyncL
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(_clock);
+            services.RemoveAll<IIdentityRoleAdmin>();
+            services.AddSingleton<IIdentityRoleAdmin>(Roles);
             services.AddTestTokenIssuer(Issuer);
             services.RunWolverineInSoloMode();
             services.ConfigureWolverine(options => options.StubAllExternalTransports());

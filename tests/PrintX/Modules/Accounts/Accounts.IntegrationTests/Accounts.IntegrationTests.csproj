@@ -5,6 +5,13 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <!-- Real PostgreSQL with the module schemas migrated at startup (docs/standards/testing.md). -->
     <PackageReference Include="Testcontainers.PostgreSql" />
+    <!-- Real Keycloak with the committed realm export: proves a refreshed token carries the creator role (#247). -->
+    <PackageReference Include="Testcontainers.Keycloak" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\..\..\..\deploy\keycloak\printverse-realm.json" Link="Keycloak\printverse-realm.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\..\..\deploy\keycloak\bootstrap-accounts-permissions.sh" Link="Keycloak\bootstrap-accounts-permissions.sh" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

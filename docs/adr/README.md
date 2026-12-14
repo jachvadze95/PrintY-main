@@ -29,6 +29,7 @@ Every significant technical decision is recorded here. Agents must follow accept
 | [0023](0023-first-3d-model-trellis-user-chosen-model.md) | First 3D model TRELLIS, user-chosen model | Accepted (#157, 2026-12-10) |
 | [0024](0024-lead-merges-all-but-security-and-deployment.md) | The lead merges everything except security and deployment PRs | Proposed (#206) |
 | [0025](0025-creator-role-via-keycloak-admin-api.md) | Self-service creator role through the Keycloak admin API | Accepted (#247, 2026-12-11, option 7A) |
+| [0026](0026-forgejo-as-code-host.md) | Forgejo replaces GitHub as the code host | Proposed (#255) |
 
 ADRs 0001-0010 record the defaults of the approved plan (2026-12-08). The product owner can still override any of them in issue #1.
 

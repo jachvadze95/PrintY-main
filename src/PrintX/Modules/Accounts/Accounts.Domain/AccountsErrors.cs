@@ -15,4 +15,8 @@ public static class AccountsErrors
     /// <summary>The authorization middleware stops anonymous callers first; handlers still do not rely on it for the user.</summary>
     public static readonly Error Unauthenticated = Error.Unauthorized(
         "Accounts.Unauthenticated", "Authentication is required.");
+
+    /// <summary>The token is valid but the identity provider has no such user any more (deleted after sign-in).</summary>
+    public static readonly Error UserNotFound = Error.NotFound(
+        "Accounts.User.NotFound", "The user does not exist.");
 }
