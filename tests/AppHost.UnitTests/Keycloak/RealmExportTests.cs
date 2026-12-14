@@ -23,6 +23,18 @@ public sealed partial class RealmExportTests
         Assert.True(realm.RootElement.GetProperty("enabled").GetBoolean());
     }
 
+    // Keycloak's description columns hold 255 characters: a longer one fails the whole import and the container exits.
+    [Fact]
+    public void Every_description_fits_the_keycloak_column()
+    {
+        using var realm = LoadRealm();
+
+        var descriptions = AllProperties(realm.RootElement).Where(p => p.Name == "description" && p.Value.ValueKind == JsonValueKind.String).ToList();
+
+        Assert.NotEmpty(descriptions);
+        Assert.All(descriptions, p => Assert.True(p.Value.GetString()!.Length <= 255, p.Value.GetString()));
+    }
+
     [Theory]
     [InlineData("user")]
     [InlineData("creator")]
@@ -127,11 +139,82 @@ public sealed partial class RealmExportTests
     }
 
     [Fact]
-    public void Only_printy_agent_has_a_service_account()
+    public void Only_the_agent_and_the_accounts_client_have_a_service_account()
     {
         using var realm = LoadRealm();
 
-        Assert.Equal(["printy-agent"], ClientIdsWith(realm, "serviceAccountsEnabled"));
+        Assert.Equal(["printx-accounts", "printy-agent"], ClientIdsWith(realm, "serviceAccountsEnabled"));
+    }
+
+    // The only users in the export are the service-account users of those clients: no person, no password.
+    [Fact]
+    public void Export_users_are_service_accounts_only()
+    {
+        using var realm = LoadRealm();
+
+        var users = realm.RootElement.GetProperty("users").EnumerateArray().ToList();
+
+        var user = Assert.Single(users);
+        Assert.Equal("printx-accounts", user.GetProperty("serviceAccountClientId").GetString());
+        Assert.False(user.TryGetProperty("credentials", out _));
+        Assert.False(user.TryGetProperty("clientRoles", out _));
+    }
+
+    // ADR 0025 option 7A: PrintX.Api gives a user the creator role through the admin API with this client. It holds no
+    // realm-management role (no manage-users): its only power is the fine-grained permissions that
+    // deploy/keycloak/bootstrap-accounts-permissions.sh creates for the delegate role (map the creator role, view and map
+    // roles on users), so it cannot reset a password, delete a user or map any other role.
+    [Fact]
+    public void Accounts_client_is_a_confidential_service_account_with_no_realm_management_role()
+    {
+        using var realm = LoadRealm();
+        var client = Client(realm, "printx-accounts");
+
+        Assert.False(client.GetProperty("publicClient").GetBoolean());
+        Assert.Equal("client-secret", client.GetProperty("clientAuthenticatorType").GetString());
+        Assert.Equal("${PRINTX_ACCOUNTS_CLIENT_SECRET}", client.GetProperty("secret").GetString());
+        Assert.True(client.GetProperty("serviceAccountsEnabled").GetBoolean());
+        Assert.False(client.GetProperty("standardFlowEnabled").GetBoolean());
+        Assert.False(client.GetProperty("implicitFlowEnabled").GetBoolean());
+        Assert.False(client.GetProperty("directAccessGrantsEnabled").GetBoolean());
+        Assert.False(client.GetProperty("fullScopeAllowed").GetBoolean());
+        Assert.Empty(StringArray(client, "redirectUris"));
+        Assert.Empty(StringArray(client, "webOrigins"));
+        // The token carries the delegate role (the role policy of the permissions reads it) and nothing else.
+        Assert.Equal(["printx-accounts-delegate"], ScopedRoles(realm, "printx-accounts"));
+        Assert.DoesNotContain("offline_access", StringArray(client, "defaultClientScopes"));
+        // Keycloak 26.8.2 rejects admin API tokens that lack this scope (and the admin API audience it adds) with a 401.
+        Assert.Contains("kc-admin-api", StringArray(client, "defaultClientScopes"));
+        Assert.Empty(StringArray(client, "optionalClientScopes"));
+        Assert.False(client.TryGetProperty("protocolMappers", out _));
+
+        var user = realm.RootElement.GetProperty("users").EnumerateArray().Single();
+        Assert.Equal(["printx-accounts-delegate"], StringArray(user, "realmRoles"));
+        Assert.False(user.TryGetProperty("clientRoles", out _));
+        Assert.False(realm.RootElement.TryGetProperty("clientScopeMappings", out _));
+        Assert.DoesNotContain("manage-users", File.ReadAllText(_exportPath), StringComparison.Ordinal);
+    }
+
+    // The permissions reference these ids (the bootstrap script has them as constants).
+    [Fact]
+    public void Delegate_role_id_is_pinned_to_the_id_the_bootstrap_script_uses()
+    {
+        using var realm = LoadRealm();
+
+        var delegateRole = RealmRoles(realm).Single(r => r.GetProperty("name").GetString() == "printx-accounts-delegate");
+
+        Assert.Equal("7e2f4a9c-1d83-4b65-a0c7-3f9d6e5b8a12", delegateRole.GetProperty("id").GetString());
+    }
+
+    // The adapter posts this id with the role name (KeycloakAdminOptions.DefaultCreatorRoleId); Keycloak refuses a mismatch.
+    [Fact]
+    public void Creator_role_id_is_pinned_to_the_id_the_adapter_posts()
+    {
+        using var realm = LoadRealm();
+
+        var creator = RealmRoles(realm).Single(r => r.GetProperty("name").GetString() == "creator");
+
+        Assert.Equal("b6d3c1a2-5f47-4e8b-9a10-2c7e4d8f1a36", creator.GetProperty("id").GetString());
     }
 
     [Fact]
@@ -292,7 +375,6 @@ public sealed partial class RealmExportTests
     }
 
     [Theory]
-    [InlineData("users")]
     [InlineData("credentials")]
     [InlineData("federatedIdentities")]
     [InlineData("identityProviders")]

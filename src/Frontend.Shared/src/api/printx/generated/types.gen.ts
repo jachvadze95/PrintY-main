@@ -9,6 +9,11 @@ export type CreateModelRequest = {
     description: null | string;
 };
 
+export type CreatorResponse = {
+    creator: boolean;
+    sessionRefreshRequired: boolean;
+};
+
 export type CurrentUserResponse = {
     subject: string;
     roles: Array<string>;
@@ -125,6 +130,39 @@ export type UpdateProfileResponses = {
 };
 
 export type UpdateProfileResponse = UpdateProfileResponses[keyof UpdateProfileResponses];
+
+export type EnableCreatorData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/accounts/profile/creator';
+};
+
+export type EnableCreatorErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetails;
+};
+
+export type EnableCreatorError = EnableCreatorErrors[keyof EnableCreatorErrors];
+
+export type EnableCreatorResponses = {
+    /**
+     * OK
+     */
+    200: CreatorResponse;
+};
+
+export type EnableCreatorResponse = EnableCreatorResponses[keyof EnableCreatorResponses];
 
 export type ListModelsData = {
     body?: never;
