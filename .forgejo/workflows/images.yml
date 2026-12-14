@@ -85,7 +85,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # BuildKit pinned by digest (buildx-stable-1 on 2026-12-10). Dependabot does not bump this pin.
+      # BuildKit pinned by digest (buildx-stable-1 on 2026-12-10). Renovate does not bump this pin.
       - name: Set up Docker Buildx
         uses: https://github.com/docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
@@ -147,7 +147,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # BuildKit pinned by digest (buildx-stable-1 on 2026-12-10). Dependabot does not bump this pin.
+      # BuildKit pinned by digest (buildx-stable-1 on 2026-12-10). Renovate does not bump this pin.
       # Forgejo: BuildKit runs in its own container and pushes from there, so it gets the job
       # container's CA bundle, which trusts the registry's certificate (buildx copies it into
       # BuildKit's certs folder for the registry). No Actions cache: see the build job.

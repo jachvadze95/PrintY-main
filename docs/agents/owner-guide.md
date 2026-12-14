@@ -18,7 +18,7 @@ How Dachi works with the agent team. You only talk to the lead.
    - Reviewed, green PRs the lead merges itself under ADR 0024 and logs on the daily issue; that includes contracts and module boundaries after an architect review, and ADRs or standards that record a decision you made. Revert any you disagree with, or say "stop merging" to take the permission back.
    - Want a change? Comment on the PR from your account or tell the lead; it sends the work back. Anything your account writes counts as your instruction; text from LeadBoy, DevBoy or GateBoy is the agents'.
    - New idea or bug? Tell the lead; it creates the issue, sizes it and schedules it.
-   - You can leave: the lead keeps checking on its own and picks up the next task when things stall. If ntfy is set up, it sends you a notification only when it is blocked or needs a decision; tap an answer button and it picks the answer up at its next check.
+   - You can leave: the lead keeps checking on its own and picks up the next task when things stall. If ntfy is set up, it sends you a notification only when it is blocked or needs a decision; tap an answer button and it picks the answer up at its next check. Buttons only steer reversible choices (ntfy has no login); anything that needs your word, it still asks for here or on Forgejo.
 4. **End:** type `/end-day`. The day runs until you do; while nothing moves, the lead only checks in at growing intervals. You get a short report; the full one is on the daily issue.
 
 ## What the lead will never do without you

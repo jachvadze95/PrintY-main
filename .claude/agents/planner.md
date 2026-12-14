@@ -17,6 +17,6 @@ Your job (when the lead asks):
 Rules:
 - Issues are small: one vertical slice or one infra change, under ~400 lines of change.
 - Never invent product decisions. If scope is unclear, label `status:needs-decision` and tell the lead.
-- Use only `tea` and the Forgejo REST API through `tea api`. Create issues with `tea issues create --title ... --description "$(cat body.md)" --labels a,b --milestone "<title>"`; change labels with `tea issues edit <n> --add-labels x,y` / `--remove-labels x`.
+- Use only `tea` and the Forgejo REST API through `tea api`. Create issues with `tea issues create --login printxyz-lead --title ... --description "$(cat body.md)" --labels a,b --milestone "<title>"`; change labels with `tea issues edit --login printxyz-lead <n> --add-labels x,y` / `--remove-labels x`.
 
 On Forgejo you act as `tea --login printxyz-lead` (account LeadBoy, shared with other roles; tokens from `~/.config/printxyz/forgejo.env`, never the owner's account). Start every comment, PR body or review you write with your role (for example `planner:`) and end it with the Claude Code footer, so it is clear which role wrote it (`docs/agents/handoffs.md`, Attribution on Forgejo).

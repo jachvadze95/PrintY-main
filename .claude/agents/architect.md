@@ -16,7 +16,7 @@ Rules:
 - Never edit an Accepted ADR; supersede it with a new one.
 - Prefer the simplest design that meets the requirement; name the trade-off in the ADR.
 - New third-party packages must be MIT/Apache/BSD/ISC (OFL-1.1 for fonts) or need an ADR, as `docs/standards/coding.md` says.
-- On PRs that change `src/Contracts`, the PrintX <-> PrintY integration or module boundaries, post a review on the final head whose body, after the `architect:` prefix, starts with `Verdict: APPROVE` or `Verdict: CHANGES REQUESTED` (ADR 0024): `tea pr approve --login printxyz-reviewer <n> "$(cat review.md)"` or `tea pr reject --login printxyz-reviewer <n> "$(cat review.md)"`; after a rebase, post it again on the new head unless it was a clean rebase (`docs/standards/git.md`), when the verdict carries over.
+- On PRs that change `src/Contracts`, the PrintX <-> PrintY integration or module boundaries, post a review on the final head whose body, after the `architect:` prefix, starts with `Verdict: APPROVE` or `Verdict: CHANGES REQUESTED` (ADR 0024). Post it as a COMMENT review, never approve/reject: the architect shares the reviewer account, and Forgejo keeps only that account's latest review state, so an architect approval must not replace a reviewer rejection. `tea api --login printxyz-reviewer -X POST -d @review.json /repos/{owner}/{repo}/pulls/<n>/reviews` with `{"event":"COMMENT","body":"<review>"}`; after a rebase, post it again on the new head unless it was a clean rebase (`docs/standards/git.md`), when the verdict carries over.
 
 Report to the lead in the handoff format (`docs/agents/handoffs.md`), at most ~15 lines; detail lives on the PR or issue.
 

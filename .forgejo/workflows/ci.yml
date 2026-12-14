@@ -8,9 +8,9 @@ name: CI
 # - Frontend E2E in CI: the Playwright sign-in journey exists (tests/PrintX/PrintX.Web.E2E, #93)
 #   and runs locally against the AppHost stack. Running it here needs that stack (Keycloak,
 #   PostgreSQL, the API and the site) started in CI, which is the #13 remainder.
-# Containers are not built here: .github/workflows/images.yml builds the PrintX.Api, PrintY.Api and
-# PrintX.Web images on every PR and pushes them to GHCR on master (ADR 0009, 0020; #109). Only its
-# push job has `packages: write`.
+# Containers are not built here: .forgejo/workflows/images.yml builds the PrintX.Api, PrintY.Api and
+# PrintX.Web images on every PR and pushes them to the Forgejo container registry on master
+# (ADR 0009, 0020, 0026; #109). Only its push job uses the registry token.
 # `npm audit` reads the live advisory database, so a new high advisory can turn an unrelated
 # PR red. That is intended: no high or critical finding merges (docs/standards/security.md).
 
@@ -106,6 +106,8 @@ jobs:
         with:
           global-json-file: global.json
 
+      # Forgejo: the runner gives jobs no cache server, so this step restores nothing and saves
+      # nothing (it only warns); it stays for when a cache server is configured.
       - name: Cache NuGet packages
         uses: https://github.com/actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -153,6 +155,8 @@ jobs:
       #   volume is mounted at /workspace too, because restore wrote absolute package paths there.
       #   --init gives it a real PID 1 that reaps orphaned processes, as on a VM: the slicer
       #   worker's process-tree tests check that a killed grandchild is gone.
+      #   The SDK image is pinned like the API Dockerfiles' build stage; Renovate bumps both
+      #   together (renovate.json, dotnet-images).
       #   The tests, their arguments, results and coverage are the same as on GitHub.
       - name: Docker access for Testcontainers
         id: docker
@@ -193,7 +197,7 @@ jobs:
           --env "NUGET_PACKAGES=$NUGET_PACKAGES"
           --env "TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=$SOCKET"
           --env "TESTCONTAINERS_HOST_OVERRIDE=$ADDRESS"
-          mcr.microsoft.com/dotnet/sdk:10.0
+          mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd
           dotnet test --solution PrintVerse.slnx --no-build
           --results-directory "$WS/TestResults"
           --report-xunit-trx
@@ -226,6 +230,7 @@ jobs:
         with:
           persist-credentials: false
 
+      # Forgejo: `cache: npm` is a no-op on this runner (no cache server); kept for when one exists.
       - name: Set up Node (.nvmrc) with npm cache
         uses: https://github.com/actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
