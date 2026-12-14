@@ -1,0 +1,98 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "Dependency updates on Forgejo (ADR 0026 point 4). Replaces .github/dependabot.yml rule by rule.",
+    "ignorePaths replaces the default of config:recommended, which skips tests/; tests/ holds an npm workspace and the slice-test image (#96).",
+    "Legacy pre-2026 projects (Identity/, PrintY.*/) were deleted in #228; their paths stay listed to record the intent."
+  ],
+  "extends": ["config:recommended"],
+  "schedule": ["before 6am on monday"],
+  "enabledManagers": ["nuget", "github-actions", "dockerfile", "npm"],
+  "ignorePaths": ["**/node_modules/**", "Identity/**", "PrintY.*/**"],
+  "github-actions": {
+    "managerFilePatterns": ["/(^|/)\\.forgejo/workflows/[^/]+\\.ya?ml$/"]
+  },
+  "packageRules": [
+    {
+      "description": "NuGet packages (PrintVerse.slnx, Directory.Packages.props).",
+      "matchManagers": ["nuget"],
+      "commitMessagePrefix": "chore(deps):",
+      "labels": ["type:chore", "area:backend"]
+    },
+    {
+      "description": "NuGet minor and patch updates in one PR. Renovate applies later rules over earlier ones, so this stays above microsoft-extensions.",
+      "matchManagers": ["nuget"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "nuget-minor-patch"
+    },
+    {
+      "description": "Microsoft.Extensions.* minor and patch updates get their own PR.",
+      "matchManagers": ["nuget"],
+      "matchPackageNames": ["Microsoft.Extensions.*"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "microsoft-extensions"
+    },
+    {
+      "description": "We target net10.0 (ADR 0002); Aspire's ServiceDefaults still pins Microsoft.Extensions.* 10.x. Remove this rule in the net11 migration.",
+      "matchManagers": ["nuget"],
+      "matchPackageNames": ["Microsoft.Extensions.*"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Actions in .forgejo/workflows (managerFilePatterns above); .github/workflows stays matched by default until the owner decides about the GitHub mirror.",
+      "matchManagers": ["github-actions"],
+      "commitMessagePrefix": "ci(deps):",
+      "labels": ["type:chore", "area:infra"]
+    },
+    {
+      "description": "Base images of the container images (#109), pinned by tag and digest in each Dockerfile. Only the four Dockerfile directories below are updated.",
+      "matchManagers": ["dockerfile"],
+      "enabled": false
+    },
+    {
+      "description": "The two API images, PrintX.Web, and the CI-only slice-test image (#96), whose .NET base moves with the API images.",
+      "matchManagers": ["dockerfile"],
+      "matchFileNames": [
+        "src/PrintX/PrintX.Api/Dockerfile",
+        "src/PrintY/PrintY.Api/Dockerfile",
+        "src/PrintX/PrintX.Web/Dockerfile",
+        "tests/PrintY/PrintY.SlicerWorker.ContainerTests/Image/Dockerfile"
+      ],
+      "enabled": true,
+      "commitMessagePrefix": "ci(deps):",
+      "labels": ["type:chore", "area:infra"]
+    },
+    {
+      "description": "The .NET SDK and runtime images move together, so both API Dockerfiles stay on one patch.",
+      "matchManagers": ["dockerfile"],
+      "matchPackageNames": ["dotnet/**", "mcr.microsoft.com/dotnet/**"],
+      "groupName": "dotnet-images"
+    },
+    {
+      "description": "Node (PrintX.Web) gets its own PR.",
+      "matchManagers": ["dockerfile"],
+      "matchPackageNames": ["node"],
+      "groupName": "node-image"
+    },
+    {
+      "description": "Root npm workspace (#91): one lockfile for every web app.",
+      "matchManagers": ["npm"],
+      "commitMessagePrefix": "chore(deps):",
+      "labels": ["type:chore", "area:frontend"]
+    },
+    {
+      "description": "vue-tsc does not work with TypeScript 7 yet (vuejs/language-tools#6156).",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["typescript"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "vue is pinned exactly next to nuxt, so they move together with vue-tsc.",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["nuxt", "vue", "vue-tsc"],
+      "groupName": "nuxt-vue"
+    }
+  ]
+}

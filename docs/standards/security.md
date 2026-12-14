@@ -7,13 +7,13 @@
 - **Processes**: external tools (slicer) run in the slicer worker, a separate process, and are started with `ProcessStartInfo.ArgumentList`, never a concatenated argument string. How the worker is isolated on the host is decided in ADR 0020; a slicer container image is used only in CI, for tests.
 - **User API keys** (AI providers): encrypted at rest with ASP.NET Data Protection, never logged, never returned after saving (only the last 4 characters).
 - **Edge agents**: authenticate with per-agent client credentials; connection is outbound from site to PrintY only.
-- **Dependencies**: Dependabot on; no package with known high/critical CVEs merged.
+- **Dependencies**: Renovate on (`renovate.json`, ADR 0026); no package with known high/critical CVEs merged.
 - **Logging**: no tokens, keys, passwords or personal data in logs.
 - **Payments**: card data only in the payment provider's hosted checkout, behind the payment port (ADR 0008, 0021); never stored or logged by us. Webhooks verified by signature.
 
 ## Secrets policy
 
-A secret is anything that grants access or proves identity: passwords (database, broker, Keycloak admin), connection strings that contain a password, OAuth client secrets, signing and encryption keys (JWK, PEM, PFX, Data Protection keys), API keys (AI providers, Stripe, GHCR tokens), webhook signing secrets and personal data used for sign-in.
+A secret is anything that grants access or proves identity: passwords (database, broker, Keycloak admin), connection strings that contain a password, OAuth client secrets, signing and encryption keys (JWK, PEM, PFX, Data Protection keys), API keys (AI providers, Stripe, container registry and Forgejo tokens), webhook signing secrets and personal data used for sign-in.
 
 ### Configuration layering
 
@@ -42,7 +42,7 @@ In the AppHost, every secret is an Aspire parameter declared with `secret: true`
 | --- | --- |
 | Local (Aspire) | Aspire secret parameters, generated on first run where possible and stored in `~/.aspire/secrets/<UserSecretsId>/Development.json` (`UserSecretsId` in `src/AppHost/AppHost.csproj`). Read them in the Aspire dashboard (resource details). |
 | Local (a single project without the AppHost) | `dotnet user-secrets set "<Key>" "<value>" --project <csproj>`. |
-| CI (GitHub Actions) | GitHub environment secrets, passed to the step that needs them as `env:`. Never echoed; workflows keep `permissions` minimal. |
+| CI (Forgejo Actions) | Forgejo organization or repository secrets (for example `REGISTRY_TOKEN`), passed to the step that needs them as `env:`. Never echoed; workflows keep `permissions` minimal. |
 | Beta host (ADR 0009; the owner's Linux homelab machine is the amendment in ADR 0020) | Environment variables from a `.env` file next to the Compose file, readable only by the deploying user (`chmod 600`). The `.env` is created on the host and never committed. Compose references each secret as `${NAME:?}` so a missing value stops `docker compose up`. |
 
 `.gitignore` excludes `.env`, `.env.*` (except a placeholder-only `.env.example`), `appsettings.*.Local.json` and `*.jwk`; `.dockerignore` keeps the same files out of image build contexts. There is no vault product; if one is adopted later it needs an ADR.
@@ -59,6 +59,6 @@ A secret is leaked the moment it is in a pushed commit, a PR, an issue, a log, a
 
 ### Scanning
 
-- Gitleaks runs in CI (`Secret scan (gitleaks)` in `.github/workflows/ci.yml`) over the full history on every PR and push to `master`, with `.gitleaks.toml` (default rules plus the project rules for connection-string passwords, IdentityServer client secrets and JWK private keys). A finding fails the build; fix it by rotating and removing the secret, never by widening the allowlist.
+- Gitleaks runs in CI (`Secret scan (gitleaks)` in the CI workflow, `.forgejo/workflows/ci.yml`) over the full history on every PR and push to `master`, with `.gitleaks.toml` (default rules plus the project rules for connection-string passwords, IdentityServer client secrets and JWK private keys). A finding fails the build; fix it by rotating and removing the secret, never by widening the allowlist.
 - Locally, before pushing: `gitleaks git --redact --config .gitleaks.toml .` (history) or `gitleaks git --pre-commit --staged --redact --config .gitleaks.toml .` (staged changes, usable as a pre-commit hook).
 - GitHub secret scanning and push protection are repository settings, enabled by the owner where the plan allows (#2).

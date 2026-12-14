@@ -1,6 +1,6 @@
 # PrintX + PrintY
 
-Two products in one repo, built by AI agents under a human product owner (GitHub `jachvadze95`).
+Two products in one repo, built by AI agents under a human product owner (Dachi; Forgejo account `binarray`).
 
 - **PrintX**: website to create (AI or manual), upload, organise, view, sell and buy 3D models, and order prints. AI generation uses the user's own provider key or platform credits.
 - **PrintY**: services to administer 3D printing on physical printers: fleet, materials, jobs, scheduling, slicing, edge agent, reports. Receives print orders from PrintX.
@@ -46,9 +46,17 @@ dotnet test --solution PrintVerse.slnx      # Microsoft.Testing.Platform runner 
 dotnet run --project src/AppHost            # whole system locally (Aspire), arrives in F-07
 ```
 
+Forgejo (`tea`; logins per role in Tracking):
+
+```bash
+. ~/.config/printxyz/forgejo.env            # FORGEJO_URL and the three role tokens; never commit or print them
+tea issues list --login printxyz-coder --repo PrintXYZ/PrintY-main --labels status:ready --state open
+tea api --login printxyz-lead /repos/{owner}/{repo}/commits/<sha>/status
+```
+
 ## Tracking
 
-GitHub Issues in `jachvadze95/PrintY-main`, milestones per phase, labels `type:/product:/area:/priority:/status:`, project board on the owner's account. Use `gh api` (REST).
+Forgejo issues in `PrintXYZ/PrintY-main` on the owner's Forgejo (`$FORGEJO_URL`), milestones per phase, labels `type:/product:/area:/priority:/status:`; status lives in labels (no project board). Use the `tea` CLI, and `tea api` (REST, `/api/v1`) where `tea` has no command. Each role uses its own login, never the owner's account: `printxyz-lead` (lead, planner; merges), `printxyz-coder` (backend-dev, frontend-dev, devops, qa), `printxyz-reviewer` (reviewer, architect reviews). Tokens come only from `~/.config/printxyz/forgejo.env`. The GitHub repo `jachvadze95/PrintY-main` is a read-only mirror; cloud Claude sessions only plan and read it (ADR 0026).
 
 ## Legacy code
 
