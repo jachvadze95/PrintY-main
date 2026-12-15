@@ -222,6 +222,8 @@ public sealed class MessagingPipelineHostTests
     {
         using var host = PipelineHost.Build(currentUser: null, _logger);
 
+        // In this test host the failure comes from StartAsync, where HandlerChainCompiler builds the chains (#259);
+        // a production host fails on the first protected message instead. Either way no handler runs.
         var exception = await Record.ExceptionAsync(async () =>
         {
             await host.StartAsync(_ct);
