@@ -69,10 +69,11 @@ jobs:
           if [ "$EVENT_NAME" = "pull_request" ]; then
             files="$(git diff --no-renames --name-only "origin/$BASE_REF...HEAD")"
             echo "Changed files:"; echo "$files"
-            # Frontend: the npm workspaces, manifests, lockfile, Node version, the committed
+            # Frontend: the npm workspaces, the design tokens in docs/design/ (Forgejo port: they are
+            # imported by Frontend.Shared and PrintX.Web), manifests, lockfile, Node version, the committed
             # OpenAPI documents the client is generated from, root-level lint, format and TypeScript
             # config, .gitattributes and .editorconfig (line endings and Prettier), and this workflow.
-            fe='^(src/Frontend\.Shared/|src/PrintX/PrintX\.Web/|src/[^/]+/[^/]+\.Api/openapi/|package\.json$|package-lock\.json$|\.npmrc$|\.nvmrc$|\.gitattributes$|\.editorconfig$|\.prettier[^/]*$|prettier\.config\.[^/]*$|eslint\.config\.[^/]*$|tsconfig[^/]*\.json$|\.github/workflows/ci\.yml$|\.forgejo/workflows/ci\.yml$)'
+            fe='^(src/Frontend\.Shared/|src/PrintX/PrintX\.Web/|docs/design/|src/[^/]+/[^/]+\.Api/openapi/|package\.json$|package-lock\.json$|\.npmrc$|\.nvmrc$|\.gitattributes$|\.editorconfig$|\.prettier[^/]*$|prettier\.config\.[^/]*$|eslint\.config\.[^/]*$|tsconfig[^/]*\.json$|\.github/workflows/ci\.yml$|\.forgejo/workflows/ci\.yml$)'
             # Backend fails safe: it runs unless EVERY changed file is docs, agent instructions,
             # issue or PR templates, or inside a frontend workspace. Anything else (build/,
             # Directory.Build.*, globalconfig, .gitattributes, workflows, ...) runs it.

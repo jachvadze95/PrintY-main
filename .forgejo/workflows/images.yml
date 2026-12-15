@@ -34,13 +34,18 @@ jobs:
   # A pull request that changes only docs, markdown, agent instructions or issue templates builds
   # no image. A job skipped by its job-level `if` reports "Success", so required checks do not hang.
   # Push to master never goes through this filter: every commit gets its images.
+  # Forgejo: decides which images a pull request can affect, from each image's build inputs (its
+  # Dockerfile's COPY sources), instead of "anything but docs". A job skipped by its job-level `if`
+  # reports success, so the required "Build ..." checks never hang. Push to master never goes
+  # through this filter: every commit gets all three images.
   changes:
     name: Detect code changes
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      code: ${{ steps.detect.outputs.code }}
+      api: ${{ steps.detect.outputs.api }}
+      web: ${{ steps.detect.outputs.web }}
     steps:
       # Forgejo: a pull_request run checks out the PR head, not a merge commit, so the PR's changes
       # are the three-dot diff against the base branch (full history needed).
@@ -50,36 +55,44 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Detect code changes
+      - name: Detect image inputs
         id: detect
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
           set -euo pipefail
-          files="$(git diff --no-renames --name-only "origin/$BASE_REF...HEAD")"
-          echo "Changed files:"; echo "$files"
-          docs='^(docs/|\.claude/|\.github/ISSUE_TEMPLATE/|\.github/PULL_REQUEST_TEMPLATE|.*\.md$)'
-          if echo "$files" | grep -Evq "$docs"; then code=true; else code=false; fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "code=$code"
+          files="$(git diff --no-renames --name-only "origin/$BASE_REF...HEAD" | grep -Ev '\.md$' || true)"
+          echo "Changed files (markdown ignored):"; echo "$files"
+          # API images (src/PrintX/PrintX.Api/Dockerfile, src/PrintY/PrintY.Api/Dockerfile): root build
+          # files, build/ and src/, except the frontend workspaces, which they do not compile.
+          api_in='^(global\.json|Directory\.Build\.props|Directory\.Packages\.props|\.editorconfig|\.dockerignore|\.forgejo/workflows/images\.yml)$|^build/|^src/'
+          api_out='^src/(Frontend\.Shared|PrintX/PrintX\.Web)/'
+          # Web image (src/PrintX/PrintX.Web/Dockerfile): npm manifests, the two workspaces and the
+          # design tokens in docs/design/.
+          web_in='^(package\.json|package-lock\.json|\.npmrc|\.dockerignore|\.forgejo/workflows/images\.yml)$|^src/Frontend\.Shared/|^src/PrintX/PrintX\.Web/|^docs/design/'
+          api_files="$(echo "$files" | grep -E "$api_in" | grep -Ev "$api_out" || true)"
+          web_files="$(echo "$files" | grep -E "$web_in" || true)"
+          if [ -n "$api_files" ]; then api=true; else api=false; fi
+          if [ -n "$web_files" ]; then web=true; else web=false; fi
+          echo "api=$api" >> "$GITHUB_OUTPUT"
+          echo "web=$web" >> "$GITHUB_OUTPUT"
+          echo "api=$api web=$web"
 
-  build:
+  build-api:
     name: Build ${{ matrix.image }}
     needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
+    if: github.event_name == 'pull_request' && needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        include: &images
+        include:
           - image: printx-api
             dockerfile: src/PrintX/PrintX.Api/Dockerfile
           - image: printy-api
             dockerfile: src/PrintY/PrintY.Api/Dockerfile
-          - image: printx-web
-            dockerfile: src/PrintX/PrintX.Web/Dockerfile
-    steps:
+    steps: &build-steps
       - name: Checkout
         uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -114,6 +127,20 @@ jobs:
             exit 1
           fi
 
+
+  build-web:
+    name: Build ${{ matrix.image }}
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        include:
+          - image: printx-web
+            dockerfile: src/PrintX/PrintX.Web/Dockerfile
+    steps: *build-steps
+
   publish:
     name: Push ${{ matrix.image }}
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
@@ -126,7 +153,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: *images
+        include:
+          - image: printx-api
+            dockerfile: src/PrintX/PrintX.Api/Dockerfile
+          - image: printy-api
+            dockerfile: src/PrintY/PrintY.Api/Dockerfile
+          - image: printx-web
+            dockerfile: src/PrintX/PrintX.Web/Dockerfile
     steps:
       # Forgejo: the registry is this Forgejo instance (host from github.server_url), and package
       # names must be lower case, so the org PrintXYZ becomes printxyz.
