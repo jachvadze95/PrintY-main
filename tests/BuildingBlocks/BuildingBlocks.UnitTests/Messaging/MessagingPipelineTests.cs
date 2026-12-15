@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Wolverine;
+using Wolverine.Runtime.Handlers;
 using Wolverine.Tracking;
 
 namespace BuildingBlocks.UnitTests.Messaging;
@@ -31,8 +32,33 @@ public static class PipelineHost
             configure?.Invoke(opts);
         });
 
+        // Registered after UseWolverine, so it runs once the Wolverine runtime has started (#259).
+        builder.Services.AddHostedService<HandlerChainCompiler>();
+
         return builder.Build();
     }
+}
+
+/// <summary>
+/// Compiles every handler chain while the host starts (#259). Wolverine generates and compiles a chain the first
+/// time its message type is handled, and the first compile in a process pays Roslyn's cold start: under a second
+/// on an idle machine, over 7 s on two busy cores. Tests that track activity wait 5 s by default, so on a busy CI
+/// runner that compile could exhaust the window before the handler ran. Compiling at start keeps code generation
+/// out of every test's tracked window; the pipeline each test exercises is the same generated code.
+/// </summary>
+public sealed class HandlerChainCompiler(HandlerGraph handlers) : IHostedService
+{
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        foreach (var chain in handlers.Chains)
+        {
+            handlers.HandlerFor(chain.MessageType);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
 public sealed class MessagingPipelineFixture : IAsyncLifetime
