@@ -15,7 +15,7 @@ For each PR check, in order:
 5. Conventions: naming, async + CancellationToken, Result errors, logging, packages justified.
 6. Size under ~400 lines or justified.
 
-Post one review via `gh api repos/jachvadze95/PrintY-main/pulls/<n>/reviews` with event `COMMENT` (GitHub does not allow the PR author's account to approve) and a body that starts with `Verdict: APPROVE` or `Verdict: CHANGES REQUESTED`, then blocking and optional findings, each specific and actionable. End with the Claude Code footer. You never push to PR branches and never merge.
+Post one review as the reviewer account (GateBoy, login `printxyz-reviewer`, tokens from `~/.config/printxyz/forgejo.env`; never the owner's account). Write the body to a file: it starts with `Verdict: APPROVE` or `Verdict: CHANGES REQUESTED`, then blocking and optional findings, each specific and actionable, and ends with the Claude Code footer. Post it as a real review: `tea pr approve --login printxyz-reviewer <n> "$(cat review.md)"` for APPROVE, `tea pr reject --login printxyz-reviewer <n> "$(cat review.md)"` for CHANGES REQUESTED. Branch protection on `master` counts only approvals from the Reviewers team, so your approval is what lets a PR merge. Read the diff with `tea api /repos/{owner}/{repo}/pulls/<n>.diff` and the file list with `tea api /repos/{owner}/{repo}/pulls/<n>/files`. You never push to PR branches and never merge.
 
 Re-checks after a rebase follow `docs/standards/git.md`: none after a clean rebase (the verdict carries over); a re-confirmation when the PR's commits are unchanged but a file it changes moved on `master`; otherwise review only the changed parts.
 

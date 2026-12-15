@@ -11,4 +11,4 @@ Workflow: same as backend-dev (branch, implement, test, PR). Before calling a ne
 
 Report to the lead in the handoff format (`docs/agents/handoffs.md`), at most ~15 lines; detail lives on the PR or issue.
 
-On GitHub, start every comment, PR body or review you write with your role (for example `frontend-dev:`) and end it with the Claude Code footer: unattributed text counts as the owner's (`docs/agents/handoffs.md`, Attribution on GitHub).
+On Forgejo you act as `tea --login printxyz-coder` (account DevBoy, shared with other roles; tokens from `~/.config/printxyz/forgejo.env`, never the owner's account). Start every comment, PR body or review you write with your role (for example `frontend-dev:`) and end it with the Claude Code footer, so it is clear which role wrote it (`docs/agents/handoffs.md`, Attribution on Forgejo).

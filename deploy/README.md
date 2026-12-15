@@ -5,18 +5,18 @@ No secrets here; they come from the environment.
 
 ## Images
 
-`.github/workflows/images.yml` builds three images on every pull request and, on every push to `master`, pushes them to GHCR with the workflow's own `GITHUB_TOKEN` (#109):
+`.forgejo/workflows/images.yml` builds three images on every pull request and, on every push to `master`, pushes them to the Forgejo container registry with the org secret `REGISTRY_TOKEN` and the org variable `REGISTRY_USER` (#109, ADR 0026). `<registry>` below is the host of `$FORGEJO_URL`; it is never written in the repo:
 
 | Image | Dockerfile | Listens on |
 | --- | --- | --- |
-| `ghcr.io/jachvadze95/printx-api` | `src/PrintX/PrintX.Api/Dockerfile` | 8080 |
-| `ghcr.io/jachvadze95/printy-api` | `src/PrintY/PrintY.Api/Dockerfile` | 8080 |
-| `ghcr.io/jachvadze95/printx-web` | `src/PrintX/PrintX.Web/Dockerfile` | 3000 |
+| `<registry>/printxyz/printx-api` | `src/PrintX/PrintX.Api/Dockerfile` | 8080 |
+| `<registry>/printxyz/printy-api` | `src/PrintY/PrintY.Api/Dockerfile` | 8080 |
+| `<registry>/printxyz/printx-web` | `src/PrintX/PrintX.Web/Dockerfile` | 3000 |
 
 - **Tags:** only `sha-<full commit SHA>` (all 40 characters). A tag is never overwritten: a re-run of the workflow finds it and skips the push. There is no `latest` or `master` tag, so a deploy always names a commit.
 - **Finding the image for a commit:** open the "Images" workflow run for that commit on `master`; its job summary lists each pushed reference and its digest. Or build the reference from `git rev-parse <commit>`. Pull by digest when the exact bytes matter.
 - **Contents:** the runtime only (ASP.NET or Node), run as the base image's non-root user (`app`, `node`). No `.env`, local appsettings, keys or certificates; all configuration comes from environment variables (`docs/standards/security.md`). OCI labels record the source repository, the commit and the commit time.
-- **Access:** the packages are private, like the repository. The beta host pulls with a `read:packages` credential that the owner creates on the host (#146); it is never stored in this repository.
+- **Access:** the packages are private, like the repository. The beta host pulls with a `read:package` Forgejo token that the owner creates on the host (#146); it is never stored in this repository.
 - **No slicer image:** no image contains PrusaSlicer, and none is pushed for `PrintY.SlicerWorker`; it runs on the host next to a PrusaSlicer install (ADR 0020 point 3). Install, configuration and threat-model notes: [`src/PrintY/PrintY.SlicerWorker/README.md`](../src/PrintY/PrintY.SlicerWorker/README.md).
 
 ## Keycloak realm secret

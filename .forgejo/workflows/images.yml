@@ -1,0 +1,255 @@
+name: Images
+
+# Forgejo Actions port of .github/workflows/images.yml (runs on the PrintXYZ runner). Differences
+# from the GitHub file are marked "Forgejo:". Images go to this Forgejo instance's container
+# registry instead of GHCR, under <registry host>/printxyz/<image>:sha-<full commit SHA>; the
+# registry host is taken from github.server_url, so no host name is written here.
+#
+# Container images of the deployable hosts (ADR 0009, 0020; #109). Pull requests build every image
+# without pushing. A push to master builds them again and pushes them to GHCR with the built-in
+# GITHUB_TOKEN (Forgejo: to this instance's registry with REGISTRY_TOKEN), tagged
+# sha-<full commit SHA>. A tag is never overwritten: a re-run finds the tag and
+# skips the push. No image contains PrusaSlicer (ADR 0020 point 3); the slicer worker runs on the host.
+# Image names, tags and how the beta host pulls them: deploy/README.md, "Images".
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+concurrency:
+  group: images-${{ github.event.pull_request.number || github.sha }}
+  # A PR run is replaced by the next push to the PR; a master run always finishes, so every commit
+  # on master gets its images.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Forgejo Actions does not apply a workflow `permissions` block to its automatic token; kept to
+# document the intent. Pushing uses the org secret REGISTRY_TOKEN (a write:package token of the
+# REGISTRY_USER account, an org variable) because the automatic token cannot push packages.
+permissions:
+  contents: read
+
+jobs:
+  # A pull request that changes only docs, markdown, agent instructions or issue templates builds
+  # no image. A job skipped by its job-level `if` reports "Success", so required checks do not hang.
+  # Push to master never goes through this filter: every commit gets its images.
+  # Forgejo: decides which images a pull request can affect, from each image's build inputs (its
+  # Dockerfile's COPY sources), instead of "anything but docs". A job skipped by its job-level `if`
+  # reports success, so the required "Build ..." checks never hang. Push to master never goes
+  # through this filter: every commit gets all three images.
+  changes:
+    name: Detect code changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.detect.outputs.api }}
+      web: ${{ steps.detect.outputs.web }}
+    steps:
+      # Forgejo: a pull_request run checks out the PR head, not a merge commit, so the PR's changes
+      # are the three-dot diff against the base branch (full history needed).
+      - name: Checkout
+        uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Detect image inputs
+        id: detect
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          files="$(git diff --no-renames --name-only "origin/$BASE_REF...HEAD" | grep -Ev '\.md$' || true)"
+          echo "Changed files (markdown ignored):"; echo "$files"
+          # API images (src/PrintX/PrintX.Api/Dockerfile, src/PrintY/PrintY.Api/Dockerfile): root build
+          # files, build/ and src/, except the frontend workspaces, which they do not compile.
+          api_in='^(global\.json|Directory\.Build\.props|Directory\.Packages\.props|\.editorconfig|\.dockerignore|\.forgejo/workflows/images\.yml)$|^build/|^src/'
+          api_out='^src/(Frontend\.Shared|PrintX/PrintX\.Web)/'
+          # Web image (src/PrintX/PrintX.Web/Dockerfile): npm manifests, the two workspaces and the
+          # design tokens in docs/design/.
+          web_in='^(package\.json|package-lock\.json|\.npmrc|\.dockerignore|\.forgejo/workflows/images\.yml)$|^src/Frontend\.Shared/|^src/PrintX/PrintX\.Web/|^docs/design/'
+          api_files="$(echo "$files" | grep -E "$api_in" | grep -Ev "$api_out" || true)"
+          web_files="$(echo "$files" | grep -E "$web_in" || true)"
+          if [ -n "$api_files" ]; then api=true; else api=false; fi
+          if [ -n "$web_files" ]; then web=true; else web=false; fi
+          echo "api=$api" >> "$GITHUB_OUTPUT"
+          echo "web=$web" >> "$GITHUB_OUTPUT"
+          echo "api=$api web=$web"
+
+  build-api:
+    name: Build ${{ matrix.image }}
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: printx-api
+            dockerfile: src/PrintX/PrintX.Api/Dockerfile
+          - image: printy-api
+            dockerfile: src/PrintY/PrintY.Api/Dockerfile
+    steps: &build-steps
+      - name: Checkout
+        uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # BuildKit pinned by digest (buildx-stable-1 on 2026-12-10). Renovate does not bump this pin.
+      - name: Set up Docker Buildx
+        uses: https://github.com/docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+
+      # Forgejo: no Actions cache (type=gha) here: the runner gives jobs no cache server, and
+      # BuildKit's cache export fails without one. Builds are uncached; the result is the same.
+      - name: Build (no push)
+        uses: https://github.com/docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          build-args: SOURCE_REVISION=${{ github.sha }}
+          tags: ${{ matrix.image }}:ci
+          load: true
+
+      - name: Image runs as a non-root user
+        env:
+          IMAGE: ${{ matrix.image }}:ci
+        run: |
+          user="$(docker image inspect --format '{{.Config.User}}' "$IMAGE")"
+          uid="$(docker run --rm --entrypoint id "$IMAGE" -u)"
+          echo "Config.User=${user:-<unset>} uid=$uid"
+          if [ -z "$user" ] || [ "$uid" = "0" ]; then
+            echo "::error::$IMAGE must run as a non-root user"
+            exit 1
+          fi
+
+
+  build-web:
+    name: Build ${{ matrix.image }}
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        include:
+          - image: printx-web
+            dockerfile: src/PrintX/PrintX.Web/Dockerfile
+    steps: *build-steps
+
+  publish:
+    name: Push ${{ matrix.image }}
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The only job with packages: write, and it runs only on a push to master.
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: printx-api
+            dockerfile: src/PrintX/PrintX.Api/Dockerfile
+          - image: printy-api
+            dockerfile: src/PrintY/PrintY.Api/Dockerfile
+          - image: printx-web
+            dockerfile: src/PrintX/PrintX.Web/Dockerfile
+    steps:
+      # Forgejo: the registry is this Forgejo instance (host from github.server_url), and package
+      # names must be lower case, so the org PrintXYZ becomes printxyz.
+      - name: Registry reference
+        env:
+          SERVER_URL: ${{ github.server_url }}
+          OWNER: ${{ github.repository_owner }}
+          IMAGE: ${{ matrix.image }}
+          SHA: ${{ github.sha }}
+        run: |
+          registry="${SERVER_URL#*://}"; registry="${registry%%/*}"
+          owner="$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')"
+          echo "REGISTRY=$registry" >> "$GITHUB_ENV"
+          echo "REF=$registry/$owner/$IMAGE:sha-$SHA" >> "$GITHUB_ENV"
+
+      - name: Checkout
+        uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # BuildKit pinned by digest (buildx-stable-1 on 2026-12-10). Renovate does not bump this pin.
+      # Forgejo: BuildKit runs in its own container and pushes from there, so it gets the job
+      # container's CA bundle, which trusts the registry's certificate (buildx copies it into
+      # BuildKit's certs folder for the registry). No Actions cache: see the build job.
+      - name: Set up Docker Buildx
+        uses: https://github.com/docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+          buildkitd-config-inline: |
+            [registry."${{ env.REGISTRY }}"]
+              ca = ["/etc/ssl/certs/ca-certificates.crt"]
+
+      - name: Log in to the Forgejo registry (REGISTRY_TOKEN)
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+          REGISTRY_USER: ${{ vars.REGISTRY_USER }}
+        run: printf '%s' "$REGISTRY_TOKEN" | docker login "$REGISTRY" --username "$REGISTRY_USER" --password-stdin
+
+      # Fails closed: only buildx's answer to a registry 404 ("<ref>: not found") means the tag is
+      # free. Any other error (auth, rate limit, outage) stops the job rather than risk an overwrite.
+      - name: Skip if the tag exists (tags are immutable)
+        id: existing
+        run: |
+          if out="$(docker buildx imagetools inspect "$REF" 2>&1)"; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$REF is already published; not rebuilt or overwritten."
+          elif grep -qF "$REF: not found" <<< "$out"; then
+            echo "$REF is not published yet."
+          else
+            echo "$out"
+            echo "::error::Could not tell whether $REF exists; not pushing."
+            exit 1
+          fi
+
+      - name: Commit time (org.opencontainers.image.created)
+        id: commit
+        if: steps.existing.outputs.exists != 'true'
+        run: echo "created=$(git log -1 --format=%cI)" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push
+        id: push
+        if: steps.existing.outputs.exists != 'true'
+        uses: https://github.com/docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          build-args: SOURCE_REVISION=${{ github.sha }}
+          tags: ${{ env.REF }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ steps.commit.outputs.created }}
+          push: true
+
+      - name: Job summary (reference and digest)
+        env:
+          IMAGE: ${{ matrix.image }}
+          EXISTED: ${{ steps.existing.outputs.exists }}
+        run: |
+          digest="$(docker buildx imagetools inspect "$REF" --format '{{json .Manifest.Digest}}' | tr -d '"')"
+          note="pushed"
+          if [ "$EXISTED" = "true" ]; then note="already published, not overwritten"; fi
+          {
+            echo "### $IMAGE"
+            echo
+            echo "- Reference: \`$REF\` ($note)"
+            echo "- Digest: \`$digest\`"
+            echo "- Pull by digest: \`${REF%%:*}@$digest\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Log out of the registry
+        if: always()
+        run: docker logout "$REGISTRY"

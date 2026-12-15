@@ -58,7 +58,7 @@ PrintX and PrintY share one identity provider (Keycloak) and one versioned contr
 | Real-time | SignalR |
 | Frontend | Nuxt (PrintX), Vue 3 + Vite (PrintY admin), TypeScript strict, Pinia, TresJS |
 | Tests | xUnit v3, Testcontainers, NetArchTest, Vitest, Playwright; committed JSON snapshots for contracts (ADR 0016) |
-| CI/CD | GitHub Actions, GHCR images (none containing PrusaSlicer, ADR 0020) |
+| CI/CD | Forgejo Actions on the homelab runner, images in the Forgejo container registry (ADR 0026; none containing PrusaSlicer, ADR 0020) |
 | Hosting | Product owner's Linux homelab until go-live, Docker Compose (ADR 0009, 0020) |
 | Observability | OpenTelemetry, Serilog |
 
